@@ -1,5 +1,5 @@
 {
-  "originHash" : "2044e32bdc8539cdf09a411ea29d96e414bd6373e9647d473b31f1c8a338782e",
+  "originHash" : "7515f4d4aa7f210aa8e2dd43a47ddd5074c6fdb4195e4e52b2254740eaa8afe2",
   "pins" : [
     {
       "identity" : "aemi",
@@ -71,6 +71,14 @@
       "location" : "https://github.com/g-cqd/AemiSearch.git",
       "state" : {
         "revision" : "6ff33d6030f835f7f4ccec386a0767bfd5433ac5"
+      }
+    },
+    {
+      "identity" : "aemitextui",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/g-cqd/AemiTextUI.git",
+      "state" : {
+        "revision" : "aebc2c6341367ee06f6fdc4a91fe81d41a12deee"
       }
     },
     {

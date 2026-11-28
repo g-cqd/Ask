@@ -1,3 +1,4 @@
+internal import AemiRuntime
 public import Foundation
 
 /// The `agy` version Cloud Code requests name, read from the Antigravity CLI's own update service at most once an hour, kept in a file
@@ -42,27 +43,18 @@ public struct AgyVersions: Sendable {
     /// The stable version the update service names, or nil when it is slow, refuses, or says something else.
     func latest() async -> String? {
         let (transport, timeout) = (transport, timeout)
-        return await withTaskGroup(of: String?.self) { group in
-            group.addTask {
-                let request = HTTPRequest(
-                    url: Self.service,
-                    method: "GET",
-                    headers: [("accept", "text/html")],
-                    body: [],
-                    allowsRedirects: false
-                )
-                guard let reply = try? await transport.collecting(request, limit: 4_096), reply.status == 200 else {
-                    return nil
-                }
-                return Self.stableVersion(in: reply.body)
+        return try? await withTimeLimit(.seconds(timeout)) {
+            let request = HTTPRequest(
+                url: Self.service,
+                method: "GET",
+                headers: [("accept", "text/html")],
+                body: [],
+                allowsRedirects: false
+            )
+            guard let reply = try? await transport.collecting(request, limit: 4_096), reply.status == 200 else {
+                return String?.none
             }
-            group.addTask {
-                try? await Task.sleep(for: .seconds(timeout))
-                return nil
-            }
-            let first = await group.next() ?? nil
-            group.cancelAll()
-            return first
+            return Self.stableVersion(in: reply.body)
         }
     }
 

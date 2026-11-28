@@ -1,3 +1,4 @@
+internal import AemiRuntime
 internal import AskAI
 internal import AskAgentCore
 
@@ -12,30 +13,21 @@ enum OneShotReply {
         maxTokens: Int = 64,
         within limit: Duration
     ) async -> String? {
-        await withTaskGroup(of: String?.self) { group in
-            group.addTask {
-                let request = ModelRequest(
-                    model: model,
-                    maxTokens: maxTokens,
-                    systemPrompt: system,
-                    messages: [ModelMessage(role: .user, blocks: [.text(prompt)])],
-                    tools: []
-                )
-                var text = ""
-                do {
-                    for try await event in provider.stream(request) {
-                        if case .textDelta(_, let delta) = event { text += delta }
-                    }
-                } catch { return nil }
-                return text.isEmpty ? nil : text
-            }
-            group.addTask {
-                try? await Task.sleep(for: limit)
-                return nil
-            }
-            let first = await group.next() ?? nil
-            group.cancelAll()
-            return first
+        try? await withTimeLimit(limit) {
+            let request = ModelRequest(
+                model: model,
+                maxTokens: maxTokens,
+                systemPrompt: system,
+                messages: [ModelMessage(role: .user, blocks: [.text(prompt)])],
+                tools: []
+            )
+            var text = ""
+            do {
+                for try await event in provider.stream(request) {
+                    if case .textDelta(_, let delta) = event { text += delta }
+                }
+            } catch { return String?.none }
+            return text.isEmpty ? nil : text
         }
     }
 }

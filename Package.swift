@@ -80,7 +80,7 @@ let package = Package(
             name: "AskAI",
             dependencies: [
                 "AskCore", .product(name: "AemiJSON", package: "AemiJSON"),
-                .product(name: "AemiRegex", package: "aemiregex")
+                .product(name: "AemiRegex", package: "aemiregex"), .product(name: "AemiRuntime", package: "aemi")
             ],
             path: "Sources/AskAI",
             swiftSettings: packageSettings
@@ -141,7 +141,8 @@ let package = Package(
                 "AskAI", "AskAgentCore", "AskApple", "AskCore", "AskGateway", "AskTools", "AskTUI",
                 .product(name: "AemiMCP", package: "AemiMCP"),
                 .product(name: "AemiJSON", package: "AemiJSON"),
-                .product(name: "TerminalKitInput", package: "TerminalKit")
+                .product(name: "TerminalKitInput", package: "TerminalKit"),
+                .product(name: "AemiRuntime", package: "aemi")
             ],
             swiftSettings: packageSettings
         ),
@@ -253,7 +254,7 @@ let package = Package(
             dependencies: [
                 "AskSession", "AskAgentCore", "AskAI", "AskGateway", "AskTools", "AskTUI",
                 .product(name: "TerminalKitIO", package: "TerminalKit"),
-                .product(name: "AemiSearch", package: "AemiSearch")
+                .product(name: "AemiSearch", package: "AemiSearch"), .product(name: "AemiTesting", package: "aemi")
             ],
             path: "Tests/AskSessionTests",
             swiftSettings: packageSettings

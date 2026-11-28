@@ -1,3 +1,4 @@
+internal import AemiRuntime
 internal import AemiSearch
 internal import AskAI
 internal import AskAgentCore
@@ -97,16 +98,7 @@ extension AgentConversation {
             choices: [.init(label: "Keep going"), .init(label: "Stop the goal")],
             note: .none
         )
-        let answer = await withTaskGroup(of: [PersonAnswer]?.self) { group in
-            group.addTask { [weak self] in await self?.askPerson([question]) }
-            group.addTask {
-                try? await Task.sleep(for: Self.goalBoundWait)
-                return nil
-            }
-            let first = await group.next() ?? nil
-            group.cancelAll()
-            return first
-        }
+        let answer = try? await withTimeLimit(Self.goalBoundWait) { [weak self] in await self?.askPerson([question]) }
         return answer?.first?.chosen == [0]
     }
 
