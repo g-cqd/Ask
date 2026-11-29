@@ -3,7 +3,7 @@
 # once, each for SECONDS. A finding (a crash, a trap, a hang, or a property the code promises that did not hold) stops that target,
 # leaves its input in .build/fuzz/<target>/, and fails the run: the input becomes a red test before the fix.
 #
-#   Scripts/fuzz.sh [SECONDS] [TARGET...]     SECONDS default 60; TARGET: sse session mcp terminal index text (default: all)
+#   Scripts/fuzz.sh [SECONDS] [TARGET...]     SECONDS default 60; TARGET: sse session terminal index text (default: all)
 #
 # Needs a swift.org toolchain (Xcode's has no libFuzzer). ask's own modules are instrumented (ASK_FUZZ in its manifest); AemiJSON,
 # AemiSearch and TerminalKit are not, so `index` and the terminal's input run without guidance. The corpus each target grows is kept
@@ -12,7 +12,7 @@ set -eu
 cd "$(dirname "$0")/.."
 seconds="${1:-60}"
 [ "$#" -gt 0 ] && shift
-[ "$#" -gt 0 ] || set -- sse session mcp terminal index text
+[ "$#" -gt 0 ] || set -- sse session terminal index text
 corpora="${ASK_FUZZ_CORPUS:-$HOME/Library/Caches/ask/fuzz}"
 root="$PWD"
 out="$root/.build/fuzz"

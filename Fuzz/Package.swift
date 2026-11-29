@@ -1,6 +1,6 @@
 // swift-tools-version: 6.4
-// Coverage-guided fuzzing of the parsers that read bytes ask did not write (roadmap 0232): a provider's stream, a session file, an MCP
-// server's messages, the terminal's input, text from outside. One libFuzzer executable, its target chosen by `ASK_FUZZ_TARGET`;
+// Coverage-guided fuzzing of the parsers that read bytes ask did not write (roadmap 0232): a provider's stream, a session file, the
+// terminal's input, text from outside. One libFuzzer executable, its target chosen by `ASK_FUZZ_TARGET`;
 // `Scripts/fuzz.sh` builds and runs it. Apart from ask's own package, so ask ships none of it and its build links no fuzzer.
 import PackageDescription
 
@@ -19,7 +19,7 @@ let package = Package(
             name: "ask-fuzz",
             dependencies: [
                 .product(name: "AskAI", package: "ask"), .product(name: "AskAgentCore", package: "ask"),
-                .product(name: "AskMCP", package: "ask"), .product(name: "AskTools", package: "ask"),
+                .product(name: "AskTools", package: "ask"),
                 .product(name: "AemiJSON", package: "AemiJSON"), .product(name: "AemiSearch", package: "AemiSearch"),
                 .product(name: "TerminalKitInput", package: "TerminalKit")
             ],

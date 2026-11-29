@@ -3,7 +3,7 @@ import Foundation
 /// The targets, by the name `ASK_FUZZ_TARGET` gives. Each takes the fuzzer's bytes and returns; a crash, a trap or a broken
 /// property (``broken(_:)``) is a finding.
 let targets: [String: @Sendable ([UInt8]) -> Void] = [
-    "sse": fuzzSSE, "session": fuzzSession, "mcp": fuzzMCP, "terminal": fuzzTerminal, "index": fuzzIndex,
+    "sse": fuzzSSE, "session": fuzzSession, "terminal": fuzzTerminal, "index": fuzzIndex,
     "text": fuzzText
 ]
 
