@@ -2,3 +2,4 @@
 probe-copilot-flow not a PTY probe: it runs swift test --filter Copilot, which CI already runs; its fake server is unused
 probe-agy-login needs the real agy binary and Google's token endpoint, which a runner has not: run it by hand where agy is installed
 probe-acp-tck needs uvx and the network to fetch the pinned compatibility kit, which a runner has not: run it by hand
+probe-spend-count reads the owner's own session logs and runs swift test inside the probe: a runner has no sessions of its own to count, and finds the other probes' half-written ones; run it by hand

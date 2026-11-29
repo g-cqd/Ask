@@ -111,9 +111,10 @@ def environment(state, url, config=None):
 
 
 def sessions(state):
+    # The sessions' files: not the security audit log, which sits beside them in the state folder.
     found = []
     for root, _, files in os.walk(state):
-        found += [os.path.join(root, f) for f in files if f.endswith(".jsonl")]
+        found += [os.path.join(root, f) for f in files if f.endswith(".jsonl") and not f.startswith("security-audit")]
     return found
 
 

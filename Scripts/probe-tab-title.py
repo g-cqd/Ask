@@ -49,9 +49,10 @@ def ended(terminal):
 
 
 def sessions(state):
+    # The sessions' files: not the security audit log, which sits beside them in the state folder.
     found = []
     for folder, _, files in os.walk(state):
-        found += [os.path.join(folder, name) for name in files if name.endswith(".jsonl")]
+        found += [os.path.join(folder, name) for name in files if name.endswith(".jsonl") and not name.startswith("security-audit")]
     return found
 
 

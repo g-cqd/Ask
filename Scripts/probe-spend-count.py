@@ -24,6 +24,8 @@ def count(path):
                 record = json.loads(line)
             except ValueError:
                 continue
+            if not isinstance(record, dict):
+                continue
             if record.get("type") == "leaf":
                 leaf = record.get("id")
             elif record.get("type") == "entry":
