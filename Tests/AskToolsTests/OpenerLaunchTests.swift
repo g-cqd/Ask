@@ -1,4 +1,4 @@
-import AemiTesting
+import AemiTestKit
 import Darwin
 import Foundation
 import Testing
@@ -103,7 +103,7 @@ struct OpenerLaunchTests {
             patience: .seconds(2),
             clock: clock
         )
-        try await clock.waitForSleepers(count: 1)
+        try await clock.waitForSleepers(atLeast: 1)
         _ = await FileWait.until(exists: pidFile)
         clock.advance(by: .seconds(2))
         #expect(await outcome == .running)

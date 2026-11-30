@@ -1,4 +1,4 @@
-import AemiTesting
+import AemiTestKit
 import AskAI
 import AskAgentCore
 import Darwin
@@ -233,7 +233,7 @@ struct BashSandboxTests {
             in: context
         )
         let child = try await started.child()
-        try await clock.waitForSleepers(count: 1)
+        try await clock.waitForSleepers(atLeast: 1)
         clock.advance(by: .seconds(5))
         #expect(await output.content.contains("timed out after 5 s"))
         #expect(try await ProcessExit.observed(child), "the child must die with the group even under sandbox-exec")

@@ -1,4 +1,4 @@
-import AemiTesting
+import AemiTestKit
 import AskAI
 import AskAgentCore
 import Foundation
@@ -51,7 +51,7 @@ struct ShellReadinessTests {
             )
         }
         await seen.seen()
-        try await clock.waitForSleepers(count: 1)
+        try await clock.waitForSleepers(atLeast: 1)
         clock.advance(by: .seconds(7))
         let output = await task.value
         let running = jobs.running

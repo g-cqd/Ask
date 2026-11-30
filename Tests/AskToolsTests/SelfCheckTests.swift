@@ -1,4 +1,4 @@
-import AemiTesting
+import AemiTestKit
 import Darwin
 import Foundation
 import Testing
@@ -116,7 +116,7 @@ struct SelfCheckTests {
         let path = try build("trap '' TERM; (trap '' TERM; exec sleep 300) & echo $! > '\(pidFile)'; wait")
         let clock = TestClock()
         async let outcome = SelfCheck.run(path, timeout: .seconds(10), clock: clock)
-        try await clock.waitForSleepers(count: 1)
+        try await clock.waitForSleepers(atLeast: 1)
         _ = await FileWait.until(exists: pidFile)
         clock.advance(by: .seconds(10))
         #expect(await outcome == .failed("it did not finish within 10 s, so it was stopped"))

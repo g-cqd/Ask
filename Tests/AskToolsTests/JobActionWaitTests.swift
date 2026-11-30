@@ -1,4 +1,4 @@
-import AemiTesting
+import AemiTestKit
 import AskAI
 import AskAgentCore
 import Testing
@@ -23,7 +23,7 @@ struct JobActionWaitTests {
         let clock = TestClock()
         let tool = JobActionTool(jobs: jobs, clock: clock)
         let task = Task { await tool.run(input(##"{"job":"#\##(job.displayID)","action":"wait"}"##), in: context) }
-        try await clock.waitForSleepers(count: 1)
+        try await clock.waitForSleepers(atLeast: 1)
         clock.advance(by: .seconds(60))
         let reply = await task.value
         let running = job.status
@@ -56,7 +56,7 @@ struct JobActionWaitTests {
         // Capability assertion makes the old surface fail before waiting on a timer it never registers.
         try #require(String(decoding: tool.definition.inputSchema.bytes, as: UTF8.self).contains(#""wait""#))
         let task = Task { await tool.run(input(#"{"job":"job-1","action":"wait","timeout_seconds":7}"#), in: context) }
-        try await clock.waitForSleepers(count: 1)
+        try await clock.waitForSleepers(atLeast: 1)
         if cancel { task.cancel() } else { clock.advance(by: .seconds(7)) }
         let reply = await task.value
         let status = job.status

@@ -1,4 +1,4 @@
-import AemiTesting
+import AemiTestKit
 import AskAI
 import AskAgentCore
 import Darwin
@@ -75,7 +75,7 @@ struct PersonCommandTests {
             shell: "/bin/sh",
             in: ToolContext(workingDirectory: root.path)
         )
-        try await clock.waitForSleepers(count: 1)
+        try await clock.waitForSleepers(atLeast: 1)
         clock.advance(by: .seconds(BashTool.personYield))
         let result = await output
         #expect(result.backgroundJob != nil && jobs.running.count == 1)

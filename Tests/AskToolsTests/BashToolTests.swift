@@ -1,4 +1,4 @@
-import AemiTesting
+import AemiTestKit
 import AskAI
 import AskAgentCore
 import Darwin
@@ -64,7 +64,7 @@ struct BashToolTests {
         }
         let task = Task { await tool.run(command("sleep 300 & echo \"child $!\"; wait", timeout: 5), in: context) }
         let child = try await started.child()
-        try await clock.waitForSleepers(count: 1)
+        try await clock.waitForSleepers(atLeast: 1)
         clock.advance(by: .seconds(5))
         let output = await task.value
         #expect(output.isError && output.content.contains("timed out after 5 s"))

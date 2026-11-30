@@ -1,4 +1,4 @@
-internal import AemiTesting
+internal import AemiTestKit
 internal import Synchronization
 internal import Testing
 

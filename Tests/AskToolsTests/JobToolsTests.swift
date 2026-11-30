@@ -1,4 +1,4 @@
-import AemiTesting
+import AemiTestKit
 import AskAI
 import AskAgentCore
 import Darwin
@@ -39,7 +39,7 @@ struct JobToolsTests {
         let quoted = command.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
         async let task = bash.run(input(#"{"command":"\#(quoted)","yield_seconds":5}"#), in: context)
         await seen.seen()
-        try await clock.waitForSleepers(count: 1)
+        try await clock.waitForSleepers(atLeast: 1)
         clock.advance(by: .seconds(5))
         return (await task, command.contains("child") ? child : nil)
     }
@@ -85,7 +85,7 @@ struct JobToolsTests {
         let command = #"printf RE; read a; printf A; read b; printf 'DY\\n'; read c"#
         async let task = bash.run(input(#"{"command":"\#(command)","yield_seconds":5}"#), in: context)
         await first.seen()
-        try await clock.waitForSleepers(count: 1)
+        try await clock.waitForSleepers(atLeast: 1)
         clock.advance(by: .seconds(5))
         _ = await task
         let job = try #require(jobs.job("job-1"))
@@ -102,7 +102,7 @@ struct JobToolsTests {
         let clock = TestClock()
         async let waiting = JobActionTool(jobs: jobs, clock: clock)
             .run(input(#"{"job":"job-1","action":"wait","timeout_seconds":7}"#), in: context)
-        try await clock.waitForSleepers(count: 1)
+        try await clock.waitForSleepers(atLeast: 1)
         clock.advance(by: .seconds(7))
         #expect(await waiting == ToolOutput("[nothing happened within 7 s; job-1 still running]"))
         await jobs.stopAll()
@@ -141,7 +141,7 @@ struct JobToolsTests {
         async let waiting = BashTool(jobs: jobs, clock: clock) { _ in }
             .run(input(#"{"command":"read hold","wait_for_port":\#(port),"timeout_seconds":20}"#), in: context)
         // The timeout and the first backoff are both asleep: the port has been tried once, and refused.
-        try await clock.waitForSleepers(count: 2)
+        try await clock.waitForSleepers(atLeast: 2)
         let listener = try #require(Self.listen(on: port))
         defer { close(listener) }
         clock.advance(by: .milliseconds(50))
