@@ -5,7 +5,7 @@
 
 ## Reporting a vulnerability
 
-Report vulnerabilities privately through GitHub's **Report a vulnerability** button on the Security tab — never in
+Report vulnerabilities privately through [GitHub Security Advisories](https://github.com/g-cqd/Ask/security/advisories/new) — never in
 public issues or pull requests. Include:
 
 - The `ask` version (`ask --version`).
