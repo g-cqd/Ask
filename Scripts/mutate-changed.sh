@@ -71,6 +71,7 @@ if [ "${1:-}" = merge ]; then
     status=0
     "$tool" analyze . --results "$output/run.pb" --format markdown > "$output/report.md" || status=$?
     said "$output/report.md"
+    mkdir -p "$(dirname "$BASELINE")"
     "$tool" analyze . --results "$output/run.pb" --write-baseline "$BASELINE"
     exit "$status"
 fi
