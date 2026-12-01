@@ -10,9 +10,9 @@ let package = Package(
     dependencies: [
         .package(name: "Ask", path: ".."),
         // The same revisions ask pins: one revision of a package in a graph.
-        .package(url: "https://github.com/g-cqd/AemiJSON.git", revision: "9e446f742b2c449e62fe2bb34121c42ab9b008a5"),
-        .package(url: "https://github.com/g-cqd/AemiSearch.git", revision: "b9c86a754c99177980a51ef5ad6dafe179b0390e"),
-        .package(url: "https://github.com/g-cqd/TerminalKit.git", revision: "84af770682519ae55a57a838c15a245c6d2fbcd0")
+        .package(url: "https://github.com/g-cqd/AemiJSON.git", revision: "187719d3903755a410f5894e251851fb2eb52aaf"),
+        .package(url: "https://github.com/g-cqd/AemiSearch.git", revision: "fe4aea7bd5e4863b7b205f137104c3c89ad641ff"),
+        .package(url: "https://github.com/g-cqd/TerminalKit.git", revision: "ffc24a8b2e3b29102cc763cfe908a3452ec1c344")
     ],
     targets: [
         .executableTarget(
