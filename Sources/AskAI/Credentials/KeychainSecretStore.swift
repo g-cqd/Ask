@@ -1,3 +1,4 @@
+internal import AemiJSON
 public import Foundation
 internal import Security
 
@@ -42,7 +43,8 @@ public struct KeychainSecretStore: SecretStore {
         let status = SecItemCopyMatching(query as CFDictionary, &result)
         if status == errSecItemNotFound { return nil }
         guard status == errSecSuccess else { throw .failed(status: status) }
-        guard let data = result as? Data, let value = try? JSONDecoder().decode([String: String].self, from: data)
+        guard let data = result as? Data,
+            let value = try? AemiJSON.JSONDecoder().decode([String: String].self, from: [UInt8](data))
         else {
             throw .unreadable
         }
@@ -50,7 +52,7 @@ public struct KeychainSecretStore: SecretStore {
     }
 
     public func store(_ secrets: [String: String], for account: String) throws(SecretStoreError) {
-        guard let data = try? JSONEncoder().encode(secrets) else { throw .unreadable }
+        guard let data = try? AemiJSON.JSONEncoder().encode(secrets) else { throw .unreadable }
         let update = SecItemUpdate(base(account) as CFDictionary, [kSecValueData: data] as CFDictionary)
         if update == errSecSuccess { return }
         guard update == errSecItemNotFound else { throw .failed(status: update) }
