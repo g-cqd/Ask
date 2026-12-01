@@ -7,7 +7,7 @@ let package = Package(
     name: "conformance",
     platforms: [.macOS(.v26)],
     dependencies: [
-        .package(name: "ask", path: ".."),
+        .package(name: "Ask", path: ".."),
         .package(
             url: "https://github.com/g-cqd/AemiMCP.git",
             revision: "1a5d31c6d388ee0ffc221a605e816004969afd1d",
@@ -18,7 +18,7 @@ let package = Package(
         .executableTarget(
             name: "mcp-conformance-client",
             dependencies: [
-                .product(name: "AskMCP", package: "ask"), .product(name: "AskAI", package: "ask"),
+                .product(name: "AskMCP", package: "Ask"), .product(name: "AskAI", package: "Ask"),
                 .product(name: "AemiMCP", package: "AemiMCP")
             ],
             path: "Sources/mcp-conformance-client"

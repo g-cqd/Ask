@@ -11,20 +11,20 @@ let package = Package(
     name: "benchmarks",
     platforms: [.macOS(.v26)],
     dependencies: [
-        .package(name: "ask", path: ".."),
+        .package(name: "Ask", path: ".."),
         .package(url: "https://github.com/ordo-one/package-benchmark", .upToNextMajor(from: "1.38.0")),
         // The same revision ask pins; SwiftPM resolves one revision per package.
-        .package(url: "https://github.com/g-cqd/TerminalKit.git", revision: "8e34b86da0ad2c98f6c4fc951af20ab84a5bed0d"),
+        .package(url: "https://github.com/g-cqd/TerminalKit.git", revision: "e7f352884c95f667e03ef5542625e8654dc95cb6"),
         // The same revision ask pins, for MCPStress's codec floor.
-        .package(url: "https://github.com/g-cqd/AemiJSON.git", revision: "4d3fd43b02889f186178801dc599fdb5615bc4ad")
+        .package(url: "https://github.com/g-cqd/AemiJSON.git", revision: "1889f9e4697a39df43ef8c1ddaae66b60d008e02")
     ],
     targets: [
         .executableTarget(
             name: "SessionFileBenchmarks",
             dependencies: [
                 .product(name: "Benchmark", package: "package-benchmark"),
-                .product(name: "AskAgentCore", package: "ask"),
-                .product(name: "AskTools", package: "ask")
+                .product(name: "AskAgentCore", package: "Ask"),
+                .product(name: "AskTools", package: "Ask")
             ],
             path: "Benchmarks/SessionFileBenchmarks",
             plugins: [.plugin(name: "BenchmarkPlugin", package: "package-benchmark")]
@@ -33,7 +33,7 @@ let package = Package(
             name: "StreamBenchmarks",
             dependencies: [
                 .product(name: "Benchmark", package: "package-benchmark"),
-                .product(name: "AskAI", package: "ask")
+                .product(name: "AskAI", package: "Ask")
             ],
             path: "Benchmarks/StreamBenchmarks",
             plugins: [.plugin(name: "BenchmarkPlugin", package: "package-benchmark")]
@@ -42,7 +42,7 @@ let package = Package(
             name: "RenderBenchmarks",
             dependencies: [
                 .product(name: "Benchmark", package: "package-benchmark"),
-                .product(name: "AskTUI", package: "ask"),
+                .product(name: "AskTUI", package: "Ask"),
                 .product(name: "TerminalKitCodecs", package: "TerminalKit"),
                 .product(name: "TerminalKitInput", package: "TerminalKit"),
                 .product(name: "TerminalKitRender", package: "TerminalKit"),
@@ -58,7 +58,7 @@ let package = Package(
         .executableTarget(
             name: "PipelineProbe",
             dependencies: [
-                .product(name: "AskTUI", package: "ask"),
+                .product(name: "AskTUI", package: "Ask"),
                 .product(name: "TerminalKitRender", package: "TerminalKit"),
                 .product(name: "TerminalKitIO", package: "TerminalKit")
             ],
@@ -68,7 +68,7 @@ let package = Package(
         .executableTarget(
             name: "ViewerProbe",
             dependencies: [
-                .product(name: "AskTUI", package: "ask"),
+                .product(name: "AskTUI", package: "Ask"),
                 .product(name: "TerminalKitRender", package: "TerminalKit")
             ],
             path: "Benchmarks/ViewerProbe"
@@ -78,8 +78,8 @@ let package = Package(
         .executableTarget(
             name: "MCPStress",
             dependencies: [
-                .product(name: "AskMCP", package: "ask"),
-                .product(name: "AskAI", package: "ask"),
+                .product(name: "AskMCP", package: "Ask"),
+                .product(name: "AskAI", package: "Ask"),
                 .product(name: "AemiJSON", package: "AemiJSON")
             ],
             path: "Benchmarks/MCPStress"

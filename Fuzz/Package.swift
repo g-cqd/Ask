@@ -8,7 +8,7 @@ let package = Package(
     name: "fuzz",
     platforms: [.macOS(.v26)],
     dependencies: [
-        .package(name: "ask", path: ".."),
+        .package(name: "Ask", path: ".."),
         // The same revisions ask pins: one revision of a package in a graph.
         .package(url: "https://github.com/g-cqd/AemiJSON.git", revision: "4d3fd43b02889f186178801dc599fdb5615bc4ad"),
         .package(url: "https://github.com/g-cqd/AemiSearch.git", revision: "6ff33d6030f835f7f4ccec386a0767bfd5433ac5"),
@@ -18,8 +18,8 @@ let package = Package(
         .executableTarget(
             name: "ask-fuzz",
             dependencies: [
-                .product(name: "AskAI", package: "ask"), .product(name: "AskAgentCore", package: "ask"),
-                .product(name: "AskTools", package: "ask"),
+                .product(name: "AskAI", package: "Ask"), .product(name: "AskAgentCore", package: "Ask"),
+                .product(name: "AskTools", package: "Ask"),
                 .product(name: "AemiJSON", package: "AemiJSON"), .product(name: "AemiSearch", package: "AemiSearch"),
                 .product(name: "TerminalKitInput", package: "TerminalKit")
             ],

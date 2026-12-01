@@ -37,7 +37,7 @@
       "identifier": "ask",
       "hardenedRuntime": true,
       "notarize": true,
-      "requireOnTag": true
+      "requireOnTag": false
     }
   },
   "commands": [
