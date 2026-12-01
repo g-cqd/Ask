@@ -29,7 +29,7 @@ let package = Package(
         .library(name: "AskTUI", targets: ["AskTUI"])
     ],
     dependencies: [
-        .package(url: "https://github.com/g-cqd/TerminalKit.git", revision: "3428f80cd5c0ad9dc683c40feffbc6fed17477f4"),
+        .package(url: "https://github.com/g-cqd/TerminalKit.git", revision: "84af770682519ae55a57a838c15a245c6d2fbcd0"),
         .package(url: "https://github.com/g-cqd/AemiJSON.git", revision: "9e446f742b2c449e62fe2bb34121c42ab9b008a5"),
         .package(
             url: "https://github.com/g-cqd/AemiMCP.git",
@@ -39,15 +39,15 @@ let package = Package(
         .package(url: "https://github.com/g-cqd/AemiRegex.git", revision: "04d19c031608ad97e18b0ee0011b055cb735312c"),
         .package(
             url: "https://github.com/g-cqd/AemiMarkdown.git",
-            revision: "014e296d4f28cb6cf0514b77b64d69e9f567b282"
+            revision: "33e8784d4dc5ba4c311490e22b9241d74fbeefff"
         ),
         .package(
             url: "https://github.com/g-cqd/AemiMermaid.git",
-            revision: "cc41ecb5bc417446fc4614447f181ff0947ebf69"
+            revision: "208f1997d28808bc52faa25400337773dbe5dc8a"
         ),
         .package(url: "https://github.com/g-cqd/AemiHMMML.git", revision: "8798cf290c193f48050a62b8f7d9bd2dd39b256a"),
-        .package(url: "https://github.com/g-cqd/AemiHTML.git", revision: "66845d20bada86bdf915878a8a7f3be96586d581"),
-        .package(url: "https://github.com/g-cqd/AemiSearch.git", revision: "bb11887340bc39fc317cfbf1178e57bf0e9a4ee0"),
+        .package(url: "https://github.com/g-cqd/AemiHTML.git", revision: "47880feec73fcac2c3e7765986a66bd84227dca9"),
+        .package(url: "https://github.com/g-cqd/AemiSearch.git", revision: "b9c86a754c99177980a51ef5ad6dafe179b0390e"),
         .package(url: "https://github.com/g-cqd/Aemi.git", revision: "3fe29ff30e77d8e0e98e6ff45b72f46a21673220"),
         .package(url: "https://github.com/swiftlang/swift-subprocess.git", .upToNextMinor(from: "1.0.2")),
         .package(url: "https://github.com/apple/swift-argument-parser.git", .upToNextMinor(from: "1.8.2"))
