@@ -8,3 +8,4 @@ __pycache__/
 # TLC writes its explored-state files here; they are empty and not worth keeping.
 development/formal/states/
 
+.build
