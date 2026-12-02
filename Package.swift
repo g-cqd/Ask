@@ -29,26 +29,26 @@ let package = Package(
         .library(name: "AskTUI", targets: ["AskTUI"])
     ],
     dependencies: [
-        .package(url: "https://github.com/g-cqd/TerminalKit.git", revision: "ffc24a8b2e3b29102cc763cfe908a3452ec1c344"),
-        .package(url: "https://github.com/g-cqd/AemiJSON.git", revision: "187719d3903755a410f5894e251851fb2eb52aaf"),
+        .package(url: "https://github.com/g-cqd/TerminalKit.git", revision: "2ee04429f31c270f75d98ae1db5e7070e6825e8f"),
+        .package(url: "https://github.com/g-cqd/AemiJSON.git", revision: "e35f008ad0616254dd39c52491533440c0f2cab3"),
         .package(
             url: "https://github.com/g-cqd/AemiMCP.git",
-            revision: "3b62cf2d52b969d2c5043eba8f71a0951288c326",
+            revision: "f60a4e5264479d3e73d17f4546ef4eaa169a4411",
             traits: []
         ),
-        .package(url: "https://github.com/g-cqd/AemiRegex.git", revision: "04f1a2c2bbf7e7312c502dd7b5dff3a80d33ee34"),
+        .package(url: "https://github.com/g-cqd/AemiRegex.git", revision: "046a9fb3f3c0a2e419bd12fb650b40665f73cbe3"),
         .package(
             url: "https://github.com/g-cqd/AemiMarkdown.git",
-            revision: "d73084371f2fc8bf441347ed3b25c3010e7f1115"
+            revision: "275d12e077b926942d896d7a023997bc9af60047"
         ),
         .package(
             url: "https://github.com/g-cqd/AemiMermaid.git",
-            revision: "c992c44d23b94f899254b0c50a1b545948cbc805"
+            revision: "539784cff509c9c3fd8a7a6b8a6e7e03af671c90"
         ),
-        .package(url: "https://github.com/g-cqd/AemiHMMML.git", revision: "8190b977b332bc199dfead2d575158a650142e71"),
-        .package(url: "https://github.com/g-cqd/AemiHTML.git", revision: "2595e1ec422031a56a3482ffd6d3f8d926bc318e"),
-        .package(url: "https://github.com/g-cqd/AemiSearch.git", revision: "fe4aea7bd5e4863b7b205f137104c3c89ad641ff"),
-        .package(url: "https://github.com/g-cqd/Aemi.git", revision: "1bd9267f1c39dc1cb8b40dd0dd5360d02c4c331b"),
+        .package(url: "https://github.com/g-cqd/AemiHMMML.git", revision: "047164d44d86abd1853a2ab4fd986323cc03cec5"),
+        .package(url: "https://github.com/g-cqd/AemiHTML.git", revision: "73d5ee0a8279da020bfc3c810445a7e9fc5530d7"),
+        .package(url: "https://github.com/g-cqd/AemiSearch.git", revision: "73b1eb0d417bed5d5129cb9fd205c7807104b1a2"),
+        .package(url: "https://github.com/g-cqd/Aemi.git", revision: "4d4a77442b3362812362877fd2a81cfef5c2fa47"),
         .package(url: "https://github.com/swiftlang/swift-subprocess.git", .upToNextMinor(from: "1.0.2")),
         .package(url: "https://github.com/apple/swift-argument-parser.git", .upToNextMinor(from: "1.8.2"))
     ],
@@ -66,6 +66,7 @@ let package = Package(
                 "AskCore",
                 .product(name: "AemiRegex", package: "AemiRegex"),
                 .product(name: "AemiText", package: "Aemi"), .product(name: "AemiDiff", package: "Aemi"),
+                .product(name: "AemiKernels", package: "Aemi"),
                 .product(name: "AemiArgon2", package: "Aemi"),
                 .product(name: "AemiSearch", package: "AemiSearch"),
                 .product(name: "AemiFrontMatter", package: "AemiHMMML"),

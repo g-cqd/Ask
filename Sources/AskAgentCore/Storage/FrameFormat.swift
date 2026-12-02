@@ -1,5 +1,5 @@
+internal import AemiKernels
 internal import CryptoKit
-internal import zlib
 
 /// The byte layout of a framed file (ADR-0138, section 2), shared by its reader and writer.
 ///
@@ -29,8 +29,10 @@ enum FrameFormat {
     }
 
     static func crc32(_ bytes: ArraySlice<UInt8>) -> UInt32 {
-        bytes.withUnsafeBufferPointer { buffer in
-            UInt32(unsafe zlib.crc32(0, buffer.baseAddress, uInt(buffer.count)))
+        guard !bytes.isEmpty else { return 0 }
+        return bytes.withUnsafeBufferPointer { buffer in
+            guard let base = buffer.baseAddress else { return 0 }
+            return unsafe AemiKernels.crc32IEEE(0, base, count: buffer.count)
         }
     }
 
