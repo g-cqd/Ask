@@ -32,7 +32,7 @@ enum FrameFormat {
         guard !bytes.isEmpty else { return 0 }
         return bytes.withUnsafeBufferPointer { buffer in
             guard let base = buffer.baseAddress else { return 0 }
-            return unsafe AemiKernels.crc32IEEE(0, base, count: buffer.count)
+            return unsafe ~AemiKernels.crc32IEEE(0xFFFF_FFFF, base, count: buffer.count)
         }
     }
 
