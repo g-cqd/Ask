@@ -150,5 +150,13 @@ extension ScreenController {
         state.detail = ""
         state.context = ""
         state.scrollback = 0
+        // Another session's threads may reuse the same ids (`thread-1`, ...); clear per-session thread views and metadata so
+        // restored history is never appended onto the previous session's thread transcript or stale label.
+        state.threads.removeAll()
+        state.threadLabels.removeAll()
+        state.mergedAt.removeAll()
+        state.expiredMerged.removeAll()
+        state.threadAskedAt.removeAll()
+        state.popped = nil
     }
 }

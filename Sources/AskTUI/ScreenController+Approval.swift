@@ -22,11 +22,16 @@ extension ScreenController {
     /// Other keys are ignored, so a stray key neither answers nor types into the prompt.
     mutating func answer(_ key: KeyEvent) -> [Effect] {
         guard var pending = state.pendingApproval else { return [] }
-        // Ctrl-C keeps its meaning: abort the turn. Cancelling it answers the question no.
+        // Ctrl-C keeps its meaning: abort the turn that owns the approval. Cancelling it answers the question no.
         if key.keyCode == 0x03 || (key.modifiers.contains(.ctrl) && (key.keyCode == 0x63 || key.keyCode == 0x43)) {
+            let poppedThread = state.popped
             settle(pending, saying: "denied")
             // An opener's question is a click's, not the turn's (ADR-0148): it is denied, and the model goes on.
             if case .opener = pending.kind { return [.answerApproval(id: pending.id, .deny)] }
+            if let id = poppedThread { return [.answerApproval(id: pending.id, .deny), .stopThread(id: id)] }
+            if let lane = state.lane, lane.isThread {
+                return [.answerApproval(id: pending.id, .deny)] + stopFocused()
+            }
             return abort()
         }
         let options = pending.options

@@ -17,10 +17,12 @@ extension AgentConversation {
             return .refused("agents.enabled is off.")
         }
         if let refusal = threadLimitReached(under: parent) { return .refused(refusal) }
-        guard let update = approvals.withLock({ $0.ask }) else {
+        guard let update = ApprovalRoute.current?.screen ?? approvals.withLock({ $0.ask }) else {
             return .refused("Nothing can show a subagent in this run.")
         }
-        do { _ = try await subagentLoop(for: task.definition) } catch {
+        let parentModel = parent.flatMap { threads.thread($0)?.model }
+        let built: (loop: AgentLoop, model: ResolvedModel)
+        do { built = try await subagentLoop(for: task.definition, parentModel: parentModel) } catch {
             return .refused("Its loop could not be built: \(error)")
         }
         let say: @Sendable (ConversationUpdate) -> Void = { shown in
@@ -29,9 +31,10 @@ extension AgentConversation {
         let name: String
         do {
             if parent == nil, session.withLock({ $0 == nil }) { _ = try recorder() }
-            let recorder = try newSession()
+            let recorder = try newSession(for: built.model)
             name = threads.add(prompt: task.task, recorder: recorder, parent: parent)
             threads.markSubagent(name, definition: task.definition)
+            if let parentModel { threads.setModel(name, to: parentModel) }
             let source = parent.flatMap { threads.thread($0)?.recorder } ?? session.withLock { $0 }
             recordStarted(
                 name,
@@ -44,6 +47,7 @@ extension AgentConversation {
         } catch {
             return .refused("\(error)")
         }
+        update(.thread(id: name, .label(built.model.label)))
         update(.thread(id: name, .userPrompt(task.prompt)))
         say(.threadStarted(id: "fork-\(name)", name: name, prompt: task.task, subagent: true))
         let threads = threads
@@ -53,20 +57,22 @@ extension AgentConversation {
                 runThread(name, task.prompt, update: update)
             }
         } onCancel: {
-            // The call that waits was stopped: so is the subagent, which then merges what it has.
+            // The call that waits was stopped: so is the subagent, which settles and reports what it has.
             Task { await threads.stop([name], holding: false) }
         }
         return .report(name: name, summary: summary)
     }
 
-    /// The loop subagents run on, as `definition` when there is one: `threads.model`'s or main's settings, writing nowhere unless
-    /// `agents.allowWrites`, at most `agents.maxTurns` turns, no `agent` tool of its own, and only the definition's tools when it
-    /// names some. Built once for each definition, dropped when the settings change.
-    func subagentLoop(for definition: AgentDefinition?) async throws -> AgentLoop {
-        let key = definition?.name ?? ""
+    /// The loop and resolved model subagents run on, as `definition` when there is one: the parent thread's own model, `threads.model`,
+    /// or main's settings, writing nowhere unless `agents.allowWrites`, at most `agents.maxTurns` turns, no `agent` tool of its own,
+    /// and only the definition's tools when it names some. Built once per `(definition, parentModel)`, dropped when the settings change.
+    func subagentLoop(for definition: AgentDefinition?, parentModel: String? = nil) async throws -> (
+        loop: AgentLoop, model: ResolvedModel
+    ) {
+        let key = (definition?.name ?? "") + "\0" + (parentModel ?? "")
         if let cached = current.withLock({ $0.subagentLoops[key] }) { return cached }
         var settings = current.withLock { $0.settings }
-        if let word = settings.configuration.threads.value.threadModel {
+        if let word = parentModel ?? settings.configuration.threads.value.threadModel {
             settings = try await self.settings(forModel: word)
         }
         // A definition's model is a preference, matched against what this connection lists; none matching keeps the parent's.
@@ -87,7 +93,7 @@ extension AgentConversation {
         var hooks = loopHooks(settings, subagents: false)
         // A definition that names tools keeps only those; a name ask does not know grants nothing.
         if let definition, !definition.tools.isEmpty { hooks.keepTools = Set(definition.tools.compactMap(\.ask)) }
-        let created = try makeLoop(settings, hooks)
+        let created = (loop: try makeLoop(settings, hooks), model: settings.model)
         return current.withLock { current in
             if current.subagentLoops[key] == nil { current.subagentLoops[key] = created }
             return current.subagentLoops[key] ?? created
@@ -95,7 +101,7 @@ extension AgentConversation {
     }
 
     /// A session of its own, with no conversation in it: a subagent's, or a thread's before any prompt.
-    func newSession() throws -> SessionRecorder {
+    func newSession(for resolved: ResolvedModel? = nil) throws -> SessionRecorder {
         try directory.create()
         let protection = SessionKeyAccess.protection
         let recorder = SessionRecorder(
@@ -106,7 +112,7 @@ extension AgentConversation {
             )
         )
         let settings = current.withLock { $0.settings }
-        try recorder.select(SessionRouting.destination(settings.model), explicitlySelected: false)
+        try recorder.select(SessionRouting.destination(resolved ?? settings.model), explicitlySelected: false)
         try settings.record(in: recorder)
         return recorder
     }

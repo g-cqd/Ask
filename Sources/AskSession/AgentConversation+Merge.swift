@@ -9,12 +9,19 @@ internal import Synchronization
 /// waits for. Merges go from the bottom up: a subagent held by subagents under it is settled again when the last merges.
 extension AgentConversation {
     /// Once thread `name`'s run has ended: a subagent merges if it is ready, or is held while one under it has not merged; a thread
-    /// is left as its run ended, to go on with or to `/merge`. Nothing while ask quits: what it stopped stays unmerged.
+    /// is left as its run ended, to go on with or to `/merge`. While ask quits, any waiting subagent caller is released so it cannot hang.
     func settle(_ name: String, update: @escaping @Sendable (ConversationUpdate) -> Void) async {
-        guard !threads.isQuitting, !threads.isHeldTogether(name), let thread = threads.thread(name),
-            let outcome = thread.outcome,
+        guard let thread = threads.thread(name), let outcome = thread.outcome,
             thread.state != .merged, thread.state != .merging
-        else { return }
+        else {
+            _ = threads.report(name, "The subagent ended before reporting.")
+            return
+        }
+        if threads.isQuitting {
+            _ = threads.report(name, Self.lastAnswer(in: thread.recorder.tree) ?? "The subagent stopped as ask quit.")
+            return
+        }
+        guard !threads.isHeldTogether(name) else { return }
         guard threads.isSubagent(name) else {
             threads.setState(name, outcome)
             update(.runners(threads.runners))
@@ -25,7 +32,7 @@ extension AgentConversation {
             update(.runners(threads.runners))
             return
         }
-        await merge(thread, update: update)
+        await merge(thread, skipSummary: outcome == .stopped, update: update)
     }
 
     /// Stops thread `name` and every thread under it (roadmap 0195), and leaves them unmerged, to go on with or to `/merge` (note n52:
@@ -37,7 +44,7 @@ extension AgentConversation {
         defer { threads.release(group) }
         update(.runners(threads.runners))
         // A subagent merges, as it would on its own: the call that started it waits for its report.
-        if threads.isSubagent(name) { return await mergeTogether(group, update: update) }
+        if threads.isSubagent(name) { return await mergeTogether(group, skipSummary: true, update: update) }
         let others = group.count - 1
         let what =
             others == 0
@@ -56,12 +63,15 @@ extension AgentConversation {
         Task { await mergeNow(name, update: update) }
     }
 
-    private func mergeNow(_ name: String, update: @escaping @Sendable (ConversationUpdate) -> Void) async {
+    func mergeNow(_ name: String, update: @escaping @Sendable (ConversationUpdate) -> Void) async {
         let say: @Sendable (String, Bool) -> Void = { text, isError in
             update(.thread(id: name, .notice(text, isError: isError)))
         }
         guard let root = threads.thread(name) else { return }
         guard root.state != .merged else { return say("\(name) has merged already.", false) }
+        guard !(threads.isSubagent(name) && root.state == .stopped) else {
+            return say("\(name) was a subagent whose call has already ended; it cannot be merged.", false)
+        }
         let group = threads.subtree(name)
         let working = group.filter { threads.thread($0)?.state.isActive == true }
         guard working.isEmpty else {
@@ -79,10 +89,14 @@ extension AgentConversation {
 
     /// Merges `group` (a thread, then the threads under it, as ``ThreadTable/subtree(_:)`` gives them) from the bottom up: each before
     /// the thread it is under, the first last, which alone settles its parent.
-    private func mergeTogether(_ group: [String], update: @escaping @Sendable (ConversationUpdate) -> Void) async {
+    private func mergeTogether(
+        _ group: [String],
+        skipSummary: Bool = false,
+        update: @escaping @Sendable (ConversationUpdate) -> Void
+    ) async {
         for member in group.reversed() {
             guard let thread = threads.thread(member), thread.state != .merged else { continue }
-            await merge(thread, settlingParent: member == group.first, update: update)
+            await merge(thread, settlingParent: member == group.first, skipSummary: skipSummary, update: update)
         }
     }
 
@@ -90,6 +104,7 @@ extension AgentConversation {
     private func merge(
         _ thread: ThreadTable.Thread,
         settlingParent: Bool = true,
+        skipSummary: Bool = false,
         update: @escaping @Sendable (ConversationUpdate) -> Void
     ) async {
         let name = thread.name
@@ -97,36 +112,45 @@ extension AgentConversation {
         update(.runners(threads.runners))
         let merged = threads.takeReports(for: name)
         let question = merged.isEmpty ? "" : "What the threads merged into this one reported:" + merged.joined()
-        var summary: String
-        do {
-            // A subagent writes its summary on its own loop: its definition's model, as it worked.
-            let loop =
-                try await threads.isSubagent(name) ? subagentLoop(for: threads.subagentDefinition(name)) : threadLoop()
-            // threads.summaryInstructions, then what the thread.merge hook point adds.
-            let point = ThreadMerge(name: name, parent: thread.parent)
-            let added =
-                [current.withLock { $0.settings.configuration.threads.value.summaryAddition }].compactMap { $0 }
-                + (await loop.mergeInstructions(point))
-            let addition = added.isEmpty ? nil : added.joined(separator: "\n\n")
-            let written = try await loop.aside(
-                question,
-                over: thread.recorder.tree,
-                instruction: AgentLoop.mergeInstruction(adding: addition)
-            )
-            usage.withLock { $0.addBeside(written.usage) }
-            update(.status(usage.withLock { $0.compact }))
-            summary = await loop.mergedSummary(point, written.answer)
-        } catch {
-            update(
-                .thread(
-                    id: name,
-                    .notice(
-                        "\(name) could not write its summary: \(error). Its last reply goes instead.",
-                        isError: true
+        var summary = ""
+        if !skipSummary {
+            do {
+                // Each thread or subagent writes its summary on its own model's loop, as it worked.
+                let loop: AgentLoop =
+                    if threads.isSubagent(name) {
+                        try await subagentLoop(
+                            for: threads.subagentDefinition(name),
+                            parentModel: thread.model
+                        )
+                        .loop
+                    } else {
+                        try await threadLoop(model: thread.model)
+                    }
+                // threads.summaryInstructions, then what the thread.merge hook point adds.
+                let point = ThreadMerge(name: name, parent: thread.parent)
+                let added =
+                    [current.withLock { $0.settings.configuration.threads.value.summaryAddition }].compactMap { $0 }
+                    + (await loop.mergeInstructions(point))
+                let addition = added.isEmpty ? nil : added.joined(separator: "\n\n")
+                let written = try await loop.aside(
+                    question,
+                    over: thread.recorder.tree,
+                    instruction: AgentLoop.mergeInstruction(adding: addition)
+                )
+                usage.withLock { $0.addBeside(written.usage) }
+                update(.status(usage.withLock { $0.compact }))
+                summary = await loop.mergedSummary(point, written.answer)
+            } catch {
+                update(
+                    .thread(
+                        id: name,
+                        .notice(
+                            "\(name) could not write its summary: \(error). Its last reply goes instead.",
+                            isError: true
+                        )
                     )
                 )
-            )
-            summary = ""
+            }
         }
         if summary.allSatisfy(\.isWhitespace) {
             summary = (Self.lastAnswer(in: thread.recorder.tree) ?? "") + merged.joined()

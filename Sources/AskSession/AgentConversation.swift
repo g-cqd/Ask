@@ -68,8 +68,8 @@ final class AgentConversation: Conversation {
         var loop: AgentLoop?
         /// Threads' loop when `threads.model` names another model (roadmap 0195); dropped with `loop`.
         var threadLoop: AgentLoop?
-        /// Subagents' loops, by the definition they run as ("" for none) (roadmap 0063); dropped with `loop`.
-        var subagentLoops: [String: AgentLoop] = [:]
+        /// Subagents' loops and resolved models, by definition and parent model (roadmap 0063); dropped with `loop`.
+        var subagentLoops: [String: (loop: AgentLoop, model: ResolvedModel)] = [:]
         var shownError: String?
         /// A turn is running (roadmap 0127): a change made during it is offered to it (roadmap 0113).
         var turnRunning = false

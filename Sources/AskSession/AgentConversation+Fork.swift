@@ -38,8 +38,8 @@ extension AgentConversation {
         guard await maySwitchSession("fork", update: update) else { return }
         do {
             let replacement = try forked(original, upTo: leaf)
-            activateSession(replacement, update: update)
             await adoptRecords(of: replacement, update: update)
+            activateSession(replacement, update: update)
             if let returned { update(.fillDraft(returned)) }
             let name = (replacement.path as NSString).lastPathComponent
             let was = (original.path as NSString).lastPathComponent

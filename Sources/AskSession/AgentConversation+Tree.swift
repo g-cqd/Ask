@@ -40,7 +40,13 @@ extension AgentConversation {
         }
         usage.withLock { $0 = UsageTotals() }
         // One update, drawn once: item by item, a long session took seconds to draw again (roadmap 0160).
-        update(.batch([.clearConversation] + history() + [.fillDraft(turn.text)]))
+        // Preserve the conversation's name and open threads (clearConversation clears thread views to isolate session switches).
+        update(
+            .batch(
+                [.clearConversation] + history() + replayOpenThreads()
+                    + [.conversationName(recorder.tree.conversationName), .fillDraft(turn.text)]
+            )
+        )
         update(
             .notice(
                 "Went back to before prompt \(number). What you send next continues from here; the later turns are kept as another branch (/tree).",

@@ -8,6 +8,56 @@ internal import System
 
 /// A thread's own model (owner, 2026-11-26).
 extension AgentConversation {
+    /// The model a thread works with, as the status line names it in its lane: its own, `threads.model`, or the conversation's.
+    func threadModelLabel(_ own: String?) async -> String { await threadResolvedModel(own).label }
+
+    /// The model a thread works with: its own, `threads.model`, or the conversation's.
+    func threadResolvedModel(_ own: String?) async -> ResolvedModel {
+        let word = own ?? current.withLock { $0.settings.configuration.threads.value.threadModel }
+        guard let word, let settings = try? await settings(forModel: word) else {
+            return current.withLock { $0.settings.model }
+        }
+        return settings.model
+    }
+
+    /// The display label for `destination`, matching ``ResolvedModel/label``: `model` for built-in Anthropic, else `name/model`.
+    static func destinationLabel(_ destination: SessionDestination) -> String {
+        destination.name == ProviderSettings.anthropic && !destination.isNamed
+            ? destination.model : "\(destination.name)/\(destination.model)"
+    }
+
+    /// The model a thread should keep across resumes when no `.model` record overrides it: the destination recorded in its own
+    /// session, if that differs from the conversation's current model, so a thread keeps the model it actually worked with.
+    func restoredThreadModel(for recorder: SessionRecorder, recorded: ThreadRecord?) -> String? {
+        if let recorded { return recorded.model }
+        guard let destination = recorder.destination else { return nil }
+        let main = current.withLock { SessionRouting.destination($0.settings.model) }
+        guard destination != main else { return nil }
+        return Self.destinationLabel(destination)
+    }
+
+    /// The model of the thread whose lane is shown; nil in main's, or a subagent's.
+    func focusedThreadModel() async -> ResolvedModel? {
+        guard let id = focusedThread.withLock({ $0 }), let thread = threads.thread(id), !threads.isSubagent(id) else {
+            return nil
+        }
+        return await threadResolvedModel(thread.model)
+    }
+
+    /// The settings in force with `word` as the model, read as `/model` reads its word; throws when it does not resolve.
+    /// A thinking level from main that `word` does not take falls back to the provider's default rather than failing the thread.
+    func settings(forModel word: String) async throws -> RunSettings {
+        let (provider, model) = serving(word)
+        var candidate = source
+        candidate.flags.selected = ModelSelection(provider: provider, model: model)
+        do {
+            return try await candidate.load(allowNetwork: false)
+        } catch is ThinkingError {
+            candidate.flags.thinking = .providerDefault
+            return try await candidate.load(allowNetwork: false)
+        }
+    }
+
     /// `/model` in thread `id`'s lane (owner, 2026-11-26): says the model it works with; `/model WORD` gives it its own from its next
     /// run, as `/model` reads its word, refused when it does not resolve or the organisation requires one; `/model reset` takes it away.
     func threadModel(_ id: String, arguments: String, update: @escaping @Sendable (ConversationUpdate) -> Void) {
@@ -17,6 +67,10 @@ extension AgentConversation {
     func threadModel(_ id: String, arguments: String, update: @escaping @Sendable (ConversationUpdate) -> Void) async {
         guard let thread = threads.thread(id) else { return }
         let say: @Sendable (String, Bool) -> Void = { update(.thread(id: id, .notice($0, isError: $1))) }
+        guard !threads.isSubagent(id) else {
+            say("\(id) is a subagent; its model comes from its definition or threads.model.", true)
+            return
+        }
         guard let request = Self.parseModel(arguments) else {
             say("Usage, in a thread's lane: /model [CONNECTION] MODEL, or /model reset.", true)
             return
@@ -36,15 +90,25 @@ extension AgentConversation {
                 }
                 word = provider.map { "\($0)/\(model)" } ?? model
         }
+        let resolved: RunSettings?
         if let word {
-            do { _ = try await settings(forModel: word) } catch {
+            do { resolved = try await settings(forModel: word) } catch {
                 say("Model not changed: \(word) does not resolve: \(error)", true)
                 return
             }
+        } else {
+            resolved = nil
         }
-        threads.setModel(id, to: word)
-        recordModel(id, word)
-        let label = await threadModelLabel(word)
+        // Keep the qualified provider/model (resolved.model.label) when chosen so a later main provider change cannot drift this thread.
+        let stored = resolved?.model.label
+        threads.setModel(id, to: stored)
+        recordModel(id, stored)
+        let label: String
+        if let chosenLabel = resolved?.model.label {
+            label = chosenLabel
+        } else {
+            label = await threadModelLabel(nil)
+        }
         let when = thread.state.isActive ? "from its next run" : "from its next message"
         say("\(id) works with \(label) \(when); main keeps its model.", false)
         update(.thread(id: id, .label(label)))

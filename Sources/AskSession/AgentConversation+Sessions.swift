@@ -12,8 +12,8 @@ extension AgentConversation {
         }
         guard await maySwitchSession("new", update: update) else { return }
         let hadSession = session.withLock { $0 != nil }
-        activateSession(nil, update: update)
         await adoptRecords(of: nil, update: update)
+        activateSession(nil, update: update)
         let note =
             hadSession
             ? "New session. The previous one is saved." : "New session. It will be saved when you send a prompt."
@@ -81,9 +81,12 @@ extension AgentConversation {
         plannedSession.withLock { $0 = nil }
         let scope = current.withLock { $0.settings.configuration.taskScope.value }
         let tasksNotice = lists.follow(replacement, scope: scope)
-        // The model's narrowing belongs to the conversation it was made in.
+        // The model's narrowing and per-session state belong to the conversation they were made in.
         narrowing.policy = nil
         promptInput.withLock { $0 = nil }
+        destinationSelected.withLock { $0 = false }
+        focusedThread.withLock { $0 = nil }
+        shellReports.withLock { $0.removeAll() }
         usage.withLock { $0 = UsageTotals() }
         current.withLock {
             $0.loop = nil

@@ -43,6 +43,11 @@ extension AgentConversation {
         }
         do {
             try recorder.change(to: format, keyring: keyring)
+            for runner in threads.runners where runner.kind == .agent {
+                if let thread = threads.thread(runner.id), thread.recorder.format != format {
+                    try thread.recorder.change(to: format, keyring: keyring)
+                }
+            }
             if current.withLock({ $0.settings.configuration.taskScope.value }) == .session {
                 try lists.convert(to: format)
             }

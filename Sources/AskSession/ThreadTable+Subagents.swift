@@ -23,6 +23,7 @@ extension ThreadTable {
     }
 
     /// Gives `summary` to the call waiting for subagent `name`; whether one was.
+    @discardableResult
     func report(_ name: String, _ summary: String) -> Bool {
         let waiter = state.withLock { $0.waiters.removeValue(forKey: name) }
         waiter?.resume(returning: summary)

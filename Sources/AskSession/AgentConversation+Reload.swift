@@ -10,6 +10,9 @@ extension AgentConversation {
     /// What the screen is told while it is open: which background jobs are running, whenever that changes, and, once, that a new
     /// executable appeared beside the running one.
     func background(update: @escaping @Sendable (ConversationUpdate) -> Void) -> Task<Void, Never>? {
+        // Keep the screen's channel from launch, so threads, subagents and save-error notices can reach it even after a resume
+        // before main has run a turn.
+        approvals.withLock { if $0.ask == nil { $0.ask = update } }
         let startup = startup
         let jobs = jobs
         let mcp = mcp

@@ -44,12 +44,16 @@ extension AgentConversation {
             say(.notice(refusal, isError: true))
             return
         }
-        // threads.model is resolved before the thread exists: one that does not resolve refuses it here, in what is shown.
+        // Resolve the loop before creating the thread: a model that does not resolve refuses it here, in what is shown.
+        // A thread forked from another thread inherits its parent's own model if it has one.
+        let inheritedModel = parent.flatMap { threads.thread($0)?.model }
         let loop: AgentLoop
-        do { loop = try await threadLoop() } catch {
+        do { loop = try await threadLoop(model: inheritedModel) } catch {
             let word =
-                current.withLock { $0.settings.configuration.threads.value.threadModel } ?? "the conversation's model"
-            say(.notice("Cannot start a thread: threads.model \"\(word)\" does not resolve: \(error)", isError: true))
+                inheritedModel
+                ?? current.withLock { $0.settings.configuration.threads.value.threadModel }
+                ?? "the conversation's model"
+            say(.notice("Cannot start a thread: model \"\(word)\" does not resolve: \(error)", isError: true))
             return
         }
         // The thread.start hook point: a hook may refuse it or rewrite its task.
@@ -67,6 +71,10 @@ extension AgentConversation {
             let name = threads.add(prompt: prompt, recorder: recorder, parent: parent)
             let source = parent.flatMap { threads.thread($0)?.recorder } ?? session.withLock { $0 }
             recordStarted(name, parent: parent, prompt: prompt, recorder: recorder, source: source)
+            if let inheritedModel {
+                threads.setModel(name, to: inheritedModel)
+                recordModel(name, inheritedModel)
+            }
             // Its conversation starts with its task; what is typed in its lane later, the screen shows as it is sent.
             update(.thread(id: name, .userPrompt(prompt)))
             // Where it starts, in the conversation it was forked from (note n23).
@@ -133,7 +141,7 @@ extension AgentConversation {
         images: [ToolImage],
         update: @escaping @Sendable (ConversationUpdate) -> Void
     ) {
-        // A merged thread is closed (roadmap 0195): its conversation stays readable, and `/thread` there branches from it.
+        // A merged thread, or a resumed stopped subagent whose call already ended, is read-only (roadmap 0195, ADR-0146).
         switch threads.thread(id)?.state {
             case .merged?:
                 let shown =
@@ -143,11 +151,17 @@ extension AgentConversation {
             case .merging?:
                 update(.thread(id: id, .notice("\(id) is writing its summary to merge.", isError: false)))
                 return
+            case .stopped? where threads.isSubagent(id):
+                let shown =
+                    "\(id) was a subagent whose call has already ended; it is read-only. /thread TEXT starts a new thread from here."
+                update(.thread(id: id, .notice(shown, isError: false)))
+                return
             default: break
         }
+        guard let expanded = expandingSkill(text, update: { update(.thread(id: id, $0)) }) else { return }
         let parts = images.map(\.part)
-        guard !threads.steer(id, with: text, images: parts) else { return }
-        runThread(id, text, images: parts, update: update)
+        guard !threads.steer(id, with: expanded, images: parts) else { return }
+        runThread(id, expanded, images: parts, update: update)
     }
 
     func stopThreads() async { await threads.stopAll() }
@@ -162,76 +176,28 @@ extension AgentConversation {
         return try newSession()
     }
 
-    /// Runs `text` in thread `name`, its events drawn in its conversation, then reports its answer to main.
-    func runThread(
-        _ name: String,
-        _ text: String,
-        images: [ImagePart] = [],
-        update: @escaping @Sendable (ConversationUpdate) -> Void
-    ) {
-        guard let thread = threads.thread(name) else { return }
-        let threads = threads
-        // What threads under it merged goes with what it is sent next, as main's do.
-        let queue = PromptQueue { [mcp, self] text in
-            threads.attachReports(
-                await self.attachingForgeReferences(
-                    lists.attachReferences(await mcp.attachResources(text)),
-                    update: update
-                ),
-                for: name
+    /// The threads as picker rows, in the order they started: name, state and task.
+    func threadRows() -> [ChoiceRow] {
+        threads.runners.filter { $0.kind == .agent }
+            .map { ChoiceRow(label: $0.name, detail: "\($0.state.rawValue) · \($0.detail)", arguments: $0.id) }
+    }
+
+    /// With no argument the picker; with a thread's id or name, its lane.
+    func showThreads(_ arguments: String, update: @escaping @Sendable (ConversationUpdate) -> Void) {
+        let asked = arguments.trimmingCharacters(in: .whitespaces)
+        let rows = threadRows()
+        guard !asked.isEmpty else {
+            update(
+                rows.isEmpty
+                    ? .notice("No threads in this session yet: /thread TEXT starts one.", isError: false)
+                    : .batch([.choices(command: "threads", rows: rows), .fillDraft("/threads ")])
             )
+            return
         }
-        let task = Task {
-            let prompt = threads.attachReports(
-                await self.attachingForgeReferences(
-                    lists.attachReferences(await self.mcp.attachResources(text)),
-                    update: update
-                ),
-                for: name
-            )
-            let outcome: RunnerInfo.State
-            do {
-                // Its own model's loop when threads.model names one, a subagent's when it is one (roadmap 0063); a model that does
-                // not resolve fails it here.
-                let own = threads.thread(name)?.model
-                let loop =
-                    try await threads.isSubagent(name)
-                    ? self.subagentLoop(for: threads.subagentDefinition(name)) : self.threadLoop(model: own)
-                if !threads.isSubagent(name) { try await self.routeThread(name, own: own, update: update) }
-                let route = ApprovalRoute(
-                    send: { update(.thread(id: name, $0)) },
-                    waiting: { began in
-                        threads.asking(name, began: began)
-                        update(.runners(threads.runners))
-                    }
-                )
-                // What it asks goes to its lane, and the jobs its commands start are listed under it.
-                try await JobOwner.$current.withValue(name) {
-                    try await ApprovalRoute.$current.withValue(route) {
-                        try await loop.run(prompt, images: images, in: thread.recorder, input: queue) { event in
-                            if let spent = event.usage {
-                                self.usage.withLock { $0.addBeside(spent) }
-                                update(.status(self.usage.withLock { $0.compact }))
-                            }
-                            for shown in Self.updates(for: event) { update(.thread(id: name, shown)) }
-                        }
-                    }
-                }
-                outcome = .done
-            } catch AgentError.cancelled {
-                outcome = .stopped
-            } catch {
-                update(.thread(id: name, .notice("\(name) stopped: \(error)", isError: true)))
-                outcome = .failed
-            }
-            // A session switch stopped it, and its name may be another thread's now.
-            guard threads.owns(name, thread.recorder) else { return }
-            update(.thread(id: name, .runEnded))
-            threads.ended(name, as: outcome)
-            update(.runners(threads.runners))
-            await self.settle(name, update: update)
+        guard let row = rows.first(where: { $0.arguments == asked || $0.label == asked }) else {
+            update(.notice("No thread \(asked) in this session; /threads lists them.", isError: true))
+            return
         }
-        threads.run(name, task: task, queue: queue)
-        update(.runners(threads.runners))
+        update(.focusThread(id: row.arguments))
     }
 }

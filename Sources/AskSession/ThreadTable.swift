@@ -79,13 +79,17 @@ final class ThreadTable: Sendable {
         }
     }
 
-    /// Thread `name`'s run ended as `outcome`.
-    func ended(_ name: String, as outcome: RunnerInfo.State) {
+    /// Thread `name`'s run ended as `outcome`, returning any steering messages that arrived between the loop's last check and here so
+    /// the caller can start a follow-up run instead of silently dropping them.
+    @discardableResult
+    func ended(_ name: String, as outcome: RunnerInfo.State) -> [QueuedPrompt] {
         state.withLock { state in
+            let remaining = state.threads[name]?.queue?.remaining ?? []
             state.threads[name]?.state = outcome
             state.threads[name]?.outcome = outcome
             state.threads[name]?.queue = nil
             state.threads[name]?.task = nil
+            return remaining
         }
     }
 

@@ -21,7 +21,8 @@ extension AgentConversation {
         }
     }
 
-    /// The loop threads run on (roadmap 0195): main's, or one for `threads.model`, built once and dropped when the settings change.
+    /// The loop threads run on (roadmap 0195): never main's `agentLoop()` (which carries main's handover and goal hook), so a
+    /// `/model` or `/goal` in main cannot steal or trigger inside a running thread.
     /// `model`: a thread's own, from `/model` in its lane (owner, 2026-11-26): its loop is built for it, not kept.
     func threadLoop(model: String? = nil) async throws -> AgentLoop {
         if let model {
@@ -29,44 +30,22 @@ extension AgentConversation {
             mcp.apply(settings.configuration.mcp.value.servers)
             return try makeLoop(settings, loopHooks(settings))
         }
-        let (word, cached) = current.withLock { ($0.settings.configuration.threads.value.threadModel, $0.threadLoop) }
-        guard let word else { return try agentLoop() }
+        let (word, cached, base) = current.withLock {
+            ($0.settings.configuration.threads.value.threadModel, $0.threadLoop, $0.settings)
+        }
         if let cached { return cached }
-        let settings = try await settings(forModel: word)
+        let settings: RunSettings
+        if let word {
+            settings = try await self.settings(forModel: word)
+        } else {
+            settings = base
+        }
         mcp.apply(settings.configuration.mcp.value.servers)
         let created = try makeLoop(settings, loopHooks(settings))
         return current.withLock { current in
             if current.threadLoop == nil { current.threadLoop = created }
             return current.threadLoop ?? created
         }
-    }
-
-    /// The model a thread works with, as the status line names it in its lane: its own, `threads.model`, or the conversation's.
-    func threadModelLabel(_ own: String?) async -> String { await threadResolvedModel(own).label }
-
-    /// The model a thread works with: its own, `threads.model`, or the conversation's.
-    func threadResolvedModel(_ own: String?) async -> ResolvedModel {
-        let word = own ?? current.withLock { $0.settings.configuration.threads.value.threadModel }
-        guard let word, let settings = try? await settings(forModel: word) else {
-            return current.withLock { $0.settings.model }
-        }
-        return settings.model
-    }
-
-    /// The model of the thread whose lane is shown; nil in main's, or a subagent's.
-    func focusedThreadModel() async -> ResolvedModel? {
-        guard let id = focusedThread.withLock({ $0 }), let thread = threads.thread(id), !threads.isSubagent(id) else {
-            return nil
-        }
-        return await threadResolvedModel(thread.model)
-    }
-
-    /// The settings in force with `word` as the model, read as `/model` reads its word; throws when it does not resolve.
-    func settings(forModel word: String) async throws -> RunSettings {
-        let (provider, model) = serving(word)
-        var candidate = source
-        candidate.flags.selected = ModelSelection(provider: provider, model: model)
-        return try await candidate.load(allowNetwork: false)
     }
 
     /// What a loop built for `settings` calls back into the conversation for.
@@ -82,16 +61,26 @@ extension AgentConversation {
             destructiveApprover: { [weak self] in await self?.approveDestructive($0) ?? false },
             callGate: callGate(for: settings),
             askPerson: { [weak self] in await self?.askPerson($0) },
-            // A running call's progress goes to the screen of the run it belongs to (roadmap 0067).
+            // A running call's progress goes to the lane of the run it belongs to (roadmap 0067, 0195).
             progress: { [weak self] call, line in
-                self?.approvals.withLock { $0.ask }?(.toolProgress(id: call, text: line))
+                let send = ApprovalRoute.current?.send ?? self?.approvals.withLock { $0.ask }
+                send?(.toolProgress(id: call, text: line))
             },
             startSubagent: subagents ? subagentStarter : nil,
             reportEvent: { [weak self] event in
-                guard let self, let ask = self.approvals.withLock({ $0.ask }) else { return }
+                guard let self else { return }
+                if let route = ApprovalRoute.current {
+                    if let spent = event.usage {
+                        self.usage.withLock { $0.addBeside(spent) }
+                        route.screen(.status(self.usage.withLock { $0.compact }))
+                    }
+                    for shown in Self.updates(for: event) { route.send(shown) }
+                    return
+                }
+                guard let ask = self.approvals.withLock({ $0.ask }) else { return }
                 self.deliver(event, to: ask)
             },
-            currentSession: { [weak self] in self?.session.withLock { $0 } },
+            currentSession: { [weak self] in ApprovalRoute.current?.session ?? self?.session.withLock { $0 } },
             skillShelf: skillTrust.shelf
         )
     }

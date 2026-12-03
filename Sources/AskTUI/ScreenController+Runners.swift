@@ -16,9 +16,13 @@ extension ScreenController {
             state.mergedAt[runner.id] = instant
         }
         expireMerged(at: instant)
-        // Another session's threads (roadmap 0195): their conversations go with them.
+        // Another session's threads (roadmap 0195): their conversations, labels and merge state go with them.
         let listed = Set(list.lazy.filter { $0.kind == .agent }.map(\.id))
         state.threads = state.threads.filter { listed.contains($0.key) }
+        state.threadLabels = state.threadLabels.filter { listed.contains($0.key) }
+        state.mergedAt = state.mergedAt.filter { listed.contains($0.key) }
+        state.expiredMerged = state.expiredMerged.filter { listed.contains($0) }
+        state.threadAskedAt = state.threadAskedAt.filter { listed.contains($0.key) }
         // `/threads` lists them by name and state, which this list just changed (roadmap 0195).
         state.choices["threads"]?.stale = true
         asking.remove("threads")

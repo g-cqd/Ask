@@ -20,7 +20,12 @@ final class ConversationFixture: Sendable {
     var updates: [ConversationUpdate] { seen.withLock { $0 } }
     var update: @Sendable (ConversationUpdate) -> Void { { [self] update in self.seen.withLock { $0.append(update) } } }
 
-    init() async throws {
+    init(
+        makeLoop: @escaping @Sendable (RunSettings, LoopHooks) throws -> AgentLoop = { _, _ in throw CancellationError()
+        }
+    )
+        async throws
+    {
         root = FileManager.default.temporaryDirectory.appending(path: "ask-session-\(UUID().uuidString)")
         let project = root.appending(path: "project").path
         try FileManager.default.createDirectory(atPath: project, withIntermediateDirectories: true)
@@ -48,7 +53,7 @@ final class ConversationFixture: Sendable {
                 environment: environment,
                 transport: MCPHub.standardTransport(inheriting: environment, jobs: jobs)
             ),
-            makeLoop: { _, _ in throw CancellationError() }
+            makeLoop: makeLoop
         )
     }
 

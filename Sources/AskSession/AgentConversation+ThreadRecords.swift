@@ -47,60 +47,106 @@ extension AgentConversation {
         )
     }
 
+    /// Replays existing open threads' transcripts and labels back onto the screen without resetting running tasks (used by `/rewind`).
+    func replayOpenThreads() -> [ConversationUpdate] {
+        guard let main = session.withLock({ $0 }) else { return [] }
+        let records = main.tree.threads
+        return records.filter { $0.event == .started }
+            .flatMap { record in
+                guard let thread = threads.thread(record.id) else { return [ConversationUpdate]() }
+                let label = thread.model ?? thread.recorder.destination.map(Self.destinationLabel)
+                return replayThreadLane(record: record, recorder: thread.recorder, label: label, records: records)
+            }
+    }
+
     /// Empties the thread table, stopping what runs there, and rebuilds it from the active session's records: what the screen needs to
     /// list each thread and show its conversation, with the blocks of the threads under it, and the conversation's name (note n60).
     func restoreThreads() -> [ConversationUpdate] {
         threads.reset()
         guard let main = session.withLock({ $0 }) else { return [.runners(threads.runners), .conversationName(nil)] }
         let records = main.tree.threads
-        var shown: [ConversationUpdate] = []
-        for record in records where record.event == .started {
-            guard let file = record.file,
-                let recorder = try? SessionRecorder(
-                    SessionFile.open(at: FilePath(file), keyring: SessionKeyAccess.keyring)
-                )
-            else {
-                shown.append(.notice("\(record.id)'s session could not be opened; it is left out.", isError: true))
-                continue
-            }
-            let merged = records.contains { $0.event == .merged && $0.id == record.id }
-            let title = records.last { $0.event == .renamed && $0.id == record.id }?.title
-            threads.restore(
-                record.id,
-                prompt: record.prompt ?? "",
-                parent: record.parent,
-                recorder: recorder,
-                state: merged ? .merged : .stopped
-            )
-            if let title { threads.rename(record.id, to: title) }
-            // Its own model, as `/model` in its lane last chose it (owner, 2026-11-27).
-            if let chosen = records.last(where: { $0.event == .model && $0.id == record.id }) {
-                threads.setModel(record.id, to: chosen.model)
-            }
-            // A subagent comes back as one: read-only, without an agent tool, as its definition if that still exists.
-            if let definition = record.subagent {
-                let workspace = current.withLock { $0.settings.workspace }
-                let found =
-                    definition.isEmpty ? nil : agentDefinitions(workspace: workspace).first { $0.name == definition }
-                threads.markSubagent(record.id, definition: found)
-            }
-            let branch = recorder.tree.activeBranch()
-            let lane = replayed(
-                branch,
-                after: record.at,
-                placing: Self.threadBlocks(records, under: record.id, on: branch)
-            )
-            shown += lane.map { .thread(id: record.id, $0) }
-        }
+        let shown = records.filter { $0.event == .started }.flatMap { restoreThread($0, records: records) }
         return [.runners(threads.runners), .conversationName(main.tree.conversationName)] + shown
+            + [.status(usage.withLock { $0.compact })]
+    }
+
+    /// Opens and restores one started thread record, returning the updates that draw its lane and label.
+    private func restoreThread(_ record: ThreadRecord, records: [ThreadRecord]) -> [ConversationUpdate] {
+        let recorder: SessionRecorder
+        do {
+            guard let file = record.file else {
+                return [.notice("\(record.id) has no session file recorded; it is left out.", isError: true)]
+            }
+            recorder = SessionRecorder(try SessionFile.open(at: FilePath(file), keyring: SessionKeyAccess.keyring))
+        } catch {
+            return [.notice("\(record.id)'s session could not be opened (\(error)); it is left out.", isError: true)]
+        }
+        let merged = records.contains { $0.event == .merged && $0.id == record.id }
+        let title = records.last { $0.event == .renamed && $0.id == record.id }?.title
+        threads.restore(
+            record.id,
+            prompt: record.prompt ?? "",
+            parent: record.parent,
+            recorder: recorder,
+            state: merged ? .merged : .stopped
+        )
+        if let title { threads.rename(record.id, to: title) }
+        let label = restoreThreadIdentity(record, recorder: recorder, records: records)
+        return replayThreadLane(record: record, recorder: recorder, label: label, records: records)
+    }
+
+    /// Restores a thread's own model or subagent definition and returns the label its lane status bar should show.
+    private func restoreThreadIdentity(
+        _ record: ThreadRecord,
+        recorder: SessionRecorder,
+        records: [ThreadRecord]
+    ) -> String? {
+        if let definition = record.subagent {
+            let (workspace, otherHarnesses) = current.withLock {
+                ($0.settings.workspace, $0.settings.configuration.agents.value.readsOtherHarnesses)
+            }
+            let found =
+                definition.isEmpty
+                ? nil
+                : agentDefinitions(workspace: workspace, otherHarnesses: otherHarnesses)
+                    .first { $0.name == definition }
+            threads.markSubagent(record.id, definition: found)
+            return recorder.destination.map(Self.destinationLabel)
+        }
+        let chosen = records.last(where: { $0.event == .model && $0.id == record.id })
+        let model = restoredThreadModel(for: recorder, recorded: chosen)
+        threads.setModel(record.id, to: model)
+        return model ?? recorder.destination.map(Self.destinationLabel)
+    }
+
+    /// Replays `record`'s session branch into `.thread(id: ...)` updates, prefixed with its label when known.
+    private func replayThreadLane(
+        record: ThreadRecord,
+        recorder: SessionRecorder,
+        label: String?,
+        records: [ThreadRecord]
+    ) -> [ConversationUpdate] {
+        let branch = recorder.tree.activeBranch()
+        // A subagent starts an empty session of its own: `record.at` is its parent's leaf, not an entry inside its own session.
+        let start = record.subagent != nil ? nil : record.at
+        let lane = replayed(
+            branch,
+            after: start,
+            placing: Self.threadBlocks(records, under: record.id, on: branch),
+            beside: true
+        )
+        let prefix: [ConversationUpdate] = label.map { [.thread(id: record.id, .label($0))] } ?? []
+        return prefix + lane.map { .thread(id: record.id, $0) }
     }
 
     /// `branch` from the entry after `start` (all of it when nil or not on it), as the screen shows it, each block after the entry it
     /// names (a block naming none comes first; one naming an entry not shown is left out).
+    /// `beside`: true when replaying a thread/subagent so its spend adds to session totals without overwriting main's context occupancy.
     func replayed(
         _ branch: [SessionEntry],
         after start: EntryID?,
-        placing blocks: [(at: EntryID?, update: ConversationUpdate)]
+        placing blocks: [(at: EntryID?, update: ConversationUpdate)],
+        beside: Bool = false
     ) -> [ConversationUpdate] {
         let first = start.flatMap { id in branch.firstIndex { $0.id == id }.map { $0 + 1 } } ?? 0
         var updates = blocks.filter { $0.at == nil }.map(\.update)
@@ -119,7 +165,11 @@ extension AgentConversation {
                         }
                         routed = destination
                     case .event(let event):
-                        recordUsage(event)
+                        if beside {
+                            if let spent = event.usage { usage.withLock { $0.addBeside(spent) } }
+                        } else {
+                            recordUsage(event)
+                        }
                         updates += Self.updates(for: event)
                 }
             }
@@ -169,33 +219,5 @@ extension AgentConversation {
                 case .identity, .renamed, .model: return nil
             }
         }
-    }
-}
-
-/// `/threads` (roadmap 0195, note n22): every thread of the session, merged or not, to show one's lane.
-extension AgentConversation {
-    /// The threads as picker rows, in the order they started: name, state and task.
-    func threadRows() -> [ChoiceRow] {
-        threads.runners.filter { $0.kind == .agent }
-            .map { ChoiceRow(label: $0.name, detail: "\($0.state.rawValue) · \($0.detail)", arguments: $0.id) }
-    }
-
-    /// With no argument the picker; with a thread's id or name, its lane.
-    func showThreads(_ arguments: String, update: @escaping @Sendable (ConversationUpdate) -> Void) {
-        let asked = arguments.trimmingCharacters(in: .whitespaces)
-        let rows = threadRows()
-        guard !asked.isEmpty else {
-            update(
-                rows.isEmpty
-                    ? .notice("No threads in this session yet: /thread TEXT starts one.", isError: false)
-                    : .batch([.choices(command: "threads", rows: rows), .fillDraft("/threads ")])
-            )
-            return
-        }
-        guard let row = rows.first(where: { $0.arguments == asked || $0.label == asked }) else {
-            update(.notice("No thread \(asked) in this session; /threads lists them.", isError: true))
-            return
-        }
-        update(.focusThread(id: row.arguments))
     }
 }

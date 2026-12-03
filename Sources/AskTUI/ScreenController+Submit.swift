@@ -10,25 +10,38 @@ extension ScreenController {
     }
 
     /// The commands that are a thread's lane's own (roadmap 0195), keeping the lane: `/thread` starts one from that thread, under it;
-    /// `/rename TITLE` names it; `/model` shows or chooses its own model; `/merge` (or `/close`) merges it now; `/reload` comes back to it. Nil for
-    /// anything else, or outside a thread's lane.
-    func threadLaneCommand(_ line: String) -> [Effect]? {
+    /// `/rename TITLE` names it; `/model` shows or chooses its own model; `/merge` (or `/close`) merges it now; `/continue` tells it
+    /// to carry on; `/reload` comes back to it. Nil for anything else, or outside a thread's lane.
+    mutating func threadLaneCommand(_ line: String) -> [Effect]? {
         guard let lane = state.lane, lane.isThread, case .command(let name, let arguments) = SlashInput(line) else {
             return nil
         }
         switch name {
             case "thread": return [.startThread(from: lane.id, text: arguments)]
             case "rename": return [.renameThread(id: lane.id, title: arguments)]
-            case "model": return [.threadModel(id: lane.id, arguments: arguments)]
+            case "model":
+                let knownEmpty = state.choices["model"].map { $0.rows.isEmpty && !$0.stale } ?? false
+                if arguments.isEmpty, !knownEmpty,
+                    SlashCommand.named("model", in: commands)?.takesChoices == true
+                {
+                    state.editor.paste("/model ")
+                    pickerScreenRows = Swift.max(pickerScreenRows, Self.pickerMinimumRows)
+                    return refreshPicker(screenRows: pickerScreenRows, at: .now)
+                }
+                return [.threadModel(id: lane.id, arguments: arguments)]
             case "merge", "close": return [.mergeThread(id: lane.id)]
+            case "continue": return sendToThread(Self.continueText(with: arguments))
             case "reload": return [.runCommand(name: "reload", arguments: arguments)]
             default: return nil
         }
     }
 
     mutating func submit(_ line: String, followUp: Bool) -> [Effect] {
-        // In a thread's lane a message is the thread's (roadmap 0194); a command still goes back to main.
-        if case .prompt(let text) = SlashInput(line), let effects = sendToThread(text) {
+        // In a thread's lane a message is the thread's (roadmap 0194), with the same continue-word expansion as main;
+        // a command that is not a thread-lane command still goes back to main.
+        if case .prompt(let text) = SlashInput(line),
+            let effects = sendToThread(Self.isContinueWord(text) ? Self.continueText : text)
+        {
             history.record(line)
             return effects
         }
