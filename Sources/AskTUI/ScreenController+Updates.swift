@@ -149,6 +149,8 @@ extension ScreenController {
         clearSelection()
         state.detail = ""
         state.context = ""
+        // The last turn's spend was the previous conversation's (roadmap 0239): /new and /resume start without it.
+        state.turnSpend = nil
         state.scrollback = 0
         // Another session's threads may reuse the same ids (`thread-1`, ...); clear per-session thread views and metadata so
         // restored history is never appended onto the previous session's thread transcript or stale label.

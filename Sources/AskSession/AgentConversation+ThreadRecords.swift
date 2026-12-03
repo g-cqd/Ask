@@ -135,7 +135,8 @@ extension AgentConversation {
             placing: Self.threadBlocks(records, under: record.id, on: branch),
             beside: true
         )
-        let prefix: [ConversationUpdate] = label.map { [.thread(id: record.id, .label($0))] } ?? []
+        let prefix: [ConversationUpdate] =
+            label.map { [.thread(id: record.id, .labelVariants(Self.statusForms(ofLabel: $0)))] } ?? []
         return prefix + lane.map { .thread(id: record.id, $0) }
     }
 

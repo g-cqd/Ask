@@ -7,6 +7,7 @@ Requires pyte. This verifies ask's bytes through an emulator, not a physical ter
 """
 import importlib.util
 import os
+import re
 import sys
 import tempfile
 
@@ -102,9 +103,11 @@ def main():
             output = next(i for i, line in enumerate(display) if line.startswith("MULTI_OK"))
             lead = len("shell · ")
             # pyte keeps SGR 2 (faint) as no attribute, so the green status colour marks the dim lead; the command is the default colour.
-            check("open, the command is drawn bright: its cells use the terminal's foreground",
+            # Open command blocks are highlighted as shell since t128 (aad60afc): the command word takes the keyword accent, at full
+            # brightness, never the lead's dim status colour.
+            check("open, the command is drawn bright: its header in the terminal's foreground, its rows highlighted as shell",
                   all(buffer[header][c].fg == "default" for c in range(lead, lead + 4))
-                  and all(buffer[command][c].fg == "default" for c in range(6)))
+                  and all(buffer[command][c].fg == "magenta" for c in range(6)))
             check("open, the lead keeps the status colour", buffer[header][0].fg == "green")
             raw = bytes(terminal.raw)
 
@@ -112,8 +115,13 @@ def main():
                 at = raw.rfind(needle)
                 return raw[raw.rfind(b"\x1b[", 0, at):at]
 
+            def faint(sgr):
+                return b"2" in sgr[2:-1].split(b";")
+
+            # Highlighted (t128), the command row is its accents' SGRs around each word, the first before `printf`: none faint.
+            accents = re.findall(rb"(\x1b\[[0-9;]*m)printf(?=\x1b\[| )", raw)
             check("open, the command row is drawn without faint, the output with it",
-                  drawn_with(b"printf 'MULTI") == b"\x1b[m" and drawn_with(b"MULTI_OK") == b"\x1b[2m" and output > command)
+                  bool(accents) and not faint(accents[-1]) and drawn_with(b"MULTI_OK") == b"\x1b[2m" and output > command)
         except (AssertionError, StopIteration):
             if terminal:
                 print(terminal.text(), file=sys.stderr)

@@ -64,6 +64,7 @@ def main():
             terminal.send(b"/merge\r")
             terminal.until(lambda: len(server.requests) > 3)
             check("the merge's summary is asked for while main's command still runs", len(server.requests) == 4)
+            runners.until_merged(terminal, "thread-1")
             terminal.send(b"\x1b")
             terminal.until(lambda: "MAIN AFTER" in terminal.text())
             terminal.until(lambda: "merged · side task" in terminal.text())

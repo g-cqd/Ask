@@ -96,7 +96,7 @@ struct ThreadLaneContinuityTests {
                 .thread(id: "thread-1", .userPrompt("resumed session task"))
             ])
         )
-        #expect(screen.state.threadLabels["thread-1"] == "new-model")
+        #expect(screen.state.threadLabels["thread-1"] == ["new-model"])
         let prompts = (screen.state.threads["thread-1"]?.transcript.items ?? [])
             .compactMap { item -> String? in
                 if case .user(let text) = item { text } else { nil }

@@ -109,7 +109,7 @@ extension ScreenComposer {
         // In a thread's lane, the model that answers there (owner, 2026-11-26).
         let threadLabel = state.lane.flatMap { $0.isThread ? state.threadLabels[$0.id] : nil }
         var label = StatusSegment(
-            threadLabel.map { [$0] } ?? (state.labelVariants.isEmpty ? [state.label] : state.labelVariants),
+            threadLabel ?? (state.labelVariants.isEmpty ? [state.label] : state.labelVariants),
             priority: 90
         )
         label.carries = true

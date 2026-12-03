@@ -29,8 +29,7 @@ extension AgentConversation {
                 report(AgentError.cancelled, to: update)
                 return
             }
-            await adoptRecords(of: replacement, update: update)
-            activateSession(replacement, update: update)
+            await switchSession(to: replacement, update: update)
             if let notice = replacement.repairNotice { update(.notice(notice, isError: false)) }
             update(.notice("Resumed session \((replacement.path as NSString).lastPathComponent)", isError: false))
         } catch SessionFileError.inUse {

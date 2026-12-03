@@ -12,12 +12,21 @@ extension AgentConversation {
         }
         guard await maySwitchSession("new", update: update) else { return }
         let hadSession = session.withLock { $0 != nil }
-        await adoptRecords(of: nil, update: update)
-        activateSession(nil, update: update)
+        await switchSession(to: nil, update: update)
         let note =
             hadSession
             ? "New session. The previous one is saved." : "New session. It will be saved when you send a prompt."
         update(.notice(note, isError: false))
+    }
+
+    /// Adopts `replacement`'s records, then makes it the session. The records come first, so the threads it restores see their models
+    /// and its destination; what adopting them says (a kept sandbox, a pinned model) is shown after the switch has cleared the screen,
+    /// not wiped by it.
+    func switchSession(to replacement: SessionRecorder?, update: @Sendable (ConversationUpdate) -> Void) async {
+        let said = Mutex<[ConversationUpdate]>([])
+        await adoptRecords(of: replacement) { item in said.withLock { $0.append(item) } }
+        activateSession(replacement, update: update)
+        for item in said.withLock({ $0 }) { update(item) }
     }
 
     /// Adopts what `session` recorded, or nothing for a new one: its destination is pinned and its strict sandbox

@@ -64,8 +64,8 @@ def main():
             terminal.send(b"/rename parser work\r")
             terminal.until(lambda: runners.row(terminal, "parser work") is not None)
             check("/rename in the lane names the thread in the list", "first task" in (runners.row(terminal, "parser work") or ""))
-            terminal.send(b"\x1b")
-            terminal.until(lambda: "back to the conversation" not in terminal.text())
+            # In a working thread's lane Esc interrupts it as main's turn (owner, 2026-11-26); a command that is not the lane's own,
+            # as /threads, goes back to main.
             terminal.send(b"/threads\r")
             terminal.until(lambda: "parser work" in terminal.text() and "running · first task" in terminal.text())
             check("/threads lists the session's threads, by name, state and task", "running · first task" in terminal.text())

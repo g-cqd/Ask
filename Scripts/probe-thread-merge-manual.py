@@ -66,6 +66,7 @@ def run(retired):
             check(f'merge "{retired}": nor in its lane', "Merge it back" not in terminal.text())
             terminal.send(b"/merge\r")
             terminal.until(lambda: len(summaries(server)) == 1)
+            runners.until_merged(terminal, "thread-1")
             terminal.send(b"\x1b")
             terminal.until(lambda: "merged · first task" in terminal.text())
             check(f'merge "{retired}": /merge in its lane merges it', "thread-1 · merged · first task" in terminal.text())

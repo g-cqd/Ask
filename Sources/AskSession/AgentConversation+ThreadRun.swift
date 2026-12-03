@@ -86,7 +86,7 @@ extension AgentConversation {
             if isSubagent {
                 let built = try await subagentLoop(for: threads.subagentDefinition(name), parentModel: own)
                 loop = built.loop
-                laneUpdate(.label(built.model.label))
+                laneUpdate(.labelVariants(built.model.statusLabelForms))
             } else {
                 loop = try await threadLoop(model: own)
                 try await routeThread(name, own: own, update: update)

@@ -47,7 +47,7 @@ extension AgentConversation {
         } catch {
             return .refused("\(error)")
         }
-        update(.thread(id: name, .label(built.model.label)))
+        update(.thread(id: name, .labelVariants(built.model.statusLabelForms)))
         update(.thread(id: name, .userPrompt(task.prompt)))
         say(.threadStarted(id: "fork-\(name)", name: name, prompt: task.task, subagent: true))
         let threads = threads

@@ -105,6 +105,7 @@ def main():
             terminal.until(lambda: "SECOND ANSWER" in terminal.text() and runners.state(terminal, "thread-2") == "idle")
             terminal.send(b"/merge\r")
             terminal.until(lambda: len(server.requests) > 5)
+            runners.until_merged(terminal, "thread-2")
             terminal.send(b"\x1b")
             terminal.until(lambda: "merged · second task" in terminal.text())
             check("and /merge merges it into main like any thread", "thread-2 · merged · second task" in terminal.text())

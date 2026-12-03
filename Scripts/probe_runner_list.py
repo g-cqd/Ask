@@ -60,6 +60,11 @@ def open_lane(terminal, name):
     terminal.until(lambda: "back to the conversation" in terminal.text())
 
 
+def until_merged(terminal, name):
+    """Waits for thread `name`'s /merge to end (its summary written): until then it works, and Esc in its lane would interrupt it."""
+    terminal.until(lambda: state(terminal, name) in ("merged", None))
+
+
 def open_thread(terminal, name):
     """Shows thread `name`'s lane through `/threads NAME`, the way to a merged thread, which the list leaves out."""
     terminal.send(b"/threads " + name.encode() + b"\r")

@@ -136,7 +136,7 @@ struct ThreadResumeAndSubagentTests {
         )
     }
 
-    @Test func `resumed stopped subagent is read-only and refuses /model and new prompts`() async throws {
+    @Test func `resumed stopped subagent refuses /model but is told to go on, as a subagent`() async throws {
         let fixture = try await ConversationFixture()
         let main = try fixture.newSession()
         let subPath: String
@@ -158,7 +158,8 @@ struct ThreadResumeAndSubagentTests {
             return text
         }
         #expect(notices.contains { $0.contains("subagent") && $0.contains("model") })
-        #expect(notices.contains { $0.contains("subagent") && $0.contains("read-only") })
+        // A stopped subagent goes on when told to (owner, 2026-12-03); Scripts/probe-subagent-resume.py checks it stays one.
+        #expect(!notices.contains { $0.contains("read-only") })
     }
 
     @Test func `threadLoop never reuses main's agentLoop with main's handover`() async throws {

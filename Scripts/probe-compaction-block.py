@@ -17,7 +17,9 @@ with tempfile.TemporaryDirectory() as root:
     t = pf.Terminal(project, env)
     try:
         t.until(lambda: "ask>" in t.text()); t.send(b"hello there\r"); t.until(lambda: "ANSWER 1" in t.text())
-        t.send(b"/compact\r"); t.until(lambda: "compaction · earlier messages" in t.text()); t.repaint()
+        t.send(b"/compact\r")
+        # The block shows while the compaction runs; its mark comes when it ends.
+        t.until(lambda: any("compaction · earlier messages" in l and l.rstrip().endswith(("✗", "✓")) for l in t.screen.display)); t.repaint()
         pf.check("a failed compaction is a block with a cross", any("compaction · earlier messages" in l and l.rstrip().endswith("✗") for l in t.screen.display))
         pf.check("and no notice says it", "Could not compact" not in t.text())
         row = t.row("compaction · earlier"); t.send(f"\x1b[<0;4;{row+1}M\x1b[<0;4;{row+1}m".encode()); t.until(lambda: "Could not" in t.text() or "nothing" in t.text().lower() or "No " in t.text()); t.repaint()

@@ -49,11 +49,17 @@ extension AgentConversation {
         let inheritedModel = parent.flatMap { threads.thread($0)?.model }
         let loop: AgentLoop
         do { loop = try await threadLoop(model: inheritedModel) } catch {
-            let word =
-                inheritedModel
-                ?? current.withLock { $0.settings.configuration.threads.value.threadModel }
-                ?? "the conversation's model"
-            say(.notice("Cannot start a thread: model \"\(word)\" does not resolve: \(error)", isError: true))
+            // Say where the model came from: the parent thread's own, threads.model, or the conversation's.
+            let configured = current.withLock { $0.settings.configuration.threads.value.threadModel }
+            let which =
+                if let inheritedModel {
+                    "the parent thread's model \"\(inheritedModel)\""
+                } else if let configured {
+                    "threads.model \"\(configured)\""
+                } else {
+                    "the conversation's model"
+                }
+            say(.notice("Cannot start a thread: \(which) does not resolve: \(error)", isError: true))
             return
         }
         // The thread.start hook point: a hook may refuse it or rewrite its task.
@@ -141,7 +147,8 @@ extension AgentConversation {
         images: [ToolImage],
         update: @escaping @Sendable (ConversationUpdate) -> Void
     ) {
-        // A merged thread, or a resumed stopped subagent whose call already ended, is read-only (roadmap 0195, ADR-0146).
+        // A merged thread is read-only (roadmap 0195, ADR-0146). A stopped subagent, resumed or not, is told to go on and stays a
+        // subagent: its definition's tools and sandbox, no agent tool (owner, 2026-12-03).
         switch threads.thread(id)?.state {
             case .merged?:
                 let shown =
@@ -150,11 +157,6 @@ extension AgentConversation {
                 return
             case .merging?:
                 update(.thread(id: id, .notice("\(id) is writing its summary to merge.", isError: false)))
-                return
-            case .stopped? where threads.isSubagent(id):
-                let shown =
-                    "\(id) was a subagent whose call has already ended; it is read-only. /thread TEXT starts a new thread from here."
-                update(.thread(id: id, .notice(shown, isError: false)))
                 return
             default: break
         }

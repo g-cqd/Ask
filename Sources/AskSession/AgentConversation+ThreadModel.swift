@@ -26,6 +26,13 @@ extension AgentConversation {
             ? destination.model : "\(destination.name)/\(destination.model)"
     }
 
+    /// The status line's forms for a ``ResolvedModel/label``-style word (`model` for built-in Anthropic, else `name/model`), as
+    /// ``ResolvedModel/statusLabelForms`` gives them for a resolved model: for a thread replayed before its model resolves again.
+    static func statusForms(ofLabel label: String) -> [String] {
+        guard let slash = label.firstIndex(of: "/") else { return ["\(ProviderSettings.anthropic)/\(label)", label] }
+        return [label, String(label[label.index(after: slash)...])]
+    }
+
     /// The model a thread should keep across resumes when no `.model` record overrides it: the destination recorded in its own
     /// session, if that differs from the conversation's current model, so a thread keeps the model it actually worked with.
     func restoredThreadModel(for recorder: SessionRecorder, recorded: ThreadRecord?) -> String? {
@@ -103,14 +110,14 @@ extension AgentConversation {
         let stored = resolved?.model.label
         threads.setModel(id, to: stored)
         recordModel(id, stored)
-        let label: String
-        if let chosenLabel = resolved?.model.label {
-            label = chosenLabel
+        let model: ResolvedModel
+        if let chosen = resolved?.model {
+            model = chosen
         } else {
-            label = await threadModelLabel(nil)
+            model = await threadResolvedModel(nil)
         }
         let when = thread.state.isActive ? "from its next run" : "from its next message"
-        say("\(id) works with \(label) \(when); main keeps its model.", false)
-        update(.thread(id: id, .label(label)))
+        say("\(id) works with \(model.label) \(when); main keeps its model.", false)
+        update(.thread(id: id, .labelVariants(model.statusLabelForms)))
     }
 }

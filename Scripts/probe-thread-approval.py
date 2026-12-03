@@ -75,6 +75,7 @@ def main():
             terminal.until(lambda: runners.state(terminal, "thread-1") == "idle")
             terminal.send(b"/merge\r")
             terminal.until(lambda: len(server.requests) > 3)
+            runners.until_merged(terminal, "thread-1")
             terminal.send(b"\x1b")
             terminal.until(lambda: "back to the conversation" not in terminal.text())
             terminal.until(lambda: "merged · make a file" in terminal.text())
