@@ -1,12 +1,12 @@
 {
-  "originHash" : "91672d4a4bc876d3a2912a04ba464f9a03ea671daa8e98d937b6db779660f79d",
+  "originHash" : "fec8c156b8fea648c5df03c9de00771d9923549e790251a79406b412a367f63d",
   "pins" : [
     {
       "identity" : "aemi",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Aemi.git",
       "state" : {
-        "revision" : "d425abde4b44c571231c2b6552eda999e3d0ee93"
+        "revision" : "bd30a75a6b9e49254d4f4349daf21aa6bf1fd202"
       }
     },
     {
@@ -14,7 +14,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiHMMML.git",
       "state" : {
-        "revision" : "f4ac7821d4fcdd15297e261c6efdcba891a9c9d0"
+        "revision" : "541094f9991bed0e3633e2493df5e1115b553fa1"
       }
     },
     {
@@ -22,7 +22,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiHTML.git",
       "state" : {
-        "revision" : "8f61fc39c172270286f3bf48980ecc054435eaa9"
+        "revision" : "3e3b33a8b15bce87e437d3ff5a454e34569df97e"
       }
     },
     {
@@ -30,7 +30,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiJSON.git",
       "state" : {
-        "revision" : "b165e4572ab19f16899885cc9b7293ccf5181b53"
+        "revision" : "802354620baa8b884688636accab9bbcef15d1f0"
       }
     },
     {
@@ -38,7 +38,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiMarkdown.git",
       "state" : {
-        "revision" : "0741dbcae434550a85ef2ffcdedf21a026061225"
+        "revision" : "ca4284f33b97f1b4819aadb237e24dc4a2940550"
       }
     },
     {
@@ -46,7 +46,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiMCP.git",
       "state" : {
-        "revision" : "5ab2649876fe5cccaa5d9e8463ccb859b1b5c338"
+        "revision" : "da54640b9b080a8b23b412f40c2ab64e570ebbd2"
       }
     },
     {
@@ -54,7 +54,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiMermaid.git",
       "state" : {
-        "revision" : "42995fbc313fc1037acbfde4fdd9c2312660505b"
+        "revision" : "c578029e555924fbf34d19153674b257ad8cae60"
       }
     },
     {
@@ -62,7 +62,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiRegex.git",
       "state" : {
-        "revision" : "630a18770e4d52eb2d295fac3d55f239a1a4b66f"
+        "revision" : "37bdab814a171b31d37cb9db2461ef6f3161889a"
       }
     },
     {
@@ -70,7 +70,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiSearch.git",
       "state" : {
-        "revision" : "37fb2fd983b592f6c06c50e9f089584796531eda"
+        "revision" : "37d4b0d144fc48188c193d38bd299a887fcc682d"
       }
     },
     {
@@ -95,8 +95,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-asn1.git",
       "state" : {
-        "revision" : "917b472dbe53ba699cbb0495f9a95a084bc6364d",
-        "version" : "1.7.4"
+        "revision" : "811e7af3a1829600a9bc34e03ff70d2e849c28c7",
+        "version" : "1.7.6"
       }
     },
     {
@@ -104,8 +104,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-collections.git",
       "state" : {
-        "revision" : "f96b909e1a9e469620bc5037c1e24e00153f376f",
-        "version" : "1.7.5"
+        "revision" : "1fafba0208bc3daf47ecd707fc41d2f40c4337e7",
+        "version" : "1.7.7"
       }
     },
     {
@@ -140,8 +140,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-system.git",
       "state" : {
-        "revision" : "869129b7bf4ecc57b97d0193ad29690ca2134750",
-        "version" : "1.8.1"
+        "revision" : "640e5755b5826f4437eaeedd366fd776737db62c",
+        "version" : "1.9.0"
       }
     },
     {
@@ -149,7 +149,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/TerminalKit.git",
       "state" : {
-        "revision" : "6e05694a6ed791e40a24f2e63396cebb590adaf2"
+        "revision" : "fefc3388953cb3ce87d738e7b5933dcd1faaa710"
       }
     }
   ],
