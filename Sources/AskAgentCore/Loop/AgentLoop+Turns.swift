@@ -62,22 +62,18 @@ extension AgentLoop {
                         events(.toolStarted(id: call.id, name: call.name, input: call.input))
                     }
                     let registry = tools
-                    let prepared: [(Int, ToolInvocation, ToolContext, HookAnswers)] = batch.enumerated()
-                        .map {
-                            idx,
-                            call in
+                    let prepared = batch.enumerated()
+                        .map { idx, call -> (index: Int, call: ToolInvocation, state: (ToolContext, HookAnswers)) in
                             let answers = HookAnswers()
                             let ctx = approving(context.during(call: call.id), answers)
-                                .offering(
-                                    nestedTools(for: call, answers)
-                                )
-                            return (idx, call, ctx, answers)
+                                .offering(nestedTools(for: call, answers))
+                            return (idx, call, (ctx, answers))
                         }
                     var results = [ToolOutput?](repeating: nil, count: batch.count)
                     await withTaskGroup(of: (Int, ToolOutput).self) { group in
-                        for (idx, call, ctx, _) in prepared {
+                        for (idx, call, state) in prepared {
                             group.addTask {
-                                let out = await registry.run(name: call.name, input: call.input, in: ctx)
+                                let out = await registry.run(name: call.name, input: call.input, in: state.0)
                                 return (idx, out)
                             }
                         }
@@ -85,8 +81,8 @@ extension AgentLoop {
                             results[idx] = out
                         }
                     }
-                    for (idx, call, _, answers) in prepared {
-                        answers.take().forEach(events)
+                    for (idx, call, state) in prepared {
+                        state.1.take().forEach(events)
                         let rawOutput = results[idx] ?? .error("Parallel tool call produced no output")
                         try recordCallOutput(rawOutput, for: call, limit: limit, in: session, events: events)
                         completed += 1
