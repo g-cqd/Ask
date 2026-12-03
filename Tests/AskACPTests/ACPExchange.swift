@@ -35,13 +35,18 @@ final class ACPExchange: JSONRPCSink, Sendable {
             await server.run(reading: stream)
             served.post(true)
         }
-        output.exchange.withLock { $0 = self }
+        output.exchange.withLock { $0.exchange = self }
     }
 
-    /// The server's output, which reaches the exchange once it exists: the server is made before `self` is whole.
+    /// The server's output, which reaches the exchange once it exists: the server is made before `self` is whole. It holds
+    /// the exchange weakly, as the exchange holds it.
     private final class Output: JSONRPCSink {
-        let exchange = Mutex<ACPExchange?>(nil)
-        func write(_ bytes: [UInt8]) async throws { try await exchange.withLock { $0 }?.write(bytes) }
+        struct Weak: Sendable {
+            weak var exchange: ACPExchange?
+        }
+
+        let exchange = Mutex(Weak())
+        func write(_ bytes: [UInt8]) async throws { try await exchange.withLock { $0.exchange }?.write(bytes) }
     }
 
     func write(_ bytes: [UInt8]) async throws {
@@ -158,7 +163,7 @@ final class ACPExchange: JSONRPCSink, Sendable {
         feed.finish()
         // Not the task's value, which a cancelled test would wait on for ever when the server never answers a request.
         _ = await served.next()
-        output.exchange.withLock { $0 = nil }
+        output.exchange.withLock { $0.exchange = nil }
         return state.withLock { $0.others + $0.answers.sorted { $0.key < $1.key }.map(\.value) }
     }
 }
