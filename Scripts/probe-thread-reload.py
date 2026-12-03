@@ -68,7 +68,12 @@ def main():
             # Merged, it is left out of the list under the input; /threads reaches it.
             terminal.until(lambda: runners.row(terminal, "thread-1") is None)
             runners.open_thread(terminal, "thread-1")
-            check("the thread's lane is shown", "THREAD ANSWER" in terminal.text() and "MAIN ONE" not in terminal.text())
+            # The lane's row shows before its transcript, which a merged thread's lane reads back from its record.
+            lane = lambda: "THREAD ANSWER" in terminal.text() and "MAIN ONE" not in terminal.text()  # noqa: E731
+            deadline = time.time() + 5
+            while not lane() and time.time() < deadline:
+                terminal.pump()
+            check("the thread's lane is shown", lane())
             time.sleep(1)
             install(bin_dir)
             time.sleep(2)

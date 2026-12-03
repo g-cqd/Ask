@@ -116,6 +116,19 @@ class Terminal:
         self.mouse(0, col, row, wait=0.02)
         self.mouse(0, col, row, release=True)
 
+    def clicks(self, count, col, row):
+        """`count` clicks written at once, as a fast hand makes them: a loaded runner pumping between them could space them past
+        the 400 ms click interval."""
+        one = f"\x1b[<0;{col + 1};{row + 1}M\x1b[<0;{col + 1};{row + 1}m"
+        os.write(self.fd, (one * count).encode())
+
+    def copied(self, before, expected, seconds=3.0):
+        """The copies since `before`, once the last is `expected` or `seconds` have passed."""
+        end = time.time() + seconds
+        while time.time() < end and self.copies()[before:][-1:] != [expected]:
+            self.pump(0.05)
+        return self.copies()[before:]
+
     def drag(self, start, end):
         self.mouse(0, *start, wait=0.1)
         self.mouse(32, *end, wait=0.1)
@@ -214,19 +227,18 @@ t.click(50, 2)
 check("a click clears the selection", t.inverse(QUIT) == [] and t.inverse(FOLLOW) == [])
 
 before = len(t.copies())
-for _ in range(2):
-    t.click(LEAVE + 2, QUIT)
-t.pump(0.4)
-check("a double click copies the word", t.copies()[before:] == ["Leave"], str(t.copies()[before:]))
+t.clicks(2, LEAVE + 2, QUIT)
+copied = t.copied(before, "Leave")
+check("a double click copies the word", copied == ["Leave"], str(copied))
+# Past the click interval, so the next click starts a new count.
+t.pump(0.6)
 before = len(t.copies())
-for _ in range(3):
-    t.click(LEAVE + 2, QUIT)
+t.clicks(3, LEAVE + 2, QUIT)
+line = "/quit  Leave ask, stopping a running turn first."
+copied = t.copied(before, line)
+check("a triple click copies the line", copied[-1:] == [line], str(copied))
+# Settled before typing, as the screen is redrawn after the copy.
 t.pump(0.4)
-check(
-    "a triple click copies the line",
-    t.copies()[before:][-1:] == ["/quit  Leave ask, stopping a running turn first."],
-    str(t.copies()[before:]),
-)
 
 t.type("x")
 check("typing clears the selection and reaches the prompt", t.inverse(QUIT) == [] and t.prompt() == "x", repr(t.prompt()))

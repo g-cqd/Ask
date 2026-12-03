@@ -30,6 +30,24 @@ extension ConfigurationSource {
         return [environment["DEVELOPER_DIR"], selected].compactMap { $0 }.compactMap(application(holding:))
     }
 
+    /// The directories swiftly's own variables name (`SWIFTLY_HOME_DIR`, `SWIFTLY_BIN_DIR`, `SWIFTLY_TOOLCHAINS_DIR`), for a swiftly
+    /// installed elsewhere than `~/.swiftly`: its `swift` proxy reads its configuration there, and fails without it (as on CI runners,
+    /// which install it under the run's temporary folder). Only a directory with `swiftly` among its components, and never `/`, a
+    /// home or a folder holding one, whatever the variable says.
+    static func swiftlyDirectories(environment: [String: String], homes: [String]) -> [String] {
+        let standardized = homes.map { ($0 as NSString).standardizingPath }
+        return ["SWIFTLY_HOME_DIR", "SWIFTLY_BIN_DIR", "SWIFTLY_TOOLCHAINS_DIR"]
+            .compactMap { name -> String? in
+                guard let value = environment[name], value.hasPrefix("/") else { return nil }
+                let path = (value as NSString).standardizingPath
+                let components = path.split(separator: "/")
+                guard components.contains(where: { $0.lowercased().contains("swiftly") }),
+                    !standardized.contains(where: { $0 == path || $0.hasPrefix(path + "/") })
+                else { return nil }
+                return path
+            }
+    }
+
     /// The outermost application `path` is in or names, absolute; nil when it is in none.
     static func application(holding path: String) -> String? {
         guard path.hasPrefix("/") else { return nil }

@@ -61,4 +61,28 @@ struct DeveloperToolsReadsTests {
         let open = source.protections(SandboxSection())
         #expect(open.read == .anywhere, "a run that reads anywhere is not given a list by it")
     }
+
+    @Test func `swiftly installed where its variables say is readable, never a home or what holds one`() {
+        let homes = ["/home/runner", "/tmp/probe/home"]
+        let ci = [
+            "SWIFTLY_HOME_DIR": "/home/runner/work/_temp/swiftly/home",
+            "SWIFTLY_BIN_DIR": "/home/runner/work/_temp/swiftly/bin/",
+            "SWIFTLY_TOOLCHAINS_DIR": "/opt/swiftly-toolchains"
+        ]
+        #expect(
+            ConfigurationSource.swiftlyDirectories(environment: ci, homes: homes) == [
+                "/home/runner/work/_temp/swiftly/home", "/home/runner/work/_temp/swiftly/bin",
+                "/opt/swiftly-toolchains"
+            ]
+        )
+        let wide = [
+            "SWIFTLY_HOME_DIR": "/home/runner", "SWIFTLY_BIN_DIR": "/",
+            "SWIFTLY_TOOLCHAINS_DIR": "/home/runner/Documents"
+        ]
+        #expect(ConfigurationSource.swiftlyDirectories(environment: wide, homes: homes).isEmpty, "no swiftly component")
+        let holding = ["SWIFTLY_HOME_DIR": "/swiftly", "SWIFTLY_BIN_DIR": "relative/swiftly/bin"]
+        let homeInside = ConfigurationSource.swiftlyDirectories(environment: holding, homes: ["/swiftly/me"])
+        #expect(homeInside.isEmpty, "a folder holding a home, and a relative path, allow nothing")
+        #expect(ConfigurationSource.swiftlyDirectories(environment: [:], homes: homes).isEmpty)
+    }
 }

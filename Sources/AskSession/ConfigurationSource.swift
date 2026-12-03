@@ -136,6 +136,7 @@ package struct ConfigurationSource: Sendable {
             home: home,
             // Every home's: the account's holds the toolchains, $HOME the configuration a command's `~` finds.
             always: homes.flatMap(Self.developerReads(home:)) + Self.developerTools(environment: environment)
+                + Self.swiftlyDirectories(environment: environment, homes: homes)
                 + section.allowRead.map { SandboxSection.expand($0, home: home) }
         )
         return policy
