@@ -34,33 +34,64 @@ extension AgentLoop {
         }
     }
 
-    /// Runs a turn's calls in order, recording each result as it arrives. The results cannot be split by
-    /// compaction, so with a window known they share what it allows, each keeping its head and tail.
+    /// Runs a turn's calls, coalescing consecutive read-only calls into concurrent LLMCompiler waves
+    /// (Kim et al., ICML 2024) when no hooks intercept execution, while recording every result in exact
+    /// original call order so KV-cache prefixes and session transcripts stay deterministic.
     func runTurn(_ calls: [ToolInvocation], in session: SessionRecorder, events: (AgentEvent) -> Void)
         async throws(AgentError)
     {
         let limit = budget.toolOutputBytes.map { Swift.max(512, $0 / calls.count) }
         var addedContexts: [String] = []
-        for (index, call) in calls.enumerated() {
+        var completed = 0
+        let waves: [ToolBatchScheduler.Wave] =
+            hooks.isEmpty ? ToolBatchScheduler.partition(calls) : calls.map { .serial($0) }
+
+        for wave in waves {
             guard !Task.isCancelled else {
-                try recordNotRun(calls[index...], in: session)
+                try recordNotRun(calls[completed...], in: session)
                 throw .cancelled
             }
-            let (rawOutput, contexts) = await runTool(call, events: events)
-            addedContexts += contexts
-            var output = rawOutput
-            if let limit { output.content = Compaction.clipped(output.content, toBytes: limit, note: Self.clipNote) }
-            try record(
-                .toolResult(
-                    callID: call.id,
-                    content: output.content,
-                    isError: output.isError,
-                    images: output.images,
-                    facts: output.facts
-                ),
-                in: session
-            )
-            events(.toolFinished(id: call.id, name: call.name, output: output))
+            switch wave {
+                case .serial(let call):
+                    let (rawOutput, contexts) = await runTool(call, events: events)
+                    addedContexts += contexts
+                    try recordCallOutput(rawOutput, for: call, limit: limit, in: session, events: events)
+                    completed += 1
+                case .parallel(let batch):
+                    for call in batch {
+                        events(.toolStarted(id: call.id, name: call.name, input: call.input))
+                    }
+                    let registry = tools
+                    let prepared: [(Int, ToolInvocation, ToolContext, HookAnswers)] = batch.enumerated()
+                        .map {
+                            idx,
+                            call in
+                            let answers = HookAnswers()
+                            let ctx = approving(context.during(call: call.id), answers)
+                                .offering(
+                                    nestedTools(for: call, answers)
+                                )
+                            return (idx, call, ctx, answers)
+                        }
+                    var results = [ToolOutput?](repeating: nil, count: batch.count)
+                    await withTaskGroup(of: (Int, ToolOutput).self) { group in
+                        for (idx, call, ctx, _) in prepared {
+                            group.addTask {
+                                let out = await registry.run(name: call.name, input: call.input, in: ctx)
+                                return (idx, out)
+                            }
+                        }
+                        for await (idx, out) in group {
+                            results[idx] = out
+                        }
+                    }
+                    for (idx, call, _, answers) in prepared {
+                        answers.take().forEach(events)
+                        let rawOutput = results[idx] ?? .error("Parallel tool call produced no output")
+                        try recordCallOutput(rawOutput, for: call, limit: limit, in: session, events: events)
+                        completed += 1
+                    }
+            }
         }
         if !addedContexts.isEmpty {
             let joined = addedContexts.joined(separator: "\n\n")
@@ -68,6 +99,28 @@ extension AgentLoop {
             events(.hookAddedContext(joined))
         }
         guard !Task.isCancelled else { throw .cancelled }
+    }
+
+    private func recordCallOutput(
+        _ rawOutput: ToolOutput,
+        for call: ToolInvocation,
+        limit: Int?,
+        in session: SessionRecorder,
+        events: (AgentEvent) -> Void
+    ) throws(AgentError) {
+        var output = rawOutput
+        if let limit { output.content = Compaction.clipped(output.content, toBytes: limit, note: Self.clipNote) }
+        try record(
+            .toolResult(
+                callID: call.id,
+                content: output.content,
+                isError: output.isError,
+                images: output.images,
+                facts: output.facts
+            ),
+            in: session
+        )
+        events(.toolFinished(id: call.id, name: call.name, output: output))
     }
 
     /// Streams one response for the tree's context, as the `request.before` hooks leave the request, and assembles it; nil when a change
