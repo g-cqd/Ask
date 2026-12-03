@@ -97,7 +97,11 @@ struct ThreadResumeAndSubagentTests {
         #expect(fixture.conversation.threads.thread("thread-1")?.model == "claude-pinned-2")
         #expect(
             updates.contains {
-                if case .thread("thread-1", .label("claude-pinned-2")) = $0 { true } else { false }
+                if case .thread("thread-1", .labelVariants(["anthropic/claude-pinned-2", "claude-pinned-2"])) = $0 {
+                    true
+                } else {
+                    false
+                }
             }
         )
     }
@@ -212,7 +216,11 @@ struct ThreadResumeAndSubagentTests {
             #expect(summary.contains("subagent done"))
             #expect(
                 fixture.updates.contains {
-                    if case .thread("thread-1", .label("claude-test-1")) = $0 { true } else { false }
+                    if case .thread("thread-1", .labelVariants(let forms)) = $0 {
+                        forms.last == "claude-test-1"
+                    } else {
+                        false
+                    }
                 }
             )
         } else {

@@ -29,7 +29,7 @@ struct ThreadModelTests {
         #expect(notices(fixture, in: id).last?.contains("main keeps its model") == true)
         #expect(
             fixture.updates.contains {
-                if case .thread(id, .label(let text)) = $0 { text.contains("claude-other-2") } else { false }
+                if case .thread(id, .labelVariants(let forms)) = $0 { forms.last == "claude-other-2" } else { false }
             }
         )
         #expect(
