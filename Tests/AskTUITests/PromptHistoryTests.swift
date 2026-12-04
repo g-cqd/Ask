@@ -108,4 +108,24 @@ struct PromptHistoryTests {
         for line in ["a", "  ", "a", "b"] { history.record(line) }
         #expect(history.entries == ["a", "b"])
     }
+
+    @Test func `Down while browsing history returns to the draft instead of entering the runner sidebar`() {
+        var rig = PointerRig(columns: 120, rows: 20, lines: ["one"])
+        rig.controller.state.sidebarOpen = true
+        rig.controller.handle(.runners([RunnerInfo(name: "thread-1", detail: "work", id: "thread-1", kind: .agent)]))
+        rig.controller.handle(.userPrompt("earlier"))
+        rig.controller.state.editor.restore("my draft")
+        rig.draw()
+        #expect(!rig.controller.frame.sidebarIDs.isEmpty, "sidebar is shown")
+        _ = rig.controller.handle(up, pageRows: 17, columns: 120)
+        #expect(rig.controller.state.editor.text == "earlier")
+        _ = rig.controller.handle(down, pageRows: 17, columns: 120)
+        #expect(rig.controller.state.editor.text == "my draft", "Down restored the draft instead of jumping to sidebar")
+        #expect(rig.controller.state.stripSelection == nil)
+        _ = rig.controller.handle(down, pageRows: 17, columns: 120)
+        #expect(
+            rig.controller.state.stripSelection == "thread-1",
+            "a further Down once back at the draft enters the sidebar"
+        )
+    }
 }
