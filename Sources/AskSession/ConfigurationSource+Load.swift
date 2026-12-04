@@ -80,10 +80,10 @@ extension ConfigurationSource {
                 alias: "\(connection.name)/\(alias)"
             )
         }
-        let thinking = try ThinkingDiscovery.resolve(
-            result.configuration.thinking.value,
+        let thinking = try resolveThinking(
+            in: &result.configuration,
             model: discovered.model,
-            environment: environment
+            resumed: pinned != nil
         )
         try refuseWhatPolicyForbids(result.configuration.policy, model: thinking.model)
         allowProxy(to: thinking.model)
@@ -113,6 +113,44 @@ extension ConfigurationSource {
             approvalAllow: flags.approvalAllow,
             approvalAsk: flags.approvalAsk
         )
+    }
+
+    /// Resolves thinking for `model`. When resuming a session whose recorded provider/model does not accept a thinking level
+    /// inherited from configuration (for example, resuming an Antigravity Gemini variant while `config.json` sets a Claude effort),
+    /// falls back to the provider's default with a notice instead of failing the resume. An explicit `--thinking` flag, `ASK_THINKING`
+    /// environment variable, or managed requirement still fails loudly so the user's explicit request is never silently ignored.
+    private func resolveThinking(
+        in configuration: inout Configuration,
+        model: ResolvedModel,
+        resumed: Bool
+    ) throws -> ThinkingDiscovery.Result {
+        do {
+            return try ThinkingDiscovery.resolve(
+                configuration.thinking.value,
+                model: model,
+                environment: environment
+            )
+        } catch let failure as ThinkingError
+            where resumed && Self.mayFallbackThinkingOnResume(configuration.thinking.source)
+        {
+            let was = configuration.thinking.value
+            configuration.thinking.value = .providerDefault
+            configuration.thinking.source = .defaults
+            var fallback = try ThinkingDiscovery.resolve(.providerDefault, model: model, environment: environment)
+            fallback.notices.append(
+                "Thinking went back to the provider's default for \(model.label): \(was) is not available here (\(failure))."
+            )
+            return fallback
+        }
+    }
+
+    /// Whether a thinking setting came from a lower layer (defaults, config file, or non-required managed policy) that should yield
+    /// to the resumed session's recorded model rather than aborting resume.
+    private static func mayFallbackThinkingOnResume(_ source: Configuration.Source) -> Bool {
+        switch source {
+            case .defaults, .file, .alias, .managed(_, required: false): true
+            case .environment, .flag, .command, .session, .managed(_, required: true): false
+        }
     }
 
     /// Refuses a run the organisation's `policy` does not allow (ADR-0168): the flags, and the model the run resolved to, so that a

@@ -30,13 +30,16 @@ extension AgentConversation {
     }
 
     /// Adopts what `session` recorded, or nothing for a new one: its destination is pinned and its strict sandbox
-    /// becomes the layer below the flags. Resuming also drops this run's `/model` choice, so a session goes back where
-    /// it was sent rather than silently moving to another model; a new session keeps the choice. Then the settings
-    /// are read again.
+    /// becomes the layer below the flags. Resuming also drops this run's `/model` and `/thinking` choices, so a session goes back
+    /// where it was sent rather than silently moving to another model or failing with a thinking level from the previous session's
+    /// provider; a new session keeps the choices. Then the settings are read again.
     func adoptRecords(of session: SessionRecorder?, update: @Sendable (ConversationUpdate) -> Void) async {
         sourceState.withLock { source in
             source = source.resuming(session)
-            if session != nil { source.flags.selected = nil }
+            if session != nil {
+                source.flags.selected = nil
+                source.flags.thinking = nil
+            }
         }
         await refreshSettings(update: update)
     }
