@@ -12,6 +12,8 @@ extension ScreenSession {
             case .renameThread(let id, let title): conversation.renameThread(id, to: title) { sink.yield(.update($0)) }
             case .threadModel(let id, let arguments):
                 conversation.threadModel(id, arguments: arguments) { sink.yield(.update($0)) }
+            case .threadCommand(let id, let name, let arguments):
+                conversation.threadCommand(id, name: name, arguments: arguments) { sink.yield(.update($0)) }
             case .mergeThread(let id): conversation.mergeThread(id) { sink.yield(.update($0)) }
             default: break
         }

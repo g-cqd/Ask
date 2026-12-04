@@ -11,7 +11,8 @@ extension ScreenController {
 
     /// The commands that are a thread's lane's own (roadmap 0195), keeping the lane: `/thread` starts one from that thread, under it;
     /// `/rename TITLE` names it; `/model` shows or chooses its own model; `/merge` (or `/close`) merges it now; `/continue` tells it
-    /// to carry on; `/reload` comes back to it. Nil for anything else, or outside a thread's lane.
+    /// to carry on; `/compact`, `/btw`, `/search`, `/notes` and `/tasks` stay in the lane; `/reload` comes back to it. Nil for anything
+    /// else, or outside a thread's lane.
     mutating func threadLaneCommand(_ line: String) -> [Effect]? {
         guard let lane = state.lane, lane.isThread, case .command(let name, let arguments) = SlashInput(line) else {
             return nil
@@ -20,20 +21,33 @@ extension ScreenController {
             case "thread": return [.startThread(from: lane.id, text: arguments)]
             case "rename": return [.renameThread(id: lane.id, title: arguments)]
             case "model":
-                let knownEmpty = state.choices["model"].map { $0.rows.isEmpty && !$0.stale } ?? false
-                if arguments.isEmpty, !knownEmpty,
-                    SlashCommand.named("model", in: commands)?.takesChoices == true
-                {
-                    state.editor.paste("/model ")
-                    pickerScreenRows = Swift.max(pickerScreenRows, Self.pickerMinimumRows)
-                    return refreshPicker(screenRows: pickerScreenRows, at: .now)
-                }
+                if let pickerEffects = openLaneChoices(for: "model", arguments: arguments) { return pickerEffects }
                 return [.threadModel(id: lane.id, arguments: arguments)]
+            case "compact", "btw", "search":
+                state.transcript.addUser(line)
+                return [.threadCommand(id: lane.id, name: name, arguments: arguments)]
+            case "notes", "notes:all", "notes:show", "notes:edit", "notes:add", "notes:delete", "notes:search", "tasks":
+                if let pickerEffects = openLaneChoices(for: name, arguments: arguments) { return pickerEffects }
+                if let command = SlashCommand.named(name, in: commands), command.echoes(arguments: arguments) {
+                    state.transcript.addUser(line)
+                }
+                return [.threadCommand(id: lane.id, name: name, arguments: arguments)]
             case "merge", "close": return [.mergeThread(id: lane.id)]
             case "continue": return sendToThread(Self.continueText(with: arguments))
             case "reload": return [.runCommand(name: "reload", arguments: arguments)]
             default: return nil
         }
+    }
+
+    /// Opens `name`'s choice picker in place when bare and not known to be empty; nil when the command should run directly.
+    private mutating func openLaneChoices(for name: String, arguments: String) -> [Effect]? {
+        let knownEmpty = state.choices[name].map { $0.rows.isEmpty && !$0.stale } ?? false
+        guard arguments.isEmpty, !knownEmpty, SlashCommand.named(name, in: commands)?.takesChoices == true else {
+            return nil
+        }
+        state.editor.paste("/\(name) ")
+        pickerScreenRows = Swift.max(pickerScreenRows, Self.pickerMinimumRows)
+        return refreshPicker(screenRows: pickerScreenRows, at: .now)
     }
 
     mutating func submit(_ line: String, followUp: Bool) -> [Effect] {

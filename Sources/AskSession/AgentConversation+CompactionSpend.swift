@@ -8,6 +8,10 @@ extension AgentConversation {
     /// between turns is left out. Nothing when the stretch spent nothing.
     func sayCompactionSpend(update: @escaping @Sendable (ConversationUpdate) -> Void) {
         guard let tree = session.withLock({ $0?.tree }) else { return }
+        sayCompactionSpend(in: tree, update: update)
+    }
+
+    func sayCompactionSpend(in tree: SessionTree, update: @escaping @Sendable (ConversationUpdate) -> Void) {
         let stretches = WorkSpend.compactionStretches(in: tree)
         guard let last = stretches.last, !last.isEmpty else { return }
         let said = { (spend: WorkSpend) -> String in

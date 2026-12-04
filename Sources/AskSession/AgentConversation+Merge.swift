@@ -116,16 +116,7 @@ extension AgentConversation {
         if !skipSummary {
             do {
                 // Each thread or subagent writes its summary on its own model's loop, as it worked.
-                let loop: AgentLoop =
-                    if threads.isSubagent(name) {
-                        try await subagentLoop(
-                            for: threads.subagentDefinition(name),
-                            parentModel: thread.model
-                        )
-                        .loop
-                    } else {
-                        try await threadLoop(model: thread.model)
-                    }
+                let loop = try await loopForThread(thread)
                 // threads.summaryInstructions, then what the thread.merge hook point adds.
                 let point = ThreadMerge(name: name, parent: thread.parent)
                 let added =

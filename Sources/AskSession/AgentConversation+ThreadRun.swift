@@ -103,11 +103,7 @@ extension AgentConversation {
             try await JobOwner.$current.withValue(name) {
                 try await ApprovalRoute.$current.withValue(route) {
                     try await loop.run(prompt, images: images, in: thread.recorder, input: queue) { event in
-                        if let spent = event.usage {
-                            self.usage.withLock { $0.addBeside(spent) }
-                            update(.status(self.usage.withLock { $0.compact }))
-                        }
-                        for shown in Self.updates(for: event) { laneUpdate(shown) }
+                        self.deliverThreadEvent(event, update: update, laneUpdate: laneUpdate)
                     }
                 }
             }

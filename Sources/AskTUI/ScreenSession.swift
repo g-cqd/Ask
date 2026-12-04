@@ -176,7 +176,7 @@ final class ScreenSession {
             case .armThreadQuestionTimer, .armQuitTimer, .armSandboxNoteTimer: Self.armTimer(effect, sink)
             case .readRunnerOutput(let id):
                 runnerOutput.watch(id, in: conversation, sink: sink)
-            case .startThread, .stopThread, .renameThread, .threadModel, .mergeThread:
+            case .startThread, .stopThread, .renameThread, .threadModel, .threadCommand, .mergeThread:
                 Self.performThread(effect, conversation, sink)
             case .watchJob(let id):
                 jobOutput[id]?.cancel()

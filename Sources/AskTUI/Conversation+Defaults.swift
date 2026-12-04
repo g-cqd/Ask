@@ -94,6 +94,14 @@ extension Conversation {
     public func threadModel(_ id: String, arguments: String, update: @escaping @Sendable (ConversationUpdate) -> Void) {
     }
 
+    /// No threads, so none to run a lane command in.
+    public func threadCommand(
+        _ id: String,
+        name: String,
+        arguments: String,
+        update: @escaping @Sendable (ConversationUpdate) -> Void
+    ) {}
+
     /// No threads, so none to merge.
     public func mergeThread(_ id: String, update: @escaping @Sendable (ConversationUpdate) -> Void) {}
 

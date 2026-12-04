@@ -82,6 +82,7 @@ public protocol Conversation: Sendable {
 
     /// Runs the command the person's openers name for `uri`, asking first unless it was allowed (ADR-0148). What it asks and says
     /// arrives through `update`.
+    // @dl:accept -- protocol requirements share the (..., update) callback signature shape
     func runOpener(for uri: String, update: @escaping @Sendable (ConversationUpdate) -> Void)
 
     /// What the person typed in thread `id`'s lane (roadmap 0194): steering while it runs, its next message once it has ended.
@@ -94,10 +95,19 @@ public protocol Conversation: Sendable {
     func renameThread(_ id: String, to title: String, update: @escaping @Sendable (ConversationUpdate) -> Void)
 
     /// `/merge` in thread `id`'s lane: merge it now, with the unmerged threads under it (roadmap 0195).
+    // @dl:accept -- thread protocol requirements share the (id, ..., update) signature shape
     func mergeThread(_ id: String, update: @escaping @Sendable (ConversationUpdate) -> Void)
 
     /// `/model` in thread `id`'s lane: the model it works with, shown or chosen for it alone (owner, 2026-11-26).
     func threadModel(_ id: String, arguments: String, update: @escaping @Sendable (ConversationUpdate) -> Void)
+
+    /// A command typed in thread `id`'s lane (`/compact`, `/notes`, `/tasks`, `/btw`, `/search`): acts on that thread or answers in its lane.
+    func threadCommand(
+        _ id: String,
+        name: String,
+        arguments: String,
+        update: @escaping @Sendable (ConversationUpdate) -> Void
+    )
 
     /// The screen now shows lane `id`, a runner's, or main when nil.
     func laneShown(_ id: String?)

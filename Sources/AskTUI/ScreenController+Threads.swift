@@ -91,10 +91,14 @@ extension ScreenController {
         switch update {
             // Not main's history of sent lines: the thread's task is its own.
             case .userPrompt(let text): state.transcript.addUser(text)
-            // The thread's own questions too (roadmap 0195): its view is the screen's here, so they land in its section.
+            // The thread's own questions, asides and compaction blocks too (roadmap 0195): its view is the screen's here.
             case .assistantText, .thinkingText, .toolStarted, .toolFinished, .toolProgress, .jobOutput, .notice,
-                .askApproval, .askQuestions, .threadStarted, .threadMerged:
+                .askApproval, .askQuestions, .asideStarted, .asideFinished, .threadStarted, .threadMerged:
                 return apply(update)
+            case .compacting(let active):
+                if active { startCompactionBlock() }
+            case .compactionFinished(let status, let text, let tokens):
+                finishThreadCompactionBlock(status, text: text, tokens: tokens)
             // Its run's end takes away what it still asked.
             case .runEnded:
                 state.transcript.finishRunProgress()
@@ -103,5 +107,16 @@ extension ScreenController {
             default: break
         }
         return []
+    }
+
+    /// Finishes the thread's compaction block without disturbing main's `state.compacting` flag.
+    private mutating func finishThreadCompactionBlock(
+        _ status: Transcript.ToolStatus,
+        text: String,
+        tokens: String?
+    ) {
+        if state.transcript.toolBlocks[Self.compactionBlock] == nil { startCompactionBlock() }
+        if let tokens { state.transcript.renameTool(summary: tokens, id: Self.compactionBlock) }
+        state.transcript.finishTool(status, output: text, id: Self.compactionBlock)
     }
 }

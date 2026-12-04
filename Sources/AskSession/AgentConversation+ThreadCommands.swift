@@ -1,0 +1,114 @@
+internal import AskAI
+internal import AskAgentCore
+internal import AskTUI
+internal import Foundation
+internal import Synchronization
+
+/// Commands run from a thread's lane (`/compact`, `/notes`, `/tasks`, `/btw`, `/search`): they act on that thread's own session
+/// (when session-scoped) and report back in that thread's lane instead of kicking the person out to main.
+extension AgentConversation {
+    func threadCommand(
+        _ id: String,
+        name: String,
+        arguments: String,
+        update: @escaping @Sendable (ConversationUpdate) -> Void
+    ) {
+        Task { await runThreadCommand(id, name: name, arguments: arguments, update: update) }
+    }
+
+    func runThreadCommand(
+        _ id: String,
+        name: String,
+        arguments: String,
+        update: @escaping @Sendable (ConversationUpdate) -> Void
+    ) async {
+        guard let thread = threads.thread(id) else { return }
+        let laneUpdate: @Sendable (ConversationUpdate) -> Void = { item in
+            switch item {
+                case .choices, .choicesStale, .fillDraft, .editDraft, .status:
+                    update(item)
+                default:
+                    update(.thread(id: id, item))
+            }
+        }
+        switch name {
+            case "compact":
+                await compactThread(id, thread: thread, update: update, laneUpdate: laneUpdate)
+            case "notes", "notes:all", "notes:show", "notes:edit", "notes:add", "notes:delete", "notes:search":
+                notes(command: name, arguments: arguments, update: laneUpdate)
+            case "tasks":
+                laneUpdate(.notice(lists.answer(to: arguments, tree: thread.recorder.tree), isError: false))
+            case "btw":
+                await runAside(
+                    arguments,
+                    tree: { thread.recorder.tree },
+                    loop: { try await self.loopForThread(thread) },
+                    statusUpdate: update,
+                    replyUpdate: laneUpdate
+                )
+            case "search":
+                laneUpdate(
+                    .notice(await SessionSearchCommand.answer(to: arguments, session: thread.recorder), isError: false)
+                )
+            default:
+                laneUpdate(.notice("There is no command /\(name).", isError: true))
+        }
+    }
+
+    /// The agent loop for `thread`, whether a subagent or an ordinary thread.
+    func loopForThread(_ thread: ThreadTable.Thread) async throws -> AgentLoop {
+        if threads.isSubagent(thread.name) {
+            return try await subagentLoop(for: threads.subagentDefinition(thread.name), parentModel: thread.model).loop
+        }
+        return try await threadLoop(model: thread.model)
+    }
+
+    /// Forwards one agent event from a thread's loop to its lane and accumulates beside-turn token usage.
+    func deliverThreadEvent(
+        _ event: AgentEvent,
+        update: @Sendable (ConversationUpdate) -> Void,
+        laneUpdate: @Sendable (ConversationUpdate) -> Void
+    ) {
+        if let spent = event.usage {
+            usage.withLock { $0.addBeside(spent) }
+            update(.status(usage.withLock { $0.compact }))
+        }
+        for shown in Self.updates(for: event) { laneUpdate(shown) }
+    }
+
+    /// Compacts thread `id`'s own session on its own loop, keeping main's session and transcript untouched.
+    private func compactThread(
+        _ id: String,
+        thread: ThreadTable.Thread,
+        update: @escaping @Sendable (ConversationUpdate) -> Void,
+        laneUpdate: @escaping @Sendable (ConversationUpdate) -> Void
+    ) async {
+        guard !thread.state.isActive else {
+            laneUpdate(
+                .notice("\(id) is still working. Let it finish, or stop it first, then /compact.", isError: true)
+            )
+            return
+        }
+        guard thread.state != .merged else {
+            laneUpdate(.notice("\(id) has merged; it is read-only now.", isError: false))
+            return
+        }
+        guard !thread.recorder.tree.entries.isEmpty else {
+            laneUpdate(.notice("Nothing to compact yet.", isError: false))
+            return
+        }
+        keepAwake.turnStarted()
+        defer { keepAwake.turnEnded() }
+        do {
+            let loop = try await loopForThread(thread)
+            var compacted = false
+            try await loop.compactNow(in: thread.recorder) { event in
+                if case .compacted = event { compacted = true }
+                self.deliverThreadEvent(event, update: update, laneUpdate: laneUpdate)
+            }
+            if compacted { sayCompactionSpend(in: thread.recorder.tree, update: laneUpdate) }
+        } catch {
+            report(error, to: laneUpdate)
+        }
+    }
+}

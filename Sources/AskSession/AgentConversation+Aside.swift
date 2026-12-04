@@ -8,21 +8,38 @@ internal import Synchronization
 /// and never added to the conversation.
 extension AgentConversation {
     func aside(_ question: String, update: @Sendable (ConversationUpdate) -> Void) async {
+        await runAside(
+            question,
+            tree: { session.withLock { $0?.tree } },
+            loop: { try agentLoop() },
+            statusUpdate: update,
+            replyUpdate: update
+        )
+    }
+
+    func runAside(
+        _ question: String,
+        tree: () -> SessionTree?,
+        loop makeLoop: () async throws -> AgentLoop,
+        statusUpdate: @Sendable (ConversationUpdate) -> Void,
+        replyUpdate: @Sendable (ConversationUpdate) -> Void
+    ) async {
         let question = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty else {
-            update(.notice("Usage: /btw QUESTION asks beside the conversation, which it does not join.", isError: true))
+            replyUpdate(
+                .notice("Usage: /btw QUESTION asks beside the conversation, which it does not join.", isError: true)
+            )
             return
         }
         let id = "btw-" + UUID().uuidString
-        update(.asideStarted(id: id, question: question))
+        replyUpdate(.asideStarted(id: id, question: question))
         do {
-            let loop = try agentLoop()
-            let tree = session.withLock { $0?.tree }
-            let (answer, spent) = try await loop.aside(question, over: tree)
+            let loop = try await makeLoop()
+            let (answer, spent) = try await loop.aside(question, over: tree())
             usage.withLock { $0.addBeside(spent) }
-            update(.status(usage.withLock { $0.compact }))
+            statusUpdate(.status(usage.withLock { $0.compact }))
             let shown = answer.allSatisfy(\.isWhitespace) ? "The model gave no answer in text." : answer
-            update(
+            replyUpdate(
                 .asideFinished(
                     id: id,
                     answer.allSatisfy(\.isWhitespace) ? .failed("no answer") : .succeeded,
@@ -30,7 +47,7 @@ extension AgentConversation {
                 )
             )
         } catch {
-            update(.asideFinished(id: id, .failed("failed"), answer: "The aside could not be answered: \(error)"))
+            replyUpdate(.asideFinished(id: id, .failed("failed"), answer: "The aside could not be answered: \(error)"))
         }
     }
 }

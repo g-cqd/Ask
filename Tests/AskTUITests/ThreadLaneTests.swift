@@ -13,7 +13,14 @@ struct ThreadLaneTests {
     private func controller() -> ScreenController {
         var controller = ScreenController(
             label: "m",
-            commands: [SlashCommand(name: "tasks", summary: "t")],
+            commands: [
+                SlashCommand(name: "tasks", summary: "t"),
+                SlashCommand(name: "config", summary: "c"),
+                SlashCommand(name: "compact", summary: "cp"),
+                SlashCommand(name: "notes", summary: "n", takesChoices: true),
+                SlashCommand(name: "btw", summary: "b"),
+                SlashCommand(name: "search", summary: "s")
+            ],
             options: .legacy
         )
         controller.setScreenRows(30)
@@ -117,12 +124,58 @@ struct ThreadLaneTests {
         #expect(type("/close", &controller) == [.mergeThread(id: "thread-1")], "/close is the same command")
     }
 
-    @Test func `a command typed in the lane goes back to main`() {
+    @Test func `a main-only command typed in the lane goes back to main`() {
         var controller = controller()
         _ = controller.enterLane(runner)
-        let effects = type("/tasks", &controller)
+        let effects = type("/config", &controller)
         #expect(controller.state.lane == nil)
-        #expect(effects.contains(.runCommand(name: "tasks", arguments: "")))
+        #expect(effects.contains(.runCommand(name: "config", arguments: "")))
+    }
+
+    @Test func `notes, compact, tasks, btw and search stay in the thread lane instead of jumping to main`() {
+        for (command, name, arguments) in [
+            ("/compact", "compact", ""),
+            ("/notes remember this", "notes", "remember this"),
+            ("/notes:all", "notes:all", ""),
+            ("/tasks", "tasks", ""),
+            ("/btw quick check", "btw", "quick check"),
+            ("/search parser", "search", "parser")
+        ] {
+            var controller = controller()
+            _ = controller.enterLane(runner)
+            let effects = type(command, &controller)
+            #expect(controller.state.lane?.id == "thread-1", "\(command) keeps the thread lane")
+            #expect(
+                effects.contains(.threadCommand(id: "thread-1", name: name, arguments: arguments)),
+                "\(command) dispatches to thread-1"
+            )
+            #expect(
+                !effects.contains { if case .runCommand = $0 { true } else { false } },
+                "\(command) does not run on main"
+            )
+        }
+    }
+
+    @Test func `a thread's compaction updates render inside its lane without touching main's transcript`() {
+        var controller = controller()
+        let mainBefore = controller.state.transcript.items.count
+        _ = controller.enterLane(runner)
+        _ = controller.handle(.thread(id: "thread-1", .compacting(true)))
+        _ = controller.handle(
+            .thread(id: "thread-1", .compactionFinished(.succeeded, text: "summary", tokens: "10k → 1k"))
+        )
+        #expect(!controller.state.compacting, "a thread's compaction does not flip main's compacting flag")
+        #expect(
+            controller.state.transcript.items.contains {
+                if case .tool(name: "compaction", summary: "10k → 1k", status: .succeeded, output: "summary", _) = $0 {
+                    true
+                } else {
+                    false
+                }
+            }
+        )
+        controller.leaveLane()
+        #expect(controller.state.transcript.items.count == mainBefore, "main's transcript was untouched")
     }
 
     @Test func `a picture pasted in its lane goes with the message there, and shows under it (roadmap 0224)`() {

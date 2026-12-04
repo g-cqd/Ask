@@ -44,6 +44,8 @@ public struct ScreenController: Sendable {
         case renameThread(id: String, title: String)
         /// `/model` in a thread's lane: its own model (owner, 2026-11-26).
         case threadModel(id: String, arguments: String)
+        /// A command run in thread `id`'s lane (`/compact`, `/notes`, `/tasks`, `/btw`, `/search`): acts on that thread or answers in its lane.
+        case threadCommand(id: String, name: String, arguments: String)
         /// `/merge` (or `/close`) in a thread's lane: merge it now, with the threads under it.
         case mergeThread(id: String)
         /// `threads.questions` `after`: wake the screen when a thread's question has waited `after`.
