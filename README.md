@@ -7,7 +7,7 @@ A fast, light terminal coding agent for macOS, written in Swift.
 Needs macOS 26 and Swift 6.4.
 
 ```sh
-git clone https://github.com/g-cqd/Ask.git && cd ask
+git clone https://github.com/g-cqd/Ask.git git clone https://github.com/g-cqd/Ask.git && cd askgit clone https://github.com/g-cqd/Ask.git && cd ask cd Ask
 swift build -c release
 cp .build/release/ask /usr/local/bin/
 ```
