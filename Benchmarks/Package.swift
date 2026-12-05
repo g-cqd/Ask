@@ -14,9 +14,9 @@ let package = Package(
         .package(name: "Ask", path: ".."),
         .package(url: "https://github.com/ordo-one/package-benchmark", .upToNextMajor(from: "1.38.0")),
         // The same revision ask pins; SwiftPM resolves one revision per package.
-        .package(url: "https://github.com/g-cqd/TerminalKit.git", revision: "ddef5532ff49d4f4eda0c23ff6e0724e0bbbb3b9"),
+        .package(url: "https://github.com/g-cqd/TerminalKit.git", revision: "3dc1332f352883f105ff8e754fd74fe36b453a84"),
         // The same revision ask pins, for MCPStress's codec floor.
-        .package(url: "https://github.com/g-cqd/AemiJSON.git", revision: "7b21c68d545fb2d4b6f5a4d07865570293119f6f")
+        .package(url: "https://github.com/g-cqd/AemiJSON.git", revision: "7c6557c35e9597ffeb47c23ca66054ca2d3fd1e7")
     ],
     targets: [
         .executableTarget(
