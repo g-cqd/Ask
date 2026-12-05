@@ -29,26 +29,26 @@ let package = Package(
         .library(name: "AskTUI", targets: ["AskTUI"])
     ],
     dependencies: [
-        .package(url: "https://github.com/g-cqd/TerminalKit.git", revision: "e8cec63f331e856a5604e1a02d0afb4eb2ecd925"),
-        .package(url: "https://github.com/g-cqd/AemiJSON.git", revision: "c8279962315caa365e273f85da512b64ac046e6b"),
+        .package(url: "https://github.com/g-cqd/TerminalKit.git", revision: "130c1c51eaa42c72faf25f1a5148fcaa67d0bf23"),
+        .package(url: "https://github.com/g-cqd/AemiJSON.git", revision: "90e30b91b77934231a1ae14ffe7d379f533a913e"),
         .package(
             url: "https://github.com/g-cqd/AemiMCP.git",
-            revision: "ea5198c9320790f463e4b3da18440584c1ce9c9f",
+            revision: "20c0878f02757fd36ec64e3fc46e25d7de02794c",
             traits: []
         ),
-        .package(url: "https://github.com/g-cqd/AemiRegex.git", revision: "0afa4b8ec39dee2b75002e69fe95dea2ae7ecf12"),
+        .package(url: "https://github.com/g-cqd/AemiRegex.git", revision: "128b00754b637a43be030d93ccc3960884208425"),
         .package(
             url: "https://github.com/g-cqd/AemiMarkdown.git",
-            revision: "300b1997f1386f7f2fc0eb0b0aedcbce46ee9623"
+            revision: "658f28d6234276ecb827bfb0616d558ba055c472"
         ),
         .package(
             url: "https://github.com/g-cqd/AemiMermaid.git",
-            revision: "b9b884e38c597c6fa4d20acbff95a828cdc2f94c"
+            revision: "41721e2513bb7597768a2c936751b72d1c49b547"
         ),
-        .package(url: "https://github.com/g-cqd/AemiHMMML.git", revision: "809f68b0199cc6950bdd686f9355c99a78f1a4ca"),
-        .package(url: "https://github.com/g-cqd/AemiHTML.git", revision: "f4d600ea8a1185501a5ac722aa820763b35ce4b4"),
-        .package(url: "https://github.com/g-cqd/AemiSearch.git", revision: "88cbbd76d7b8a6c9eeaa182d49bc66b9f44fd549"),
-        .package(url: "https://github.com/g-cqd/Aemi.git", revision: "b86504c0479f3e566490e447febc8d70a621822b"),
+        .package(url: "https://github.com/g-cqd/AemiHMMML.git", revision: "6a9942bb240ad5fd32924562c072794bb006ddbe"),
+        .package(url: "https://github.com/g-cqd/AemiHTML.git", revision: "eb3622516a4133d59b60dbd4fd879fc81e0556c9"),
+        .package(url: "https://github.com/g-cqd/AemiSearch.git", revision: "7040270074dba29977d922dad93e23bb581f30f0"),
+        .package(url: "https://github.com/g-cqd/Aemi.git", revision: "3f1a8630486aded74a342b16cd6110d159ea6531"),
         .package(url: "https://github.com/swiftlang/swift-subprocess.git", .upToNextMinor(from: "1.0.2")),
         .package(url: "https://github.com/apple/swift-argument-parser.git", .upToNextMinor(from: "1.8.2"))
     ],
@@ -81,6 +81,7 @@ let package = Package(
             name: "AskAI",
             dependencies: [
                 "AskCore", .product(name: "AemiJSON", package: "AemiJSON"),
+                .product(name: "AemiMCP", package: "AemiMCP"),
                 .product(name: "AemiRegex", package: "AemiRegex"), .product(name: "AemiRuntime", package: "Aemi")
             ],
             path: "Sources/AskAI",
@@ -107,7 +108,8 @@ let package = Package(
                 .product(name: "AemiJSON", package: "AemiJSON"),
                 .product(name: "AemiJSONRPC", package: "AemiJSON"), .product(name: "AemiSearch", package: "AemiSearch"),
                 .product(name: "AemiHTML", package: "AemiHTML"),
-                .product(name: "AemiIO", package: "Aemi"), .product(name: "Subprocess", package: "swift-subprocess")
+                .product(name: "AemiIO", package: "Aemi"), .product(name: "AemiRuntime", package: "Aemi"),
+                .product(name: "Subprocess", package: "swift-subprocess")
             ],
             path: "Sources/AskTools",
             swiftSettings: packageSettings
@@ -129,6 +131,7 @@ let package = Package(
                 .product(name: "AemiMermaidLayout", package: "AemiMermaid"),
                 .product(name: "AemiMermaidText", package: "AemiMermaid"),
                 .product(name: "AemiRegex", package: "AemiRegex"),
+                .product(name: "AemiText", package: "Aemi"),
                 .product(name: "AemiJSON", package: "AemiJSON"),
                 .product(name: "AemiLexers", package: "Aemi")
             ],

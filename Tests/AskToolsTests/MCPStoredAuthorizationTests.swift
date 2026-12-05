@@ -12,7 +12,7 @@ struct MCPStoredAuthorizationTests {
     /// The token endpoint, answering every refresh with `fresh-n`.
     final class TokenEndpoint: HTTPTransport {
         let bodies = Mutex<[String]>([])
-        func send(_ request: HTTPRequest) async throws -> HTTPStreamingResponse {
+        func send(_ request: AskAI.HTTPRequest) async throws -> HTTPStreamingResponse {
             let count = bodies.withLock { bodies in
                 bodies.append(String(decoding: request.body, as: UTF8.self))
                 return bodies.count

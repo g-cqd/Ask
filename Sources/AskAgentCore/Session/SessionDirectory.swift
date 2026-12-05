@@ -1,3 +1,4 @@
+internal import AemiIO
 public import Foundation
 
 /// Where a project's sessions live: `$XDG_STATE_HOME/ask/sessions/<project>/`, else under
@@ -24,8 +25,7 @@ public struct SessionDirectory: Sendable, Equatable {
         environment: [String: String] = ProcessInfo.processInfo.environment,
         home: String = NSHomeDirectory()
     ) -> String {
-        let state = environment["XDG_STATE_HOME"].flatMap { $0.hasPrefix("/") ? $0 : nil } ?? home + "/.local/state"
-        return state + "/ask"
+        XDGDirectories.stateDirectory(app: "ask", environment: environment, home: home)
     }
 
     /// Creates the directory if needed, and makes it and the two above it that ask owns (`sessions` and `ask`) the person's alone

@@ -24,7 +24,7 @@ struct MCPToolAdapter: Tool {
         definition = ToolDefinition(
             name: name,
             description: "[MCP server \(server)] \(words)",
-            inputSchema: JSONObject(tool.inputSchema) ?? .empty
+            inputSchema: tool.inputSchema
         )
     }
 

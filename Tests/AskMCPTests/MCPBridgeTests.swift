@@ -9,9 +9,9 @@ internal import Testing
 /// The glue between ask's seams and AemiMCP, whose own tests cover the client (they moved there with it).
 struct MCPBridgeTests {
     private final class Recorder: HTTPTransport {
-        let seen = Mutex<[HTTPRequest]>([])
+        let seen = Mutex<[AskAI.HTTPRequest]>([])
 
-        func send(_ request: HTTPRequest) async throws -> HTTPStreamingResponse {
+        func send(_ request: AskAI.HTTPRequest) async throws -> HTTPStreamingResponse {
             seen.withLock { $0.append(request) }
             return HTTPStreamingResponse(
                 status: 207,
@@ -43,13 +43,13 @@ struct MCPBridgeTests {
         #expect(try await reply.collect(limit: 16) == Array("abc".utf8))
     }
 
-    @Test func `JSON objects convert both ways with their bytes kept`() throws {
+    @Test func `JSONObject and MCPJSONObject are unified on AemiJSONEngine RawJSONObject`() throws {
         let schema = try MCPJSONObject(
             validating: Array(#"{"type":"object","properties":{"a":{"type":"string"}}}"#.utf8)
         )
-        let forModel = try #require(JSONObject(schema))
+        let forModel: JSONObject = schema
         #expect(forModel.bytes == schema.bytes)
-        let back = try #require(MCPJSONObject(forModel))
+        let back: MCPJSONObject = forModel
         #expect(back == schema)
     }
 }
