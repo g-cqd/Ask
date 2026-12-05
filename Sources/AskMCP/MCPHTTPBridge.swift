@@ -1,8 +1,8 @@
 public import AemiMCP
 public import AskAI
 
-/// ask's HTTP transports (`URLSessionTransport`, `PinnedPublicTransport`, a test's stand-in) as AemiMCP's HTTP client, for
-/// the Streamable HTTP transport and OAuth discovery and sign-in. Requests and replies pass through unchanged.
+/// Adapts ask's `HTTPTransport` to `MCPHTTPClient`; `HTTPRequest` and `HTTPStreamingResponse` are already the same
+/// underlying `HTTPClientSeam` types, so requests and replies pass through with zero copying.
 public struct MCPHTTPBridge: MCPHTTPClient {
     private let transport: any HTTPTransport
 
@@ -11,15 +11,6 @@ public struct MCPHTTPBridge: MCPHTTPClient {
     }
 
     public func send(_ request: MCPHTTPRequest) async throws -> MCPHTTPResponse {
-        let reply = try await transport.send(
-            HTTPRequest(
-                url: request.url,
-                method: request.method,
-                headers: request.headers,
-                body: request.body,
-                allowsRedirects: request.allowsRedirects
-            )
-        )
-        return MCPHTTPResponse(status: reply.status, headers: reply.headers, body: reply.body)
+        try await transport.send(request)
     }
 }

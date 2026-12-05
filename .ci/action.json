@@ -24,7 +24,10 @@
       "Tests/**",
       "Benchmarks/Benchmarks/**"
     ],
-    "discipline": {}
+    "discipline": {},
+    "hygiene": {
+      "noSwiftRegex": true
+    }
   },
   "release": {
     "executables": [
