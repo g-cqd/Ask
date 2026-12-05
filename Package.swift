@@ -33,7 +33,7 @@ let package = Package(
         .package(url: "https://github.com/g-cqd/AemiJSON.git", revision: "90e30b91b77934231a1ae14ffe7d379f533a913e"),
         .package(
             url: "https://github.com/g-cqd/AemiMCP.git",
-            revision: "ad39c05fc82bb34f3c9313b2434017e22eca16b0",
+            revision: "c25b18e83bf115a4adfe49cf088607ebc3515514",
             traits: []
         ),
         .package(url: "https://github.com/g-cqd/AemiRegex.git", revision: "128b00754b637a43be030d93ccc3960884208425"),
