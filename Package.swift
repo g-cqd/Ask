@@ -151,7 +151,7 @@ let package = Package(
             name: "AskCodemode",
             dependencies: [
                 .product(name: "AemiJSON", package: "AemiJSON"), .product(name: "AemiJSONRPC", package: "AemiJSON"),
-                .product(name: "AemiRuntime", package: "Aemi")
+                .product(name: "AemiIO", package: "Aemi"), .product(name: "AemiRuntime", package: "Aemi")
             ],
             swiftSettings: packageSettings
         ),
@@ -166,7 +166,7 @@ let package = Package(
             dependencies: [
                 "AskTUI",
                 .product(name: "AemiJSON", package: "AemiJSON"), .product(name: "AemiJSONRPC", package: "AemiJSON"),
-                .product(name: "AemiRuntime", package: "Aemi")
+                .product(name: "AemiIO", package: "Aemi"), .product(name: "AemiRuntime", package: "Aemi")
             ],
             swiftSettings: packageSettings
         ),
