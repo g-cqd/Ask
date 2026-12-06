@@ -19,7 +19,10 @@ extension ModelDiscovery {
     static func registered(_ selected: String, environment: [String: String]) throws -> (
         ConnectionRecord?, [String]
     ) {
-        let builtIn = [ProviderSettings.anthropic, ProviderSettings.codex, ProviderSettings.agy, ProviderSettings.apple]
+        let builtIn = [
+            ProviderSettings.anthropic, ProviderSettings.codex, ProviderSettings.agy, ProviderSettings.apple,
+            CopilotProtocol.name
+        ]
         guard !builtIn.contains(selected) else { return (nil, []) }
         let listing = try NamedConnections.registry(environment: environment).list()
         return (listing.records.first { $0.name == selected.lowercased() }, listing.notices)
@@ -84,11 +87,15 @@ extension ModelDiscovery {
     /// run's own entry is decoded, as for `withListedLimits`.
     static func withAgyLimits(
         _ initial: ResolvedModel,
+        environment: [String: String],
         resolve: ([CatalogModel]) throws -> ResolvedModel,
         notices: [String]
     ) throws -> (model: ResolvedModel, notices: [String]) {
         let listed: CatalogModel?
-        do { listed = try agy().cachedModel(initial.model, now: Date().timeIntervalSince1970) } catch {
+        do {
+            listed = try agy(environment: environment, connection: initial.connection)
+                .cachedModel(initial.model, now: Date().timeIntervalSince1970)
+        } catch {
             return (initial, notices + ["Model list not used: \(error)"])
         }
         guard let listed else { return (initial, notices) }
@@ -99,5 +106,45 @@ extension ModelDiscovery {
     static func announcement(_ resolved: ResolvedModel) -> [String] {
         guard let alias = resolved.alias, let connection = resolved.connection else { return [] }
         return [detail("Using \(connection.name)/\(alias), which is \(resolved.model).")]
+    }
+
+    /// The closure that resolves the selection against a catalog, reading stored keys only when it needs them.
+    static func resolver(
+        _ providers: ProviderSettings,
+        provider: String?,
+        model: String?,
+        environment: [String: String],
+        connection: ConnectionRecord?,
+        aliases: ModelAliases
+    ) -> ([CatalogModel]) throws -> ResolvedModel {
+        { catalog in
+            try providers.resolve(
+                provider: provider,
+                model: model,
+                environment: environment,
+                catalog: catalog,
+                connection: connection,
+                aliases: aliases,
+                storedKeys: { () throws(CredentialFileError) in
+                    try CredentialFile.standard(environment: environment).loadKeys().mapValues(\.key)
+                }
+            )
+        }
+    }
+
+    /// The resolved model with the limits its provider states.
+    static func withProviderLimits(
+        _ initial: ResolvedModel,
+        environment: [String: String],
+        resolve: ([CatalogModel]) throws -> ResolvedModel,
+        notices: [String]
+    ) throws -> (model: ResolvedModel, notices: [String]) {
+        switch initial.provider {
+            case .anthropic: withAnthropicLimits(initial, environment: environment, notices: notices)
+            case .apple: withAppleLimits(initial, notices: notices)
+            case .agy: try withAgyLimits(initial, environment: environment, resolve: resolve, notices: notices)
+            case .codex: withCodexLimits(initial, environment: environment, resolve: resolve, notices: notices)
+            default: try withListedLimits(initial, environment: environment, resolve: resolve, notices: notices)
+        }
     }
 }

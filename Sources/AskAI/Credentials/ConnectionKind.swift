@@ -2,4 +2,6 @@
 public enum ConnectionKind: String, Codable, Sendable, CaseIterable {
     case anthropic
     case codex
+    case agy
+    case copilot = "copilot-vscode"
 }

@@ -66,11 +66,11 @@ public struct LoginRequest: Sendable, Equatable {
     private func check() throws(Invalid) {
         let known = Self.accounts + ["custom", "openai"] + ProviderPreset.all.map(\.name)
         guard known.contains(target) else { throw Invalid(description: "no sign-in called \"\(target)\"") }
-        if connection != nil, method == .apiKey {
-            throw Invalid(description: "a named connection is a claude or codex account, not a key")
+        if connection != nil, target == "claude", method == .apiKey {
+            throw Invalid(description: "the Anthropic API key has one sign-in; a second Claude account takes --name")
         }
-        if connection != nil, !["claude", "codex"].contains(target) {
-            throw Invalid(description: "named sign-ins are for claude and codex accounts: \(target) has one sign-in")
+        if connection != nil, target == "custom" {
+            throw Invalid(description: "custom is named by its endpoint: ask login custom NAME URL")
         }
         if method == .device, !["codex", CopilotProtocol.name].contains(target) {
             throw Invalid(description: "device sign-in is for codex or copilot-vscode")
@@ -82,9 +82,23 @@ public struct LoginRequest: Sendable, Equatable {
         }
     }
 
-    /// The name the key is stored under, and the provider it opens: Claude's key is Anthropic's, and Codex's API key is OpenAI's.
-    public var keyProvider: String? {
+    /// The known service a named sign-in that ends in a key is a second account of; nil for an account sign-in or an unnamed one.
+    public var namedKeyService: String? {
+        guard connection != nil else { return nil }
         switch target {
+            case "codex": return method == .apiKey ? "openai" : nil
+            case "spettro": return "spettro"
+            case "mistral-vibe": return "mistral"
+            case "claude", "agy", "custom", CopilotProtocol.name: return nil
+            default: return target
+        }
+    }
+
+    /// The name the key is stored under, and the provider it opens: Claude's key is Anthropic's, Codex's API key is OpenAI's, and a
+    /// named key is stored under its own name.
+    public var keyProvider: String? {
+        if namedKeyService != nil, let connection { return connection.lowercased() }
+        return switch target {
             case "claude": ProviderSettings.anthropic
             case "codex", "openai": "openai"
             case "custom": endpointName?.lowercased()

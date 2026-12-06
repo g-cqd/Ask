@@ -19,12 +19,17 @@ struct AgyProvider: ModelProvider {
 }
 
 /// Access to the stored Antigravity sign-in, which looks in the installed `agy` for a secret Google accepts when the stored one is not.
-func makeAgyAccess(transport: URLSessionTransport) -> AgyAccess {
-    let file = NamedConnections.file(for: nil)
+func makeAgyAccess(
+    transport: URLSessionTransport,
+    connection: ConnectionRecord? = nil,
+    environment: [String: String] = LaunchEnvironment.values
+) -> AgyAccess {
+    let file = NamedConnections.file(for: connection, environment: environment)
     return AgyAccess(
         file: file,
         client: AgyAuthClient(transport: transport),
         cloud: AgyCloudClient(transport: transport, versions: AgyVersions.beside(file, transport: transport)),
+        connection: connection,
         findSecret: { try await installedClientSecret(transport: transport) }
     )
 }

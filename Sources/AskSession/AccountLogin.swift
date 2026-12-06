@@ -41,11 +41,23 @@ package struct AccountLogin: Sendable {
     /// - Throws: a ``Failure``, or the sign-in's own error, both of which print as sentences.
     package func run(_ request: LoginRequest) async throws -> String {
         if request.usesTypedKey { return try await signInWithKey(request) }
-        let connection = try request.connection.map { name in
-            try NamedConnections.registry(environment: environment)
+        // A browser sign-in that issues a key names a second account as a key does: no subscription connection is registered for it.
+        if request.namedKeyService != nil, let name = request.keyProvider {
+            return request.target == "spettro"
+                ? try await spettro(file: file, named: name) : try await vibe(file: file, named: name)
+        }
+        let connection = try request.connection.map { name -> ConnectionRecord in
+            let kind: ConnectionKind =
+                switch request.target {
+                    case "codex": .codex
+                    case "agy": .agy
+                    case CopilotProtocol.name: .copilot
+                    default: .anthropic
+                }
+            return try NamedConnections.registry(environment: environment)
                 .register(
                     name: name,
-                    provider: request.target == "codex" ? .codex : .anthropic,
+                    provider: kind,
                     reserved: (try? NamedConnections.reserved()) ?? []
                 )
         }
@@ -59,18 +71,9 @@ package struct AccountLogin: Sendable {
                     file: store,
                     replace: request.replaceAccount
                 )
-            case "agy": return try await agy(file: store)
+            case "agy": return try await agy(connection: connection, file: store, replace: request.replaceAccount)
             case CopilotProtocol.name:
-                let credentials = try await SignInRunner(clock: ContinuousClock())
-                    .run(
-                        CopilotDeviceSignIn(
-                            transport: transport,
-                            versions: CopilotVersions(beside: store, transport: transport)
-                        ),
-                        show: self.show
-                    )
-                try store.saveCopilot(credentials)
-                return "Signed in to Copilot (VS Code-style, experimental). Choose a model with /model."
+                return try await copilot(connection: connection, file: store, replace: request.replaceAccount)
             case "spettro": return try await spettro(file: store)
             default: return try await vibe(file: store)
         }

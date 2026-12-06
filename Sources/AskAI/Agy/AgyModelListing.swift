@@ -58,8 +58,9 @@ enum AgyModelListing {
             order: all.map(\.id),
             standard: standard
         )
+        let enriched = Self.withFamilyEfforts(all, families: families)
         return AgyModelList(
-            models: families + all,
+            models: families + enriched,
             defaultModelID: standard.flatMap { id in kept.contains { $0.id == id } ? id : nil }
         )
     }

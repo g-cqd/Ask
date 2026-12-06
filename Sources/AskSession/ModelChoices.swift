@@ -184,11 +184,18 @@ enum ModelChoices {
             Listing(provider: record.name) {
                 switch record.provider {
                     case .codex:
-                        try await ModelDiscovery.codex(environment: environment, connection: record).models(now: now)
-                            .models
-                    case .anthropic:
-                        try await AnthropicModelDiscovery.catalog(environment: environment, connection: record)
+                        return try await ModelDiscovery.codex(environment: environment, connection: record)
                             .models(now: now).models
+                    case .anthropic:
+                        return try await AnthropicModelDiscovery.catalog(environment: environment, connection: record)
+                            .models(now: now).models
+                    case .agy:
+                        let catalog = ModelDiscovery.agy(environment: environment, connection: record)
+                        if let cached = try catalog.cached(now: now) { return cached.models }
+                        return try await catalog.refreshed(now: now).snapshot.models
+                    case .copilot:
+                        return try await ModelDiscovery.copilot(environment: environment, connection: record)
+                            .models(now: now)
                 }
             }
         }

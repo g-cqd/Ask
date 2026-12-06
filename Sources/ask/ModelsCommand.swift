@@ -32,11 +32,17 @@ struct ModelsCommand: AsyncParsableCommand {
                 switch record.provider {
                     case .codex: try await show(codex: record, now: now)
                     case .anthropic: try await show(anthropic: record, environment: environment, now: now)
+                    case .agy: try await showAgy(record: record, now: now)
+                    case .copilot:
+                        let models = try await ModelDiscovery.copilot(environment: environment, connection: record)
+                            .models(now: now, refresh: true)
+                        ModelTable.print(CatalogSnapshot(models: models), defaultFirst: true, showAll: all)
+                        try printAliases(of: record)
                 }
             } else if connection == ProviderSettings.codex {
                 try await show(codex: nil, now: now)
             } else if connection == ProviderSettings.agy {
-                try await showAgy(now: now)
+                try await showAgy(record: nil, now: now)
             } else if connection == CopilotProtocol.name {
                 let models = try await ModelDiscovery.copilot(environment: environment).models(now: now, refresh: true)
                 ModelTable.print(CatalogSnapshot(models: models), defaultFirst: true, showAll: all)
@@ -53,6 +59,7 @@ struct ModelsCommand: AsyncParsableCommand {
     /// The registered connection called `name`, nil when none is: the name is then a provider's.
     private func registered(_ name: String, environment: [String: String]) throws -> ConnectionRecord? {
         guard name != ProviderSettings.codex, name != ProviderSettings.agy, name != ProviderSettings.apple,
+            name != CopilotProtocol.name,
             let canonical = ConnectionRecord.canonical(name)
         else { return nil }
         let listing = try NamedConnections.registry(environment: environment).list()
@@ -108,7 +115,7 @@ struct ModelsCommand: AsyncParsableCommand {
     }
 
     /// The connection's own names, below the server's list, so what `--model` accepts is in one place.
-    private func printAliases(of record: ConnectionRecord) throws {
+    func printAliases(of record: ConnectionRecord) throws {
         let aliases: ModelAliases
         do { aliases = try NamedConnections.aliases(for: record).load() } catch {
             FileHandle.standardError.write(Data("ask: aliases not shown: \(error)\n".utf8))

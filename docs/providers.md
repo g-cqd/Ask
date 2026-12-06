@@ -32,14 +32,20 @@ environment, in that order. A known service's key is read from its usual variabl
 
 ## Two accounts of one kind
 
-Signing in to Claude or Codex with another account than the one already signed in adds it, and keeps the first. The new account is
-a connection named after its address (`claude-jane`) or numbered (`codex-2`); signing in to the same account again only refreshes it.
-`--replace-account` puts the new account in place of the default instead. To choose the name yourself:
+Signing in to Claude, Codex, Antigravity or Copilot (`copilot-vscode`) with another account than the one already signed in adds it, and
+keeps the first. The new account is a connection named after its address (`claude-jane`, `agy-jane`) or numbered (`codex-2`,
+`copilot-vscode-2`); signing in to the same account again only refreshes it. `--replace-account` puts the new account in place of the
+default instead. To choose the name yourself:
 
 ```sh
 ask login codex --name work
 ask --provider work
 ```
+
+A service that signs in with a key takes a name too: `ask login groq --name side`, `ask login codex --api-key --name team`,
+`ask login spettro --name second`. The name becomes an entry of `providers.json` at the service's address, and the key is stored under
+it, so `ask --provider side` uses the second key while `groq` keeps the first. A name that already points somewhere else in
+`providers.json` is refused. The Anthropic API key has one sign-in, and `ask login custom` is already named by its endpoint.
 
 In `/model`, a model two accounts serve is one row. Choose it and its accounts are listed; the one you pick is remembered for that
 model, and `/model MODEL` uses it from then on. Type a space after the model's name to list the accounts again.

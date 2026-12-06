@@ -7,15 +7,17 @@ public struct CopilotCatalog: Sendable {
     let transport: any HTTPTransport
     let url: URL
     let versions: CopilotVersions
-    public init(file: CredentialFile, transport: any HTTPTransport) {
+    public init(file: CredentialFile, transport: any HTTPTransport, connection: ConnectionRecord? = nil) {
         versions = CopilotVersions(beside: file, transport: transport)
-        access = CopilotAccess(file: file, transport: transport, versions: versions)
+        access = CopilotAccess(file: file, transport: transport, versions: versions, connection: connection)
         self.transport = transport
         url = file.url.deletingLastPathComponent().appending(path: "models-copilot-vscode.json")
     }
 
     public func cached(now: Double) throws -> [CatalogModel]? {
-        guard let credential = try access.file.loadCopilot(), FileManager.default.fileExists(atPath: url.path) else {
+        guard let credential = try access.file.loadCopilot(connection: access.connection),
+            FileManager.default.fileExists(atPath: url.path)
+        else {
             return nil
         }
         let bytes = try Data(contentsOf: url)
@@ -46,7 +48,7 @@ public struct CopilotCatalog: Sendable {
         let response = try await CopilotHTTP(transport: transport).json(request, as: Payload.self, limit: 2 << 20)
         let models = Self.parse(response.data)
         // Never publish an old account's response after a concurrent sign-in/out.
-        guard try access.file.loadCopilot() == credential else {
+        guard try access.file.loadCopilot(connection: access.connection) == credential else {
             throw SignInError.invalidResponse("Copilot account changed during catalog refresh")
         }
         let bytes = try AemiJSON.JSONEncoder()

@@ -78,6 +78,11 @@ public struct ProviderPreset: Sendable, Equatable {
     /// The preset named `name`, if there is one.
     static func named(_ name: String) -> ProviderPreset? { all.first { $0.name == name } }
 
+    /// Where the service called `name` is served, as a run would reach it; nil for a name that is no service ask knows.
+    public static func address(of name: String, environment: [String: String]) -> String? {
+        named(name)?.address(environment: environment)
+    }
+
     private init(
         _ name: String,
         _ baseURL: String,

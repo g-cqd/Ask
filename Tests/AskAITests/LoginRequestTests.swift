@@ -43,10 +43,16 @@ struct LoginRequestTests {
         #expect(request.usesTypedKey && request.keyProvider == "my-llm")
     }
 
-    @Test func `a named connection is for an account, never a key`() throws {
-        #expect(try request("codex --name work").connection == "work")
-        #expect(throws: LoginRequest.Invalid.self) { try request("codex api-key --name work") }
-        #expect(throws: LoginRequest.Invalid.self) { try request("groq --name work") }
+    @Test func `a named key sign-in is a second account of its service, stored under its own name`() throws {
+        let account = try request("codex --name work")
+        #expect(account.connection == "work" && account.namedKeyService == nil)
+        let openAI = try request("codex api-key --name Work")
+        #expect(openAI.namedKeyService == "openai" && openAI.keyProvider == "work")
+        let groq = try request("groq --name side")
+        #expect(groq.namedKeyService == "groq" && groq.keyProvider == "side")
+        #expect(try request("mistral-vibe --name second").namedKeyService == "mistral")
+        #expect(try request("spettro --name second").keyProvider == "second")
+        #expect(try request("groq").keyProvider == "groq", "an unnamed key keeps the service's own name")
     }
 
     @Test(arguments: ["nonsense", "claude device", "agy api-key", "claude extra", "custom a b c", "claude --name"])
@@ -58,12 +64,17 @@ struct LoginRequestTests {
         #expect(try request("codex --name work --replace-account").replaceAccount)
     }
 
-    @Test func `a named sign-in for an account kind with one sign-in says so, and for a key that it is not one`() {
-        #expect {
-            try request("agy --name x")
-        } throws: { "\($0)".contains("named sign-ins are for claude and codex accounts: agy has one sign-in") }
+    @Test
+    func `every sign-in takes a name except the Anthropic API key and custom, which is named by its endpoint`()
+        throws
+    {
+        #expect(try request("agy --name work").connection == "work")
+        #expect(try request("copilot-vscode --name corp").connection == "corp")
         #expect {
             try request("claude api-key --name x")
-        } throws: { "\($0)".contains("not a key") }
+        } throws: { "\($0)".contains("the Anthropic API key has one sign-in") }
+        #expect {
+            try request("custom local http://127.0.0.1:8181/v1 --name x")
+        } throws: { "\($0)".contains("custom is named by its endpoint") }
     }
 }

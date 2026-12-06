@@ -8,19 +8,23 @@
 public struct AgyAccess: Sendable {
     private let unsaved = UnsavedRotation<AgyCredentials>()
     private let file: CredentialFile
+    private let connection: ConnectionRecord?
     private let client: AgyAuthClient
     private let cloud: AgyCloudClient
     private let findSecret: @Sendable () async throws -> String
 
-    /// Access backed by `file`, refreshing through `client`, onboarding through `cloud`, finding a new secret with `findSecret`.
+    /// Access backed by `file` (in `connection`'s record when named), refreshing through `client`, onboarding through `cloud`,
+    /// finding a new secret with `findSecret`.
     public init(
         file: CredentialFile,
         client: AgyAuthClient,
         cloud: AgyCloudClient,
+        connection: ConnectionRecord? = nil,
         findSecret: @escaping @Sendable () async throws -> String
             // @dl:accept -- Claude's, Codex's and Antigravity's accessors are twins over different credential types and errors; a protocol to share them would cost more than it saves (a refactor of the three, if it is ever worth it, is its own change)
     ) {
         self.file = file
+        self.connection = connection
         self.client = client
         self.cloud = cloud
         self.findSecret = findSecret
@@ -60,7 +64,7 @@ public struct AgyAccess: Sendable {
         }
         let onFile = unsaved.value?.stored ?? stored
         let kept: Bool
-        do { kept = try file.saveAgy(fresh, ifStill: onFile) } catch {
+        do { kept = try file.saveAgy(fresh, ifStill: onFile, connection: connection) } catch {
             unsaved.hold(fresh, replacing: onFile, because: "\(error)")
             return fresh
         }
@@ -100,7 +104,7 @@ public struct AgyAccess: Sendable {
         } else {
             // The project is the account's and is found again if it is not kept, so a failed save costs one request.
             // try?: the project is found again by one request when it was not kept (see above)
-            _ = try? file.saveAgy(result, ifStill: credentials)
+            _ = try? file.saveAgy(result, ifStill: credentials, connection: connection)
             // @dl:accept -- Claude's, Codex's and Antigravity's accessors are twins over different credential types and errors; a protocol to share them would cost more than it saves (a refactor of the three, if it is ever worth it, is its own change)
         }
         return result
@@ -119,10 +123,10 @@ public struct AgyAccess: Sendable {
     private func settleUnsaved() {
         guard let held = unsaved.value else { return }
         // try?: what could not be saved stays held and is tried again on the next request
-        if (try? file.saveAgy(held.current, ifStill: held.stored)) != nil { unsaved.clear() }
+        if (try? file.saveAgy(held.current, ifStill: held.stored, connection: connection)) != nil { unsaved.clear() }
     }
 
     private func load() throws(AgyAccessError) -> AgyCredentials? {
-        do { return try file.loadAgy() } catch { throw .storage(error) }
+        do { return try file.loadAgy(connection: connection) } catch { throw .storage(error) }
     }
 }

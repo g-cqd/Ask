@@ -2,7 +2,9 @@
 extension CredentialFile {
     /// The stored Antigravity credentials, or nil when there are none.
     /// - Throws: ``CredentialFileError/exposed(path:mode:)`` or ``CredentialFileError/damaged(path:)``.
-    public func loadAgy() throws(CredentialFileError) -> AgyCredentials? { try read()?.agy }
+    public func loadAgy(connection: ConnectionRecord? = nil) throws(CredentialFileError) -> AgyCredentials? {
+        try load(\.agy, connection: connection)
+    }
 
     /// Stores Antigravity credentials, replacing any, whole, and keeping every other provider's.
     /// - Throws: ``CredentialFileError/io(path:errno:)``, or ``CredentialFileError/damaged(path:)``, which is never overwritten.
@@ -11,10 +13,12 @@ extension CredentialFile {
     /// Stores `credentials` only if the stored ones are still `expected`.
     /// - Returns: false when they changed or were removed meanwhile, and nothing was written.
     /// - Throws: as ``saveAgy(_:)``.
-    public func saveAgy(_ credentials: AgyCredentials, ifStill expected: AgyCredentials) throws(CredentialFileError)
-        -> Bool
-    {
-        try replace(\.agy, with: credentials, ifStill: expected, connection: nil)
+    public func saveAgy(
+        _ credentials: AgyCredentials,
+        ifStill expected: AgyCredentials,
+        connection: ConnectionRecord? = nil
+    ) throws(CredentialFileError) -> Bool {
+        try replace(\.agy, with: credentials, ifStill: expected, connection: connection)
     }
 
     /// Removes Antigravity's credentials, keeping every other provider's. Nothing stored is not an error.

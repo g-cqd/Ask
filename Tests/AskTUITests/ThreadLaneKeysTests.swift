@@ -69,4 +69,45 @@ struct ThreadLaneKeysTests {
         controller.handle(.toolStarted(name: "job", summary: "wait job-1", id: "w"))
         #expect(press(0x02, &controller) == [.sendCommandToBackground])
     }
+
+    @Test func `Esc from a job owned by a thread returns to the parent thread, then to main`() {
+        let thread = RunnerInfo(name: "thread-1", detail: "work", id: "thread-1", kind: .agent, state: .done)
+        let job = RunnerInfo(
+            name: "job-1",
+            detail: "swift test",
+            id: "job-1",
+            parentID: "thread-1",
+            kind: .job,
+            state: .running
+        )
+        var controller = ScreenController(label: "m", options: .legacy)
+        controller.setScreenRows(30)
+        _ = controller.handle(.runners([thread, job]))
+        _ = controller.enterLane(thread)
+        _ = controller.enterLane(job)
+        #expect(controller.state.lane?.id == "job-1")
+        _ = press(0x1B, &controller)
+        #expect(controller.state.lane?.id == "thread-1", "Esc from a thread's job returns to the parent thread")
+        _ = press(0x1B, &controller)
+        #expect(controller.state.lane == nil, "a second Esc leaves the idle thread back to main")
+    }
+
+    @Test func `auto-return when a thread's focused job ends goes back to the parent thread`() {
+        let thread = RunnerInfo(name: "thread-1", detail: "work", id: "thread-1", kind: .agent, state: .running)
+        let job = RunnerInfo(
+            name: "job-1",
+            detail: "swift test",
+            id: "job-1",
+            parentID: "thread-1",
+            kind: .job,
+            state: .running
+        )
+        var controller = ScreenController(label: "m", options: .legacy)
+        controller.setScreenRows(30)
+        _ = controller.handle(.runners([thread, job]))
+        _ = controller.enterLane(job)
+        #expect(controller.state.lane?.id == "job-1")
+        _ = controller.handle(.runners([thread]))
+        #expect(controller.state.lane?.id == "thread-1")
+    }
 }

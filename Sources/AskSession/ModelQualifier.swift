@@ -47,9 +47,9 @@ enum ModelQualifier {
             found.append((ProviderSettings.codex, entry, .codex))
         }
         if has(ProviderSettings.agy),
-            (try? ModelDiscovery.agy(environment: environment).cachedModel(model, now: now)) != nil
+            let entry = try? ModelDiscovery.agy(environment: environment).cachedModel(model, now: now)
         {
-            found.append((ProviderSettings.agy, nil, .agy))
+            found.append((ProviderSettings.agy, entry, .agy))
         }
         if has(CopilotProtocol.name),
             let entry = (try? ModelDiscovery.copilot(environment: environment).cached(now: now))?

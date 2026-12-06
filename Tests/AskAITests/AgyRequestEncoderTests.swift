@@ -65,6 +65,22 @@ struct AgyRequestEncoderTests {
             )
         )
         #expect(effort["model"].string == "claude-opus-5-5-high")
+        let variantEffort = try AgyEncoderFixtures.encode(
+            AgyEncoderFixtures.request(
+                [AgyEncoderFixtures.user("hi")],
+                model: "claude-opus-5-5-high",
+                thinking: .effort(.medium)
+            )
+        )
+        #expect(variantEffort["model"].string == "claude-opus-5-5-medium")
+        let geminiVariantEffort = try AgyEncoderFixtures.encode(
+            AgyEncoderFixtures.request(
+                [AgyEncoderFixtures.user("hi")],
+                model: "gemini-4-neon-high",
+                thinking: .effort(.xhigh)
+            )
+        )
+        #expect(geminiVariantEffort["model"].string == "gemini-4-neon-xhigh")
         let plain = try AgyEncoderFixtures.encode(
             AgyEncoderFixtures.request([AgyEncoderFixtures.user("hi")], model: "gemini-4-neon-low")
         )

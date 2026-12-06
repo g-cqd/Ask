@@ -37,6 +37,14 @@ struct AgyModelFamiliesTests {
             ids.contains("claude-opus-5-5-low") && ids.contains("gemini-4-neon-xhigh"),
             "the variants stay pickable"
         )
+        let neonHigh = try #require(entry(list, "gemini-4-neon-high"))
+        #expect(neonHigh.reasoningLevels == ["low", "medium", "high", "xhigh"])
+        #expect(neonHigh.defaultReasoningLevel == "high")
+        #expect(neonHigh.thinkingModes == [.adaptive])
+        let opusHigh = try #require(entry(list, "claude-opus-5-5-high"))
+        #expect(opusHigh.reasoningLevels == ["low", "medium", "high"])
+        #expect(opusHigh.defaultReasoningLevel == "high")
+        #expect(opusHigh.thinkingModes == [.adaptive])
         #expect(list.defaultModelID == "gemini-4-neon-high")
         #expect(entry(list, "tab_flash_lite_preview")?.unsuitable == "tab completion")
     }

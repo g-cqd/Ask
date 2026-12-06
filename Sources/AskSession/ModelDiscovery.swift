@@ -18,8 +18,11 @@ package enum ModelDiscovery {
     }
 
     /// The Antigravity account's list, kept in `models-agy.json` beside the credentials.
-    package static func agy(environment: [String: String] = LaunchEnvironment.values) -> AgyModelCatalog {
-        let credentials = NamedConnections.file(for: nil, environment: environment)
+    package static func agy(
+        environment: [String: String] = LaunchEnvironment.values,
+        connection: ConnectionRecord? = nil
+    ) -> AgyModelCatalog {
+        let credentials = NamedConnections.file(for: connection, environment: environment)
         let transport = URLSessionTransport()
         return AgyModelCatalog(
             credentials: credentials,
@@ -30,7 +33,8 @@ package enum ModelDiscovery {
                 transport: transport,
                 versions: AgyVersions.beside(credentials, transport: transport)
             ),
-            access: makeAgyAccess(transport: transport)
+            access: makeAgyAccess(transport: transport, connection: connection, environment: environment),
+            connection: connection
         )
     }
 
@@ -95,19 +99,25 @@ package enum ModelDiscovery {
         notices += found
         let (aliases, aliasNotices) = try connectionAliases(connection, model: model, environment: environment)
         notices += aliasNotices
-        let resolve: ([CatalogModel]) throws -> ResolvedModel = { catalog in
-            try providers.resolve(
-                provider: provider,
+        if connection?.provider == .copilot {
+            return try await resolveCopilot(
+                providers,
                 model: model,
                 environment: environment,
-                catalog: catalog,
+                allowNetwork: allowNetwork,
+                notices: notices,
                 connection: connection,
-                aliases: aliases,
-                storedKeys: { () throws(CredentialFileError) in
-                    try CredentialFile.standard(environment: environment).loadKeys().mapValues(\.key)
-                }
+                aliases: aliases
             )
         }
+        let resolve = resolver(
+            providers,
+            provider: provider,
+            model: model,
+            environment: environment,
+            connection: connection,
+            aliases: aliases
+        )
         let initial: ResolvedModel
         do { initial = try resolve([]) } catch ProviderSettingsError.noModel(let name)
             where name == ProviderSettings.codex
@@ -121,15 +131,7 @@ package enum ModelDiscovery {
                 notices: notices
             )
         }
-        if initial.provider == .anthropic {
-            return withAnthropicLimits(initial, environment: environment, notices: notices)
-        }
-        if initial.provider == .apple { return withAppleLimits(initial, notices: notices) }
-        if initial.provider == .agy { return try withAgyLimits(initial, resolve: resolve, notices: notices) }
-        guard initial.provider == .codex else {
-            return try withListedLimits(initial, environment: environment, resolve: resolve, notices: notices)
-        }
-        return withCodexLimits(initial, environment: environment, resolve: resolve, notices: notices)
+        return try withProviderLimits(initial, environment: environment, resolve: resolve, notices: notices)
     }
 
     /// The on-device model with the window Apple documents for it. The system is not asked at launch: asking loads the framework's model stack,

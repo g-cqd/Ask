@@ -80,6 +80,51 @@ struct SignInPlacementTests {
         #expect(try place(nil, .anthropic) == .newConnection("claude-2"))
     }
 
+    private func agy(_ email: String?) -> AgyCredentials {
+        AgyCredentials(accessToken: "a", refreshToken: "r", expiresAt: 9, accountEmail: email)
+    }
+
+    @Test func `agy creates a new connection when another account signs in instead of replacing the default`() throws {
+        try defaultFile.saveAgy(agy("first@example.com"))
+        #expect(try place(.agy("FIRST@example.com"), .agy) == .defaultSignIn)
+        #expect(try place(.agy("Second@Corp.Example"), .agy) == .newConnection("agy-second"))
+        let saved = try registry.storeSignIn(.agy(agy("second@corp.example")), defaultFile: defaultFile, replace: false)
+        #expect(saved == .newConnection("agy-second"))
+        #expect(try defaultFile.loadAgy()?.accountEmail == "first@example.com", "the default agy sign-in stays")
+        let record = try #require(try registry.list().records.first { $0.name == "agy-second" })
+        #expect(record.provider == .agy)
+        let stored = try registry.credentials(for: record).loadAgy(connection: record)
+        #expect(stored?.accountEmail == "second@corp.example")
+        // Signing in to that account again only refreshes its connection.
+        #expect(try place(.agy("second@corp.example"), .agy) == .connection("agy-second"))
+    }
+
+    private func copilot(_ token: String) -> CopilotCredentials {
+        CopilotCredentials(
+            githubToken: token,
+            accessToken: "a",
+            expiresAt: 9,
+            apiURL: "https://api.githubcopilot.com",
+            machineID: "m1",
+            deviceID: "d1"
+        )
+    }
+
+    @Test func `copilot creates a new connection when another account signs in instead of replacing the default`()
+        throws
+    {
+        try defaultFile.saveCopilot(copilot("ghu_first"))
+        #expect(try place(.copilot("ghu_first"), .copilot) == .defaultSignIn)
+        #expect(try place(.copilot("ghu_second"), .copilot) == .newConnection("copilot-vscode-2"))
+        let savedCopilot = try registry.storeSignIn(
+            .copilot(copilot("ghu_second")),
+            defaultFile: defaultFile,
+            replace: false
+        )
+        #expect(savedCopilot == .newConnection("copilot-vscode-2"))
+        #expect(try defaultFile.loadCopilot()?.githubToken == "ghu_first", "default copilot sign-in stays intact")
+    }
+
     @Test func `the other provider's default does not count`() throws {
         try defaultFile.saveCodex(codex("acct_1"))
         #expect(try place(.claude("me@example.com"), .anthropic) == .defaultSignIn)

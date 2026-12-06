@@ -7,10 +7,14 @@ extension ScreenController {
         swapLane()
         let result = change(&self)
         swapLane()
-        // The runner may have ended meanwhile: the lane is left to main with a notice if auto-return is on.
+        // The runner may have ended meanwhile: return to its parent thread (if any) or main with a notice if auto-return is on.
         if let lane = state.lane, !state.runners.contains(where: { $0.id == lane.id }) {
             if options.jobAutoReturnWhenFocused {
-                leaveLane(notice: "\(lane.name) is no longer running; back to main.")
+                let ended = lane.name
+                leaveLaneToParent(
+                    mainNotice: "\(ended) is no longer running; back to main.",
+                    parentNotice: { "\(ended) is no longer running; back to \($0)." }
+                )
             }
         }
         return result
@@ -41,6 +45,20 @@ extension ScreenController {
 
     /// Shows `runner`'s output in place of the conversation and asks for it.
     mutating func enterLane(_ runner: RunnerInfo) -> [Effect] {
+        let returnThreadID: String? =
+            if runner.kind != .agent {
+                if let parent = runner.parentID,
+                    state.runners.contains(where: { $0.id == parent && $0.kind == .agent })
+                {
+                    parent
+                } else if let current = state.lane, current.isThread {
+                    current.id
+                } else {
+                    nil
+                }
+            } else {
+                nil
+            }
         leaveLane()
         forgetLaneChoices()
         unpopThreadQuestion()
@@ -53,13 +71,33 @@ extension ScreenController {
             id: runner.id,
             name: runner.name,
             stashed: state.transcript,
-            stashedScrollback: state.scrollback
+            stashedScrollback: state.scrollback,
+            returnThreadID: returnThreadID
         )
         state.transcript = view
         state.scrollback = 0
         state.stripSelection = nil
         clearSelection()
         return [.readRunnerOutput(id: runner.id)]
+    }
+
+    /// Leaves the current lane: if it is a job belonging to or focused from a thread that still exists, returns to that parent thread;
+    /// otherwise returns to main.
+    mutating func leaveLaneToParent(
+        mainNotice: String? = nil,
+        parentNotice: ((String) -> String)? = nil
+    ) {
+        guard let lane = state.lane else { return }
+        if !lane.isThread, let parentID = lane.returnThreadID,
+            let parent = state.runners.first(where: { $0.id == parentID && $0.kind == .agent })
+        {
+            _ = enterLane(parent)
+            if let notice = parentNotice?(parent.name) {
+                state.transcript.addNotice(notice, isError: false)
+            }
+            return
+        }
+        leaveLane(notice: mainNotice)
     }
 
     /// Puts the main conversation back, as it was, and says `notice` there if given. Nothing happens when no lane is focused.

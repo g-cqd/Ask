@@ -10,13 +10,22 @@ public struct AgyModelCatalog: Sendable {
         "https://daily-cloudcode-pa.googleapis.com/v1internal:fetchAvailableModels"
     )
     private let credentials: CredentialFile
+    private let connection: ConnectionRecord?
     private let cache: ModelCatalogFile
     private let cloud: AgyCloudClient
     private let access: AgyAccess
 
-    /// Discovery through `access`, with the cache in `cache` and the stored sign-in in `credentials`.
-    public init(credentials: CredentialFile, cache: ModelCatalogFile, cloud: AgyCloudClient, access: AgyAccess) {
+    /// Discovery through `access`, with the cache in `cache` and the stored sign-in in `credentials` (in `connection`'s record when
+    /// named).
+    public init(
+        credentials: CredentialFile,
+        cache: ModelCatalogFile,
+        cloud: AgyCloudClient,
+        access: AgyAccess,
+        connection: ConnectionRecord? = nil
+    ) {
         self.credentials = credentials
+        self.connection = connection
         self.cache = cache
         self.cloud = cloud
         self.access = access
@@ -60,11 +69,16 @@ public struct AgyModelCatalog: Sendable {
     }
 
     private func storedScope() throws -> ModelCatalogScope? {
-        guard let project = try credentials.loadAgy()?.projectID else { return nil }
+        guard let project = try credentials.loadAgy(connection: connection)?.projectID else { return nil }
         return scope(project: project)
     }
 
     private func scope(project: String) -> ModelCatalogScope {
-        ModelCatalogScope(provider: ProviderSettings.agy, accountID: project, endpoint: Self.endpoint)
+        ModelCatalogScope(
+            provider: ProviderSettings.agy,
+            accountID: project,
+            endpoint: Self.endpoint,
+            connectionID: connection?.id
+        )
     }
 }

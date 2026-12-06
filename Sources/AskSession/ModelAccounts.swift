@@ -9,11 +9,13 @@ enum ModelAccounts {
         ModelAccountMemory(url: URL(filePath: askConfigDirectory(environment: environment) + "/model-accounts.json"))
     }
 
-    /// The subscription `name` reaches: Claude's or Codex's default sign-in, or a named connection; nil for anything else.
+    /// The subscription `name` reaches: a built-in subscription default sign-in, or a named connection; nil for anything else.
     static func kind(of name: String, connections: [ConnectionRecord]) -> ConnectionKind? {
         switch name {
             case ProviderSettings.anthropic: return .anthropic
             case ProviderSettings.codex: return .codex
+            case ProviderSettings.agy: return .agy
+            case CopilotProtocol.name: return .copilot
             default: return connections.first { $0.name == name }?.provider
         }
     }
@@ -43,6 +45,7 @@ enum ModelAccounts {
         guard let kind = kind(of: provider, connections: connections),
             let account = memory(environment: environment).account(for: model, kind: kind),
             account == ProviderSettings.anthropic || account == ProviderSettings.codex
+                || account == ProviderSettings.agy || account == CopilotProtocol.name
                 || connections.contains(where: { $0.name == account })
         else { return nil }
         return account

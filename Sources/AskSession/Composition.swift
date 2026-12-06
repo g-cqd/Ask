@@ -58,15 +58,24 @@ func requireSignIn(for model: ResolvedModel, transport: URLSessionTransport) asy
                     connection: model.connection
                 )
                 _ = try await access.credentials(now: Date().timeIntervalSince1970)
-            case .agy: _ = try await makeAgyAccess(transport: transport).session(now: Date().timeIntervalSince1970)
+            case .agy:
+                _ = try await makeAgyAccess(transport: transport, connection: model.connection)
+                    .session(now: Date().timeIntervalSince1970)
             case .copilot:
-                _ = try await CopilotAccess(file: .standard(), transport: transport)
-                    .credentials(now: Date().timeIntervalSince1970)
+                _ = try await CopilotAccess(
+                    file: NamedConnections.file(for: model.connection),
+                    transport: transport,
+                    connection: model.connection
+                )
+                .credentials(now: Date().timeIntervalSince1970)
             case .apple, .openAICompatible, .openAIResponses: return
         }
     } catch {
         if let connection = model.connection, case CodexAccessError.signedOut = error {
             fail("ask: \(ConnectionError.signInRequired(name: connection.name, provider: .codex))", code: 77)
+        }
+        if let connection = model.connection, case AgyAccessError.signedOut = error {
+            fail("ask: \(ConnectionError.signInRequired(name: connection.name, provider: .agy))", code: 77)
         }
         fail("ask: \(error)", code: 77)
     }
@@ -79,9 +88,16 @@ func makeProvider(_ resolved: ResolvedModel, transport: URLSessionTransport) -> 
             claudeProvider(resolved, transport: transport)
         case .codex:
             codexProvider(resolved, transport: transport)
-        case .agy: agyProvider(transport: transport)
+        case .agy: agyProvider(resolved, transport: transport)
         case .apple: AppleProvider()
-        case .copilot: CopilotProvider(client: CopilotClient(file: .standard(), transport: transport))
+        case .copilot:
+            CopilotProvider(
+                client: CopilotClient(
+                    file: NamedConnections.file(for: resolved.connection),
+                    transport: transport,
+                    connection: resolved.connection
+                )
+            )
         case .openAICompatible(_, let baseURL, let apiKey, let headers):
             OpenAICompatibleProvider(
                 client: OpenAICompatibleClient(transport: transport, baseURL: baseURL, apiKey: apiKey, headers: headers)

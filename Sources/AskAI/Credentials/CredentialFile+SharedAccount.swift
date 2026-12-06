@@ -10,6 +10,9 @@ extension CredentialFile {
             case .codex(let id): return try loadCodex(connection: connection)?.accountID == id
             case .claude(let email):
                 return try loadClaude(connection: connection)?.accountEmail?.lowercased() == email.lowercased()
+            case .agy(let email):
+                return try loadAgy(connection: connection)?.accountEmail?.lowercased() == email.lowercased()
+            case .copilot(let token): return try loadCopilot(connection: connection)?.githubToken == token
         }
     }
 }

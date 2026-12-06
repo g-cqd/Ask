@@ -39,11 +39,41 @@ extension AgyModelListing {
                             maxOutputTokens: limits?.maxOutputTokens,
                             reasoningLevels: levels,
                             defaultReasoningLevel: chosen,
-                            supportsThinking: true
+                            supportsThinking: true,
+                            thinkingModes: [.adaptive]
                         )
                     )
                 )
             }
         return found.sorted { ($0.position, $0.model.id) < ($1.position, $1.model.id) }.map(\.model)
+    }
+
+    /// Annotates each variant belonging to a grouped family (`<family>-<suffix>`) with its family's effort levels, its own suffix as
+    /// default effort, and `.adaptive` thinking mode so picking a concrete variant (e.g. `claude-opus-5-5-high` or `gemini-4-neon-high`)
+    /// still supports `/thinking` instead of reporting that explicit thinking controls are not implemented.
+    static func withFamilyEfforts(_ models: [CatalogModel], families: [CatalogModel]) -> [CatalogModel] {
+        var variantInfo: [String: (levels: [String], suffix: String)] = [:]
+        for family in families {
+            for suffix in family.reasoningLevels {
+                variantInfo["\(family.id)-\(suffix)"] = (family.reasoningLevels, suffix)
+            }
+        }
+        guard !variantInfo.isEmpty else { return models }
+        return models.map { model in
+            guard let info = variantInfo[model.id] else { return model }
+            return CatalogModel(
+                id: model.id,
+                contextWindow: model.contextWindow,
+                maxOutputTokens: model.maxOutputTokens,
+                reasoningLevels: info.levels,
+                defaultReasoningLevel: info.suffix,
+                supportsThinking: model.supportsThinking ?? true,
+                thinkingModes: [.adaptive],
+                api: model.api,
+                acceptsImages: model.acceptsImages,
+                imageLimits: model.imageLimits,
+                unsuitable: model.unsuitable
+            )
+        }
     }
 }

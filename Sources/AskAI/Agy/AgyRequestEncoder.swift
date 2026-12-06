@@ -31,7 +31,7 @@ public enum AgyRequestEncoder {
             case nil:
                 model = request.model
             case .effort(let level):
-                model = "\(request.model)-\(level.rawValue)"
+                model = "\(Self.familyBase(of: request.model))-\(level.rawValue)"
             case .disabled, .betweenTools, .budget, .adaptive:
                 throw .unsupportedProtocol("Antigravity")
         }
@@ -65,6 +65,19 @@ public enum AgyRequestEncoder {
             }
         }
         return writer.finish()
+    }
+
+    /// Strips a trailing effort suffix (`-low`, `-medium`, `-high`, `-xhigh`, `-max`, `-minimal`) when present so switching effort
+    /// on a variant id (such as `claude-opus-5-5-high` or `gemini-4-neon-high`) yields `claude-opus-5-5-medium` instead of doubling
+    /// the suffix.
+    public static func familyBase(of model: String) -> String {
+        for level in ThinkingLevel.allCases where level.isEffort {
+            let suffix = "-\(level.rawValue)"
+            if model.hasSuffix(suffix), model.count > suffix.count {
+                return String(model.dropLast(suffix.count))
+            }
+        }
+        return model
     }
 
     private static func writeTools(_ tools: [ToolDefinition], into writer: inout JSONStreamWriter) {

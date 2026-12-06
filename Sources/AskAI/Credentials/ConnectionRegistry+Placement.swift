@@ -24,6 +24,13 @@ extension ConnectionRegistry {
                     try defaultFile.loadClaude().map { (true, $0.accountEmail.map { .claude($0.lowercased()) }) } ?? (
                         false, nil
                     )
+            case .agy:
+                current =
+                    try defaultFile.loadAgy().map { (true, $0.accountEmail.map { .agy($0.lowercased()) }) } ?? (
+                        false, nil
+                    )
+            case .copilot:
+                current = try defaultFile.loadCopilot().map { (true, .copilot($0.githubToken)) } ?? (false, nil)
         }
         let normalized = identity.map(Self.normalized)
         if replace || !current.signedIn || (normalized != nil && normalized == current.identity) {
@@ -40,16 +47,22 @@ extension ConnectionRegistry {
     }
 
     private static func normalized(_ identity: AccountIdentity) -> AccountIdentity {
-        if case .claude(let email) = identity { return .claude(email.lowercased()) }
-        return identity
+        switch identity {
+            case .claude(let email): .claude(email.lowercased())
+            case .agy(let email): .agy(email.lowercased())
+            case .codex, .copilot: identity
+        }
     }
 
-    /// A name from the account's address: its local part, lowercased, other characters as `-`. A Codex account id says nothing to a
-    /// person, so Codex connections are numbered.
+    /// A name from the account's address: its local part, lowercased, other characters as `-`. A Codex account id or Copilot token says
+    /// nothing to a person, so those connections are numbered.
     private static func stem(_ identity: AccountIdentity) -> String? {
-        guard case .claude(let email) = identity, let local = email.lowercased().split(separator: "@").first else {
-            return nil
+        let email: String
+        switch identity {
+            case .claude(let value), .agy(let value): email = value
+            case .codex, .copilot: return nil
         }
+        guard let local = email.lowercased().split(separator: "@").first else { return nil }
         let word = String(local.map { $0.isASCII && ($0.isLetter || $0.isNumber || "._-".contains($0)) ? $0 : "-" })
         let trimmed = word.drop { !($0.isLetter || $0.isNumber) }.prefix(48)
         return trimmed.isEmpty ? nil : String(trimmed)
@@ -79,6 +92,8 @@ extension ConnectionRegistry {
             switch signIn {
                 case .claude(let credentials): try defaultFile.saveClaudeSubscription(credentials)
                 case .codex(let credentials): try defaultFile.saveCodex(credentials)
+                case .agy(let credentials): try defaultFile.saveAgy(credentials)
+                case .copilot(let credentials): try defaultFile.saveCopilot(credentials)
             }
         }
         return placement
@@ -90,6 +105,8 @@ extension ConnectionRegistry {
         switch signIn {
             case .claude(let credentials): try saveClaude(credentials, for: record, replaceAccount: replaceAccount)
             case .codex(let credentials): try saveCodex(credentials, for: record, replaceAccount: replaceAccount)
+            case .agy(let credentials): try saveAgy(credentials, for: record, replaceAccount: replaceAccount)
+            case .copilot(let credentials): try saveCopilot(credentials, for: record, replaceAccount: replaceAccount)
         }
     }
 

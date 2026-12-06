@@ -84,4 +84,33 @@ struct ProviderFileTests {
         }
         #expect(try String(contentsOfFile: path, encoding: .utf8) == "[1,2]")
     }
+
+    @Test func `a second account of a service is an endpoint at its address, its key under its name`() throws {
+        try ProviderFile.addAccount(name: "Side", of: "groq", environment: [:], at: path)
+        let settings = try ProviderSettings.load(from: path)
+        let keys = ["side": "k2", "groq": "k1"]
+        let resolved = try settings.resolve(provider: "side", model: "m", environment: [:]) { keys }
+        guard case .openAICompatible(let name, let url, let key, _) = resolved.provider else {
+            Issue.record("not an OpenAI-compatible provider")
+            return
+        }
+        #expect(name == "side" && url.absoluteString == "https://api.groq.com/openai/v1" && key == "k2")
+        // Signing in to it again keeps the entry as it is.
+        #expect(try ProviderFile.addAccount(name: "side", of: "groq", environment: [:], at: path) == "side")
+    }
+
+    @Test func `a name already pointing elsewhere, or no known service, is refused and the file is untouched`() throws {
+        try ProviderFile.addEndpoint(name: "local", baseURL: "http://localhost:8181/v1", at: path)
+        let before = try String(contentsOfFile: path, encoding: .utf8)
+        #expect(throws: ProviderFile.Failure.taken("local")) {
+            try ProviderFile.addAccount(name: "local", of: "openrouter", environment: [:], at: path)
+        }
+        #expect(throws: ProviderFile.Failure.unknownService("nope")) {
+            try ProviderFile.addAccount(name: "x", of: "nope", environment: [:], at: path)
+        }
+        #expect(throws: ProviderFile.Failure.reservedName("groq")) {
+            try ProviderFile.addAccount(name: "groq", of: "openrouter", environment: [:], at: path)
+        }
+        #expect(try String(contentsOfFile: path, encoding: .utf8) == before)
+    }
 }

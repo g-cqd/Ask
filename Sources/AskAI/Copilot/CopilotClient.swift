@@ -6,8 +6,8 @@ public struct CopilotClient: Sendable {
     private let transport: any HTTPTransport
     private let session = UUID().uuidString
     private let interaction = CopilotInteraction()
-    public init(file: CredentialFile, transport: any HTTPTransport) {
-        catalog = CopilotCatalog(file: file, transport: transport)
+    public init(file: CredentialFile, transport: any HTTPTransport, connection: ConnectionRecord? = nil) {
+        catalog = CopilotCatalog(file: file, transport: transport, connection: connection)
         self.transport = transport
     }
 

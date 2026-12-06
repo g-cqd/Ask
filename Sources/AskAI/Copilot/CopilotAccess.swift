@@ -3,10 +3,17 @@ internal import Foundation
 /// Request-driven refresh under the cross-process lock. Sign-out or replacement during refresh wins the CAS.
 public struct CopilotAccess: Sendable {
     public let file: CredentialFile
+    public let connection: ConnectionRecord?
     let client: CopilotAuthClient
     let versions: CopilotVersions
-    public init(file: CredentialFile, transport: any HTTPTransport, versions: CopilotVersions? = nil) {
+    public init(
+        file: CredentialFile,
+        transport: any HTTPTransport,
+        versions: CopilotVersions? = nil,
+        connection: ConnectionRecord? = nil
+    ) {
         self.file = file
+        self.connection = connection
         client = CopilotAuthClient(transport: transport)
         self.versions = versions ?? CopilotVersions(beside: file, transport: transport)
     }
@@ -25,8 +32,8 @@ public struct CopilotAccess: Sendable {
             now: now,
             version: await versions.current(now: now)
         )
-        guard try file.saveCopilot(fresh, ifStill: current) else {
-            guard let latest = try file.loadCopilot(), latest.expiresAt > now + 30 else {
+        guard try file.saveCopilot(fresh, ifStill: current, connection: connection) else {
+            guard let latest = try file.loadCopilot(connection: connection), latest.expiresAt > now + 30 else {
                 throw SignInError.invalidResponse("Copilot account changed during refresh")
             }
             return try latest.validated()
@@ -35,7 +42,7 @@ public struct CopilotAccess: Sendable {
     }
 
     private func load() throws -> CopilotCredentials {
-        guard let stored = try file.loadCopilot() else {
+        guard let stored = try file.loadCopilot(connection: connection) else {
             throw SignInError.invalidResponse("Sign in with ask login copilot-vscode")
         }
         return try stored.validated()

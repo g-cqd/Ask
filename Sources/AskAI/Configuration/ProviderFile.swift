@@ -12,6 +12,8 @@ public enum ProviderFile {
         case invalidName
         case reservedName(String)
         case refusedEndpoint(String)
+        case taken(String)
+        case unknownService(String)
         case unreadable(String)
         case io(Int32)
 
@@ -22,6 +24,8 @@ public enum ProviderFile {
                 // @dl:accept -- diagnostic sentences are independent data, shared with no other error enum
                 case .reservedName(let name): "\(name) is a built-in provider; choose another name"
                 case .refusedEndpoint(let reason): "the address is refused: \(reason)"
+                case .taken(let name): "\(name) already names another endpoint in providers.json; choose another name"
+                case .unknownService(let name): "\(name) is no service ask knows"
                 case .unreadable(let why): "providers.json was left alone because it \(why)"
                 case .io(let code): "providers.json could not be written (error \(code))"
             }
@@ -80,6 +84,33 @@ public enum ProviderFile {
             try AtomicFile.replace(URL(fileURLWithPath: path), with: bytes)
         } catch let failure as AtomicFile.Failure { throw .io(failure.code) } catch { throw .io(EIO) }
         return lowered
+    }
+
+    /// Names a second account of the known service `service`: the endpoint `name` at the service's address, whose key is then stored
+    /// under `name`. Signing in to `name` again keeps its entry; a `name` that already points somewhere else is refused, so nothing
+    /// the person configured is overwritten.
+    /// - Returns: the name as stored.
+    /// - Throws: a ``Failure``; the file is untouched when it is thrown.
+    @discardableResult
+    public static func addAccount(
+        name: String,
+        of service: String,
+        environment: [String: String],
+        at path: String
+    ) throws(Failure) -> String {
+        guard let address = ProviderPreset.address(of: service, environment: environment) else {
+            throw .unknownService(service)
+        }
+        let lowered = name.lowercased()
+        if let existing = FileManager.default.contents(atPath: path),
+            let entry = try Self.members(of: Array(existing)).providers.first(where: { $0.0 == lowered })?.1
+        {
+            let stated = (try? AemiJSON.parse(entry))?.root["baseUrl"].string
+            let normalized = stated.map { $0.hasSuffix("/") ? String($0.dropLast()) : $0 }
+            guard normalized == address else { throw .taken(lowered) }
+            return lowered
+        }
+        return try addEndpoint(name: lowered, baseURL: address, at: path)
     }
 
     /// The file's top-level members and its providers, each value as the bytes it was written in.

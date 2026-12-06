@@ -11,7 +11,7 @@ public enum ConnectionError: Error, Sendable, Equatable, CustomStringConvertible
     public var description: String {
         switch self {
             case .signInRequired(let name, let provider):
-                "connection '\(name)' is signed out: run `ask login \(provider == .codex ? "codex" : "claude") --name \(name)`"
+                "connection '\(name)' is signed out: run `ask login \(provider.signInName) --name \(name)`"
             // @dl:accept -- diagnostic sentences are independent data, not repair logic shared with session logs
             case .invalidName:
                 "a connection name needs 1–64 ASCII letters, digits, dots, underscores or hyphens, starting with a letter or digit"

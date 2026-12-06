@@ -24,6 +24,8 @@ struct ConnectionsCommand: ParsableCommand {
             switch record.provider {
                 case .codex: present = try file.loadCodex(connection: record) != nil
                 case .anthropic: present = try file.loadClaude(connection: record) != nil
+                case .agy: present = try file.loadAgy(connection: record) != nil
+                case .copilot: present = try file.loadCopilot(connection: record) != nil
             }
             let shared = present ? try sharing(of: record, in: registry)?.summary : nil
             print(
@@ -40,6 +42,8 @@ struct ConnectionsCommand: ParsableCommand {
         switch record.provider {
             case .codex: identity = try file.loadCodex(connection: record).map { .codex($0.accountID) }
             case .anthropic: identity = try file.loadClaude(connection: record)?.accountEmail.map { .claude($0) }
+            case .agy: identity = try file.loadAgy(connection: record)?.accountEmail.map { .agy($0) }
+            case .copilot: identity = try file.loadCopilot(connection: record).map { .copilot($0.githubToken) }
         }
         guard let identity else { return nil }
         return AccountSharing(

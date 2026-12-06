@@ -45,14 +45,14 @@ func codexProvider(_ resolved: ResolvedModel, transport: URLSessionTransport) ->
 }
 
 /// Antigravity's provider, which says so once when a refreshed sign-in could not be saved (ADR-0091).
-func agyProvider(transport: URLSessionTransport) -> any ModelProvider {
-    let access = makeAgyAccess(transport: transport)
+func agyProvider(_ resolved: ResolvedModel, transport: URLSessionTransport) -> any ModelProvider {
+    let access = makeAgyAccess(transport: transport, connection: resolved.connection)
     let notice = RotationNotice(provider: "Antigravity")
     return NoticingProvider(
         base: AgyProvider(
             access: access,
             client: AgyClient(transport: transport),
-            versions: AgyVersions.beside(NamedConnections.file(for: nil), transport: transport)
+            versions: AgyVersions.beside(NamedConnections.file(for: resolved.connection), transport: transport)
         ),
         notice: { notice.message(unsavedBecause: access.unsavedReason) }
     )

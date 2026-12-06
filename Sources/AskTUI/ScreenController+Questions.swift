@@ -22,11 +22,11 @@ extension ScreenController {
             if let id = poppedThread { return answered + [.stopThread(id: id)] }
             return answered + stopFocused()
         }
-        // In a job's lane the section is not shown: Esc returns to it, and the lane keeps its other keys. A thread's lane shows the
-        // thread's own questions, which take the keys there.
+        // In a job's lane the section is not shown: Esc returns to its parent thread (or main), and the lane keeps its other keys.
+        // A thread's lane shows the thread's own questions, which take the keys there.
         if state.lane != nil, state.lane?.isThread != true {
             guard key.keyCode == 0x1B else { return nil }
-            leaveLane()
+            leaveLaneToParent()
             return []
         }
         pending.problem = nil

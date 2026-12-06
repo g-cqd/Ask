@@ -36,7 +36,8 @@ extension AccountLogin {
 
     /// The Antigravity sign-in, for the user's own Google account (ADR-0073). The application's client secret is found in the installed
     /// `agy` and confirmed with Google before any URL is shown, so nobody signs in only to be refused afterwards. It is never printed.
-    func agy(file: CredentialFile) async throws -> String {
+    /// Another account than the one already signed in becomes its own connection, as for Claude and Codex.
+    func agy(connection: ConnectionRecord?, file: CredentialFile, replace: Bool) async throws -> String {
         let secret = try await installedClientSecret(transport: transport)
         let pending = AgyPendingSignIn.begin()
         interaction.say("Open this URL and sign in with the Google account to use:\n\n  \(pending.url)\n")
@@ -45,7 +46,24 @@ extension AccountLogin {
         }
         let credentials = try await AgyAuthClient(transport: transport)
             .complete(pending, pasted: pasted, secret: secret, now: Date().timeIntervalSince1970)
-        try file.saveAgy(credentials)
-        return "Signed in to Antigravity\(credentials.accountEmail.map { " as \($0)" } ?? "")."
+        let placement = try store(.agy(credentials), named: connection, file: file, replace: replace)
+        if let email = credentials.accountEmail {
+            NamedConnections.reportSharedAccount(.agy(email), connection: placement.connection)
+        }
+        return "Signed in to Antigravity\(credentials.accountEmail.map { " as \($0)" } ?? "")." + placement.note
+    }
+
+    func copilot(connection: ConnectionRecord?, file: CredentialFile, replace: Bool) async throws -> String {
+        let credentials = try await SignInRunner(clock: ContinuousClock())
+            .run(
+                CopilotDeviceSignIn(
+                    transport: transport,
+                    versions: CopilotVersions(beside: file, transport: transport)
+                ),
+                show: self.show
+            )
+        let placement = try store(.copilot(credentials), named: connection, file: file, replace: replace)
+        NamedConnections.reportSharedAccount(.copilot(credentials.githubToken), connection: placement.connection)
+        return "Signed in to Copilot (VS Code-style, experimental). Choose a model with /model." + placement.note
     }
 }

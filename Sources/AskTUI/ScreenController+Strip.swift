@@ -97,7 +97,11 @@ extension ScreenController {
         if state.stripSelection != nil {
             state.stripSelection = nil
         } else if let lane = state.lane, !lane.isThread || !ScreenComposer.focusedWorks(state) || mainWaits(lane) {
-            leaveLane()
+            if !lane.isThread {
+                leaveLaneToParent()
+            } else {
+                leaveLane()
+            }
         } else if state.lane == nil, state.runnersOpen {
             state.runnersOpen = false
         } else if ScreenComposer.focusedWorks(state), options.interruptKeys.allowsEscape {
