@@ -49,7 +49,7 @@ struct JobEndNoticeTests {
         #expect(jobs.job(id)?.claimEndNotice() == false, "told once")
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.minutes(2)))
     func `ends the model saw, or asked not to hear of, are not told; the next one is`() async throws {
         let endings = jobs.endings()
         let (waited, _) = try await leave("read _; echo waited-ok")

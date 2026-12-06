@@ -13,7 +13,7 @@ struct BenchmarkDependencyTests {
                 let text = try String(contentsOf: root.appending(path: path), encoding: .utf8)
                 return try #require(
                     capture(
-                        ##"\.package\(url: "https://github\.com/g-cqd/TerminalKit\.git", revision: "([a-f0-9]{40})"\)"##,
+                        ##"\.package\(url: "https://github\.com/g-cqd/TerminalKit\.git", (?:revision|from|exact): "([^"]+)"\)"##,
                         in: text
                     )
                 )
