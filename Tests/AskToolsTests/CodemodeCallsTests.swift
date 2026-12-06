@@ -38,8 +38,10 @@ struct CodemodeCallsTests {
             for work in works {
                 group.addTask { if case .success = await work() { true } else { false } }
             }
-            // Twenty-six wait for a place: the other four are in flight, all at once.
+            // Twenty-six wait for a place: the other four are in flight, all at once. A call counts itself begun after it takes
+            // its place, so the four are awaited where they hold, at the test's gate, not only by the places they took.
             await calls.limiter.waiting(26)
+            await gate.waiting(4)
             #expect(counts.withLock { $0.began } == 4 && counts.withLock { $0.ended } == 0)
             gate.release()
             var answered = 0
