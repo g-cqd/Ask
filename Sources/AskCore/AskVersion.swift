@@ -5,5 +5,5 @@
 /// before signing, notarising, and publishing the release archive.
 public enum AskVersion {
     /// Semantic version string reported by `ask --version` (and matched against `v<version>` release tags).
-    public static let current = "0.1.0-alpha.9"
+    public static let current = "0.1.0-alpha.10"
 }
