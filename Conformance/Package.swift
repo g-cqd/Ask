@@ -10,7 +10,7 @@ let package = Package(
         .package(name: "Ask", path: ".."),
         .package(
             url: "https://github.com/g-cqd/AemiMCP.git",
-            revision: "c3b2e0a0fa31f16ca3395ab27f71be1e0499dc15",
+            from: "0.1.0",
             traits: []
         )
     ],
