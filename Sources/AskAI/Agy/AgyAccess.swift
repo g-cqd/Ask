@@ -24,6 +24,7 @@ public struct AgyAccess: Sendable {
             // @dl:accept -- Claude's, Codex's and Antigravity's accessors are twins over different credential types and errors; a protocol to share them would cost more than it saves (a refactor of the three, if it is ever worth it, is its own change)
     ) {
         self.file = file
+        // @dl:accept -- Claude's, Codex's and Antigravity's accessors are twins over different credential types and errors; a protocol to share them would cost more than it saves
         self.connection = connection
         self.client = client
         self.cloud = cloud
@@ -61,6 +62,7 @@ public struct AgyAccess: Sendable {
                 code == "invalid_client"
             else { throw error }
             fresh = try await exchange(stored, secret: try await find(), now: now)
+            // @dl:accept -- Claude's, Codex's and Antigravity's accessors are twins over different credential types and errors; a protocol to share them would cost more than it saves
         }
         let onFile = unsaved.value?.stored ?? stored
         let kept: Bool
@@ -108,6 +110,7 @@ public struct AgyAccess: Sendable {
             // @dl:accept -- Claude's, Codex's and Antigravity's accessors are twins over different credential types and errors; a protocol to share them would cost more than it saves (a refactor of the three, if it is ever worth it, is its own change)
         }
         return result
+        // @dl:accept -- Claude's, Codex's and Antigravity's accessors are twins over different credential types and errors; a protocol to share them would cost more than it saves
     }
 
     // MARK: - Storage

@@ -43,7 +43,7 @@ struct ConnectionsCommand: ParsableCommand {
             case .codex: identity = try file.loadCodex(connection: record).map { .codex($0.accountID) }
             case .anthropic: identity = try file.loadClaude(connection: record)?.accountEmail.map { .claude($0) }
             case .agy: identity = try file.loadAgy(connection: record)?.accountEmail.map { .agy($0) }
-            case .copilot: identity = try file.loadCopilot(connection: record).map { .copilot($0.githubToken) }
+            case .copilot: identity = try file.loadCopilot(connection: record)?.accountLogin.map { .copilot($0) }
         }
         guard let identity else { return nil }
         return AccountSharing(

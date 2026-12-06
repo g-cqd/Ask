@@ -30,7 +30,7 @@ struct ConnectionRegistryTests {
             let b = try registry.register(name: "work", provider: .codex)
             #expect(a.name == "personal")
             #expect(a.id != b.id)
-            try registry.saveCodex(Self.codex, for: a)
+            try registry.save(.codex(Self.codex), for: a)
             #expect(try registry.credentials(for: a).loadCodex() == Self.codex)
             #expect(try registry.credentials(for: b).loadCodex() == nil)
             #expect(try registry.list().records.map(\.name) == ["personal", "work"])
@@ -68,7 +68,7 @@ struct ConnectionRegistryTests {
     @Test func `rename retains credentials and identity but refuses another destination's name`() throws {
         try withRegistry { registry in
             let record = try registry.register(name: "work", provider: .codex)
-            try registry.saveCodex(Self.codex, for: record)
+            try registry.save(.codex(Self.codex), for: record)
             let installed = try #require(registry.list().records.first)
             try registry.rename(installed, to: "Employer")
             let renamed = try #require(registry.list().records.first)
@@ -82,13 +82,15 @@ struct ConnectionRegistryTests {
     @Test func `signout retains the registration and defeats a pending login`() throws {
         try withRegistry { registry in
             let record = try registry.register(name: "work", provider: .codex)
-            try registry.saveCodex(Self.codex, for: record)
+            try registry.save(.codex(Self.codex), for: record)
             let beforeLogout = try #require(registry.list().records.first)
             try registry.signOut(beforeLogout)
             let after = try #require(registry.list().records.first)
             #expect(after.id == beforeLogout.id && after.authorizationID != beforeLogout.authorizationID)
             #expect(try registry.credentials(for: after).loadCodex() == nil)
-            #expect(throws: ConnectionError.changed("work")) { try registry.saveCodex(Self.codex, for: beforeLogout) }
+            #expect(throws: ConnectionError.changed("work")) {
+                try registry.save(.codex(Self.codex), for: beforeLogout)
+            }
             #expect(try registry.credentials(for: after).loadCodex() == nil)
         }
     }
@@ -96,7 +98,7 @@ struct ConnectionRegistryTests {
     @Test func `replacing a remote account needs consent and rotates the binding identity`() throws {
         try withRegistry { registry in
             let record = try registry.register(name: "work", provider: .codex)
-            try registry.saveCodex(Self.codex, for: record)
+            try registry.save(.codex(Self.codex), for: record)
             let old = try #require(registry.list().records.first)
             let other = CodexCredentials(
                 accessToken: "other",
@@ -104,9 +106,9 @@ struct ConnectionRegistryTests {
                 expiresAt: 1000,
                 accountID: "account-b"
             )
-            #expect(throws: ConnectionError.replacementRequired("work")) { try registry.saveCodex(other, for: old) }
+            #expect(throws: ConnectionError.replacementRequired("work")) { try registry.save(.codex(other), for: old) }
             #expect(try registry.credentials(for: old).loadCodex() == Self.codex)
-            try registry.saveCodex(other, for: old, replaceAccount: true)
+            try registry.save(.codex(other), for: old, replaceAccount: true)
             let current = try #require(registry.list().records.first)
             #expect(current.id == old.id && current.authorizationID != old.authorizationID)
             #expect(try registry.credentials(for: current).loadCodex() == other)
@@ -116,10 +118,10 @@ struct ConnectionRegistryTests {
     @Test func `remove frees the name but never reuses an old session's stable id`() throws {
         try withRegistry { registry in
             let old = try registry.register(name: "work", provider: .codex)
-            try registry.saveCodex(Self.codex, for: old)
+            try registry.save(.codex(Self.codex), for: old)
             try registry.remove(old)
             #expect(try registry.list().records.isEmpty)
-            #expect(throws: ConnectionError.changed("work")) { try registry.saveCodex(Self.codex, for: old) }
+            #expect(throws: ConnectionError.changed("work")) { try registry.save(.codex(Self.codex), for: old) }
             let new = try registry.register(name: "work", provider: .codex)
             #expect(new.id != old.id)
             #expect(try registry.credentials(for: new).loadCodex() == nil)

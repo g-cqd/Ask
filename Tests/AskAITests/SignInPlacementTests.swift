@@ -64,7 +64,7 @@ struct SignInPlacementTests {
     @Test func `a connection that holds the account takes it back`() throws {
         try defaultFile.saveCodex(codex("acct_1"))
         let work = try registry.register(name: "work", provider: .codex)
-        try registry.saveCodex(codex("acct_2"), for: work)
+        try registry.save(.codex(codex("acct_2")), for: work)
         #expect(try place(.codex("acct_2"), .codex) == .connection("work"))
     }
 
@@ -99,30 +99,34 @@ struct SignInPlacementTests {
         #expect(try place(.agy("second@corp.example"), .agy) == .connection("agy-second"))
     }
 
-    private func copilot(_ token: String) -> CopilotCredentials {
+    private func copilot(_ login: String?, grant: String = "ghu_grant") -> CopilotCredentials {
         CopilotCredentials(
-            githubToken: token,
+            githubToken: grant,
             accessToken: "a",
             expiresAt: 9,
             apiURL: "https://api.githubcopilot.com",
             machineID: "m1",
-            deviceID: "d1"
+            deviceID: "d1",
+            accountLogin: login
         )
     }
 
-    @Test func `copilot creates a new connection when another account signs in instead of replacing the default`()
-        throws
-    {
-        try defaultFile.saveCopilot(copilot("ghu_first"))
-        #expect(try place(.copilot("ghu_first"), .copilot) == .defaultSignIn)
-        #expect(try place(.copilot("ghu_second"), .copilot) == .newConnection("copilot-vscode-2"))
-        let savedCopilot = try registry.storeSignIn(
-            .copilot(copilot("ghu_second")),
+    @Test func `copilot tells accounts apart by GitHub login, never by token`() throws {
+        try defaultFile.saveCopilot(copilot("octo", grant: "ghu_first"))
+        // The same account signed in again, with a new grant, is the default it already is.
+        #expect(try place(.copilot("Octo"), .copilot) == .defaultSignIn)
+        #expect(try place(.copilot("mona"), .copilot) == .newConnection("copilot-vscode-mona"))
+        let saved = try registry.storeSignIn(
+            .copilot(copilot("mona", grant: "ghu_second")),
             defaultFile: defaultFile,
             replace: false
         )
-        #expect(savedCopilot == .newConnection("copilot-vscode-2"))
-        #expect(try defaultFile.loadCopilot()?.githubToken == "ghu_first", "default copilot sign-in stays intact")
+        #expect(saved == .newConnection("copilot-vscode-mona"))
+        #expect(try defaultFile.loadCopilot()?.accountLogin == "octo", "the default Copilot sign-in stays")
+        let record = try #require(try registry.list().records.first { $0.name == "copilot-vscode-mona" })
+        #expect(record.accountIdentity == "mona", "the connection records the login, not the grant")
+        // A sign-in whose login GitHub did not give never replaces a signed-in default.
+        #expect(try place(nil, .copilot) == .newConnection("copilot-vscode-2"))
     }
 
     @Test func `the other provider's default does not count`() throws {

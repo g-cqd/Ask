@@ -19,6 +19,29 @@ struct CopilotHTTP: Sendable {
         }
     }
 
+    /// A GET to GitHub's API with the GitHub grant, refusing redirects.
+    func github<T: Decodable>(
+        _ url: URL,
+        grant: String,
+        version: CopilotClientVersion,
+        as type: T.Type,
+        headers extra: [(String, String)] = []
+    ) async throws(SignInError) -> T {
+        try await json(
+            HTTPRequest(
+                url: url,
+                method: "GET",
+                headers: [
+                    ("authorization", "token \(grant)"), ("accept", "application/json"),
+                    ("user-agent", version.userAgent)
+                ] + extra,
+                body: [],
+                allowsRedirects: false
+            ),
+            as: type
+        )
+    }
+
     func form<T: Decodable>(
         _ path: String,
         values: [(String, String)],

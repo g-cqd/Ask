@@ -30,8 +30,8 @@ struct NamedConnectionAccessTests {
         try await withRegistry { registry in
             let a = try registry.register(name: "personal", provider: .codex)
             let b = try registry.register(name: "work", provider: .codex)
-            try registry.saveCodex(expired("account_a"), for: a)
-            try registry.saveCodex(expired("account_b"), for: b)
+            try registry.save(.codex(expired("account_a")), for: a)
+            try registry.save(.codex(expired("account_b")), for: b)
             let held = try await CredentialLock.acquire(beside: registry.credentials(for: a).url, wait: .zero)
             defer { held.release() }
             let transport = SequencedTransport([.json(200, tokens("account_b"))])
@@ -55,7 +55,7 @@ struct NamedConnectionAccessTests {
         try await withRegistry { registry in
             let record = try registry.register(name: "work", provider: .codex)
             let old = expired("account_a")
-            try registry.saveCodex(old, for: record)
+            try registry.save(.codex(old), for: record)
             let transport = SequencedTransport([.json(200, tokens("account_b"))])
             await #expect(throws: CodexAccessError.accountChanged) {
                 try await CodexAccess(

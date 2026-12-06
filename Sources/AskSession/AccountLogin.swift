@@ -62,20 +62,15 @@ package struct AccountLogin: Sendable {
                 )
         }
         let store = NamedConnections.file(for: connection, environment: environment)
+        let signIn: SubscriptionSignIn
         switch request.target {
-            case "claude": return try await claude(connection: connection, file: store, replace: request.replaceAccount)
-            case "codex":
-                return try await codex(
-                    device: request.method == .device,
-                    connection: connection,
-                    file: store,
-                    replace: request.replaceAccount
-                )
-            case "agy": return try await agy(connection: connection, file: store, replace: request.replaceAccount)
-            case CopilotProtocol.name:
-                return try await copilot(connection: connection, file: store, replace: request.replaceAccount)
+            case "claude": signIn = .claude(try await claude())
+            case "codex": signIn = .codex(try await codex(device: request.method == .device))
+            case "agy": signIn = .agy(try await agy())
+            case CopilotProtocol.name: signIn = .copilot(try await copilot(file: store))
             case "spettro": return try await spettro(file: store)
             default: return try await vibe(file: store)
         }
+        return try signedIn(signIn, named: connection, file: store, replace: request.replaceAccount)
     }
 }

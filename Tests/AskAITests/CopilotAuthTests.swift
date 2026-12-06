@@ -53,6 +53,27 @@ struct CopilotAuthTests {
         #expect(!sent.allowsRedirects)
     }
 
+    @Test func `finishing a sign-in records the GitHub login, and a refused lookup still signs in`() async throws {
+        let exchange = #"{"token":"short-token","expires_at":1,"refresh_in":600}"#
+        let transport = SequencedTransport([.json(200, exchange), .json(200, #"{"login":"Octo-Cat","id":1}"#)])
+        let signIn = CopilotDeviceSignIn(transport: transport, now: { 1_000 })
+        let device = CopilotDeviceSignIn.Device(code: "device")
+        let credentials = try await signIn.finish(device, grant: "github-grant")
+        #expect(credentials.accountLogin == "octo-cat")
+        let lookup = try #require(transport.sent.last)
+        #expect(lookup.url.absoluteString == "https://api.github.com/user" && !lookup.allowsRedirects)
+        #expect(lookup.headers.contains { $0.name == "authorization" && $0.value == "token github-grant" })
+
+        let refused = SequencedTransport([.json(200, exchange), .json(403, "{}")])
+        let unnamed = try await CopilotDeviceSignIn(transport: refused, now: { 1_000 })
+            .finish(device, grant: "github-grant")
+        #expect(unnamed.accountLogin == nil && unnamed.accessToken == "short-token")
+        let odd = SequencedTransport([.json(200, exchange), .json(200, #"{"login":"../evil name"}"#)])
+        #expect(
+            try await CopilotDeviceSignIn(transport: odd, now: { 1_000 }).finish(device, grant: "g").accountLogin == nil
+        )
+    }
+
     @Test func `polling handles pending and slow down and never prints provider error text`() async throws {
         let startTransport = ScriptedTransport(
             status: 200,

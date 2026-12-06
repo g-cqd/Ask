@@ -1,3 +1,4 @@
+// @dl:disable near-clone -- typed record accessors mirror the other providers' over the shared transactional key-path implementation
 /// Antigravity's sign-in beside the other providers' records, through the same transactions.
 extension CredentialFile {
     /// The stored Antigravity credentials, or nil when there are none.
@@ -25,3 +26,4 @@ extension CredentialFile {
     /// - Throws: as ``saveAgy(_:)``.
     public func removeAgy() throws(CredentialFileError) { try clear(\.agy) }
 }
+// @dl:enable near-clone

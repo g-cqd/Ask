@@ -29,7 +29,7 @@ struct ConnectionSharedAccountTests {
 
     private func signIn(_ name: String, codex account: String) throws -> ConnectionRecord {
         let record = try registry.register(name: name, provider: .codex)
-        try registry.saveCodex(codex(account), for: record)
+        try registry.save(.codex(codex(account)), for: record)
         return record
     }
 
@@ -61,14 +61,14 @@ struct ConnectionSharedAccountTests {
     @Test func `a Codex id and a Claude address are never mistaken for one another`() throws {
         _ = try signIn("work", codex: "same@example.com")
         let ant = try registry.register(name: "ant", provider: .anthropic)
-        try registry.saveClaude(claude("same@example.com"), for: ant)
+        try registry.save(.claude(claude("same@example.com")), for: ant)
         #expect(try registry.connections(as: .claude("same@example.com")) == ["ant"])
         #expect(try registry.connections(as: .codex("same@example.com")) == ["work"])
     }
 
     @Test func `a Claude address matches whatever its letter case`() throws {
         let ant = try registry.register(name: "ant", provider: .anthropic)
-        try registry.saveClaude(claude("Person@Example.com"), for: ant)
+        try registry.save(.claude(claude("Person@Example.com")), for: ant)
         #expect(try registry.connections(as: .claude("person@example.COM")) == ["ant"])
     }
 

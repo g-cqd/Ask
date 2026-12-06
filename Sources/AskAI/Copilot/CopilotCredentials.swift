@@ -6,6 +6,9 @@ public struct CopilotCredentials: Codable, Sendable, Equatable {
     public let apiURL: String
     public let machineID: String
     public let deviceID: String
+    /// The GitHub account's login, lower-cased: who signed in, told apart without keeping a token as the account's name. Nil for a
+    /// sign-in made before ask asked, or when GitHub did not say.
+    public internal(set) var accountLogin: String?
 
     public init(
         githubToken: String,
@@ -13,7 +16,8 @@ public struct CopilotCredentials: Codable, Sendable, Equatable {
         expiresAt: Double,
         apiURL: String,
         machineID: String,
-        deviceID: String
+        deviceID: String,
+        accountLogin: String? = nil
     ) {
         self.githubToken = githubToken
         self.accessToken = accessToken
@@ -21,6 +25,7 @@ public struct CopilotCredentials: Codable, Sendable, Equatable {
         self.apiURL = apiURL
         self.machineID = machineID
         self.deviceID = deviceID
+        self.accountLogin = accountLogin
     }
 
     func validated() throws(SignInError) -> CopilotCredentials {

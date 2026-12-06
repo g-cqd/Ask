@@ -15,7 +15,8 @@ struct CopilotStorageTests {
                 expiresAt: 0,
                 apiURL: CopilotProtocol.defaultAPI,
                 machineID: "machine",
-                deviceID: "device"
+                deviceID: "device",
+                accountLogin: "octo"
             )
         )
         return file
@@ -31,6 +32,7 @@ struct CopilotStorageTests {
         let fresh = try await access.credentials(now: 1000)
         #expect(fresh.accessToken == "renewed" && fresh.expiresAt == 1600)
         #expect(fresh.machineID == "machine" && fresh.githubToken == "grant")
+        #expect(fresh.accountLogin == "octo", "a refresh keeps the account it was signed in as")
         #expect(try await access.credentials(now: 1001) == fresh)
         #expect(transport.requests.filter { $0.url.host == "api.github.com" }.count == 1)
         #expect(try file.signedInAccounts(environment: [:]).contains { $0.provider == CopilotProtocol.name })

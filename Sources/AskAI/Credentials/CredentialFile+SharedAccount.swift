@@ -12,7 +12,8 @@ extension CredentialFile {
                 return try loadClaude(connection: connection)?.accountEmail?.lowercased() == email.lowercased()
             case .agy(let email):
                 return try loadAgy(connection: connection)?.accountEmail?.lowercased() == email.lowercased()
-            case .copilot(let token): return try loadCopilot(connection: connection)?.githubToken == token
+            case .copilot(let login):
+                return try loadCopilot(connection: connection)?.accountLogin?.lowercased() == login.lowercased()
         }
     }
 }

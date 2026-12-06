@@ -30,7 +30,10 @@ extension ConnectionRegistry {
                         false, nil
                     )
             case .copilot:
-                current = try defaultFile.loadCopilot().map { (true, .copilot($0.githubToken)) } ?? (false, nil)
+                current =
+                    try defaultFile.loadCopilot().map { (true, $0.accountLogin.map { .copilot($0.lowercased()) }) } ?? (
+                        false, nil
+                    )
         }
         let normalized = identity.map(Self.normalized)
         if replace || !current.signedIn || (normalized != nil && normalized == current.identity) {
@@ -50,19 +53,22 @@ extension ConnectionRegistry {
         switch identity {
             case .claude(let email): .claude(email.lowercased())
             case .agy(let email): .agy(email.lowercased())
-            case .codex, .copilot: identity
+            case .copilot(let login): .copilot(login.lowercased())
+            case .codex: identity
         }
     }
 
-    /// A name from the account's address: its local part, lowercased, other characters as `-`. A Codex account id or Copilot token says
-    /// nothing to a person, so those connections are numbered.
+    /// A name from the account: an address's local part or a GitHub login, lowercased, other characters as `-`. A Codex account id
+    /// says nothing to a person, so Codex connections are numbered.
     private static func stem(_ identity: AccountIdentity) -> String? {
-        let email: String
+        let local: Substring
         switch identity {
-            case .claude(let value), .agy(let value): email = value
-            case .codex, .copilot: return nil
+            case .claude(let email), .agy(let email):
+                guard let part = email.lowercased().split(separator: "@").first else { return nil }
+                local = part
+            case .copilot(let login): local = Substring(login.lowercased())
+            case .codex: return nil
         }
-        guard let local = email.lowercased().split(separator: "@").first else { return nil }
         let word = String(local.map { $0.isASCII && ($0.isLetter || $0.isNumber || "._-".contains($0)) ? $0 : "-" })
         let trimmed = word.drop { !($0.isLetter || $0.isNumber) }.prefix(48)
         return trimmed.isEmpty ? nil : String(trimmed)
@@ -97,17 +103,6 @@ extension ConnectionRegistry {
             }
         }
         return placement
-    }
-
-    /// Stores `signIn` in the connection `record`, which must be of its kind; a changed account needs `replaceAccount`.
-    /// - Throws: ``ConnectionError`` when the connection changed or holds another account, or a file or lock error.
-    public func save(_ signIn: SubscriptionSignIn, for record: ConnectionRecord, replaceAccount: Bool = false) throws {
-        switch signIn {
-            case .claude(let credentials): try saveClaude(credentials, for: record, replaceAccount: replaceAccount)
-            case .codex(let credentials): try saveCodex(credentials, for: record, replaceAccount: replaceAccount)
-            case .agy(let credentials): try saveAgy(credentials, for: record, replaceAccount: replaceAccount)
-            case .copilot(let credentials): try saveCopilot(credentials, for: record, replaceAccount: replaceAccount)
-        }
     }
 
     /// The connection a placement names, registered when it is new; nil for the default sign-in.

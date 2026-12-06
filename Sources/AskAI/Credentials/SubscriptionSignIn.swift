@@ -11,7 +11,28 @@ public enum SubscriptionSignIn: Sendable {
             case .claude(let credentials): credentials.accountEmail.map { .claude($0) }
             case .codex(let credentials): .codex(credentials.accountID)
             case .agy(let credentials): credentials.accountEmail.map { .agy($0) }
-            case .copilot(let credentials): .copilot(credentials.githubToken)
+            case .copilot(let credentials): credentials.accountLogin.map { .copilot($0) }
+        }
+    }
+
+    /// Puts these credentials in their provider's place among `stored`.
+    func write(into stored: inout StoredCredentials) {
+        switch self {
+            // @dl:accept -- each case's payload goes to its own field; it shares only its shape with the screen's update switch
+            case .claude(let credentials): stored.claude = credentials
+            case .codex(let credentials): stored.codex = credentials
+            case .agy(let credentials): stored.agy = credentials
+            case .copilot(let credentials): stored.copilot = credentials
+        }
+    }
+
+    /// What a connection records as its account: the id, address or login the provider gave; nil when it gave none. Never a token.
+    var recordedIdentity: String? {
+        switch self {
+            case .claude(let credentials): credentials.accountEmail
+            case .codex(let credentials): credentials.accountID
+            case .agy(let credentials): credentials.accountEmail
+            case .copilot(let credentials): credentials.accountLogin
         }
     }
 

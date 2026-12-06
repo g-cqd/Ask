@@ -1,43 +1,13 @@
 import Foundation
 
 extension ConnectionRegistry {
-    /// Commits a new Codex grant only while registration still matches; a changed remote account needs consent.
-    public func saveCodex(_ credentials: CodexCredentials, for record: ConnectionRecord, replaceAccount: Bool = false)
-        throws
-    {
-        guard record.provider == .codex else { throw ConnectionError.changed(record.name) }
-        try install(record, identity: credentials.accountID, replaceAccount: replaceAccount) { $0.codex = credentials }
-    }
-
-    /// Commits a new Claude grant only while registration still matches; a changed or unknown account needs consent.
-    public func saveClaude(_ credentials: ClaudeCredentials, for record: ConnectionRecord, replaceAccount: Bool = false)
-        throws
-    {
-        guard record.provider == .anthropic else { throw ConnectionError.changed(record.name) }
-        try install(record, identity: credentials.accountEmail, replaceAccount: replaceAccount) {
-            $0.claude = credentials
-        }
-    }
-
-    /// Commits a new Antigravity grant only while registration still matches; a changed or unknown account needs consent.
-    public func saveAgy(_ credentials: AgyCredentials, for record: ConnectionRecord, replaceAccount: Bool = false)
-        throws
-    {
-        guard record.provider == .agy else { throw ConnectionError.changed(record.name) }
-        try install(record, identity: credentials.accountEmail, replaceAccount: replaceAccount) {
-            $0.agy = credentials
-        }
-    }
-
-    /// Commits a new Copilot grant only while registration still matches; a changed account needs consent.
-    public func saveCopilot(
-        _ credentials: CopilotCredentials,
-        for record: ConnectionRecord,
-        replaceAccount: Bool = false
-    ) throws {
-        guard record.provider == .copilot else { throw ConnectionError.changed(record.name) }
-        try install(record, identity: credentials.githubToken, replaceAccount: replaceAccount) {
-            $0.copilot = credentials
+    /// Stores `signIn` in the connection `record`, which must be of its kind, only while its registration still matches; a changed or
+    /// unknown account needs `replaceAccount`.
+    /// - Throws: ``ConnectionError`` when the connection changed or holds another account, or a file or lock error.
+    public func save(_ signIn: SubscriptionSignIn, for record: ConnectionRecord, replaceAccount: Bool = false) throws {
+        guard record.provider == signIn.kind else { throw ConnectionError.changed(record.name) }
+        try install(record, identity: signIn.recordedIdentity, replaceAccount: replaceAccount) {
+            signIn.write(into: &$0)
         }
     }
 

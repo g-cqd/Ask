@@ -11,12 +11,12 @@ struct ConnectionBindingTests {
         let record = try registry.register(name: "work", provider: .codex)
         let a = CodexCredentials(accessToken: "a", refreshToken: "ar", expiresAt: 1000, accountID: "account-a")
         let b = CodexCredentials(accessToken: "b", refreshToken: "br", expiresAt: 1000, accountID: "account-b")
-        try registry.saveCodex(a, for: record)
+        try registry.save(.codex(a), for: record)
         let file = registry.credentials(for: record)
         #expect(try file.loadCodex(connection: record) == a)
         try registry.rename(record, to: "employer")
         #expect(try file.loadCodex(connection: record) == a, "a rename does not change the identity")
-        try registry.saveCodex(b, for: record, replaceAccount: true)
+        try registry.save(.codex(b), for: record, replaceAccount: true)
         #expect(throws: CredentialFileError.connectionChanged(path: file.url.path)) {
             try file.loadCodex(connection: record)
         }
@@ -36,7 +36,7 @@ struct ConnectionBindingTests {
             organizationName: nil,
             scopes: "s"
         )
-        try registry.saveClaude(credentials, for: record)
+        try registry.save(.claude(credentials), for: record)
         let file = registry.credentials(for: record)
         #expect(try file.loadClaude(connection: record) == credentials)
         try registry.signOut(record)

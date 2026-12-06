@@ -25,13 +25,15 @@ public struct CopilotAccess: Sendable {
         defer { lock.release() }
         let current = try load()
         if current.expiresAt > now + 30 { return current }
-        let fresh = try await client.exchange(
+        var fresh = try await client.exchange(
             githubToken: current.githubToken,
             machineID: current.machineID,
             deviceID: current.deviceID,
             now: now,
             version: await versions.current(now: now)
         )
+        // The exchange names no account: the one this grant was signed in as stays.
+        fresh.accountLogin = current.accountLogin
         guard try file.saveCopilot(fresh, ifStill: current, connection: connection) else {
             guard let latest = try file.loadCopilot(connection: connection), latest.expiresAt > now + 30 else {
                 throw SignInError.invalidResponse("Copilot account changed during refresh")

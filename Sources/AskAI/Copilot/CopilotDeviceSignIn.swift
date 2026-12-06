@@ -61,15 +61,35 @@ public struct CopilotDeviceSignIn: BrowserSignIn {
     }
 
     public func finish(_ session: Device, grant: String) async throws(SignInError) -> CopilotCredentials {
-        try await CopilotAuthClient(transport: http.transport)
+        let version = await version()
+        var credentials = try await CopilotAuthClient(transport: http.transport)
             .exchange(
                 githubToken: grant,
                 machineID: UUID().uuidString,
                 deviceID: UUID().uuidString,
                 now: now(),
-                version: await version()
+                version: version
             )
+        credentials.accountLogin = await login(grant: grant, version: version)
+        return credentials
     }
+
+    /// The account's GitHub login, read once with the grant this sign-in obtained; nil when GitHub does not give a valid one, which
+    /// does not stop the sign-in.
+    private func login(grant: String, version: CopilotClientVersion) async -> String? {
+        let user = try? await http.github(
+            URL.constant("https://api.github.com/user"),
+            grant: grant,
+            version: version,
+            as: User.self
+        )
+        guard let login = user?.login, (1 ... 39).contains(login.count),
+            login.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") })
+        else { return nil }
+        return login.lowercased()
+    }
+
+    private struct User: Decodable { let login: String }
 
     private struct Begun: Decodable {
         let device_code: String

@@ -35,27 +35,26 @@ enum ModelQualifier {
         let now = Date().timeIntervalSince1970
         var found: [(provider: String, entry: CatalogModel?, kind: ResolvedModel.Provider)] = []
         func has(_ name: String) -> Bool { accounts.contains { $0.provider == name } }
-        if has(ProviderSettings.anthropic),
-            let entry = try? AnthropicModelDiscovery.catalog(environment: environment).cachedModel(model, now: now)
-        {
-            found.append((ProviderSettings.anthropic, entry, .anthropic))
+        // Each subscription's cached entry for the model, read only for the accounts signed in to.
+        func cached(_ kind: ResolvedModel.Provider) -> CatalogModel? {
+            switch kind {
+                case .anthropic:
+                    try? AnthropicModelDiscovery.catalog(environment: environment).cachedModel(model, now: now)
+                case .codex:
+                    (try? ModelDiscovery.codex(environment: environment).cached(now: now))?.models
+                        .first { $0.id == model }
+                case .agy: try? ModelDiscovery.agy(environment: environment).cachedModel(model, now: now)
+                case .copilot:
+                    (try? ModelDiscovery.copilot(environment: environment).cached(now: now))?.first { $0.id == model }
+                default: nil
+            }
         }
-        if has(ProviderSettings.codex),
-            let entry = (try? ModelDiscovery.codex(environment: environment).cached(now: now))?.models
-                .first(where: { $0.id == model })
-        {
-            found.append((ProviderSettings.codex, entry, .codex))
-        }
-        if has(ProviderSettings.agy),
-            let entry = try? ModelDiscovery.agy(environment: environment).cachedModel(model, now: now)
-        {
-            found.append((ProviderSettings.agy, entry, .agy))
-        }
-        if has(CopilotProtocol.name),
-            let entry = (try? ModelDiscovery.copilot(environment: environment).cached(now: now))?
-                .first(where: { $0.id == model })
-        {
-            found.append((CopilotProtocol.name, entry, .copilot))
+        let subscriptions: [(String, ResolvedModel.Provider)] = [
+            (ProviderSettings.anthropic, .anthropic), (ProviderSettings.codex, .codex), (ProviderSettings.agy, .agy),
+            (CopilotProtocol.name, .copilot)
+        ]
+        for (name, kind) in subscriptions where has(name) {
+            if let entry = cached(kind) { found.append((name, entry, kind)) }
         }
         let storedKeys: () throws(CredentialFileError) -> [String: String] = { try file.loadKeys().mapValues(\.key) }
         for name in Set(accounts.map(\.provider)).union(providers.configuredNames).sorted()

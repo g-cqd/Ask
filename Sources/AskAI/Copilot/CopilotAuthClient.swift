@@ -13,18 +13,12 @@ public struct CopilotAuthClient: Sendable {
         version: CopilotClientVersion
     ) async throws(SignInError) -> CopilotCredentials {
         guard SignInSecret.isValid(githubToken), now.isFinite else { throw .invalidResponse("GitHub grant") }
-        let envelope = try await http.json(
-            HTTPRequest(
-                url: URL.constant("https://api.github.com/copilot_internal/v2/token"),
-                method: "GET",
-                headers: [
-                    ("authorization", "token \(githubToken)"), ("accept", "application/json"),
-                    ("user-agent", version.userAgent), ("x-github-api-version", "2025-04-01")
-                ],
-                body: [],
-                allowsRedirects: false
-            ),
-            as: Envelope.self
+        let envelope = try await http.github(
+            URL.constant("https://api.github.com/copilot_internal/v2/token"),
+            grant: githubToken,
+            version: version,
+            as: Envelope.self,
+            headers: [("x-github-api-version", "2025-04-01")]
         )
         guard SignInSecret.isValid(envelope.token), envelope.expires_at > 0,
             (1 ... 86_400).contains(envelope.refresh_in), (now + Double(envelope.refresh_in)).isFinite

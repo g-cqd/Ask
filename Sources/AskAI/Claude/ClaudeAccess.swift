@@ -85,6 +85,7 @@ public struct ClaudeAccess: Sendable {
         if (try? file.saveClaude(held.current, ifStill: held.stored, connection: connection)) != nil { unsaved.clear() }
     }
 
+    // @dl:accept -- Claude's, Codex's and Antigravity's accessors are twins over different credential types and errors; a protocol to share them would cost more than it saves
     private func load() throws(ClaudeAccessError) -> ClaudeCredentials? {
         do { return try file.loadClaude(connection: connection) } catch { throw .storage(error) }
     }

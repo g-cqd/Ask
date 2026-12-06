@@ -47,20 +47,20 @@ extension ModelDiscovery {
         } catch { return (initial, notices + ["Model catalog not used for the explicit model: \(error)"]) }
     }
 
-    /// The run's model with the limits its provider's cached list states, when there is a fresh one. Never a network: the list is
-    /// fetched by `ask models NAME`, and a run that has none simply knows no window until the provider's refusal says one. Only
-    /// the run's own model is decoded: the list can hold hundreds, and decoding them all cost 2 ms of the start (diary 57).
+    /// The run's model with the limits its provider's cached list states, when there is a fresh one: `listed` reads the run's own
+    /// entry of an OpenAI-compatible provider's or Antigravity's list. Never a network: the list is fetched by `ask models NAME`, and a
+    /// run that has none simply knows no window until the provider's refusal says one. Only the run's own model is decoded: the list
+    /// can hold hundreds, and decoding them all cost 2 ms of the start (diary 57).
     static func withListedLimits(
         _ initial: ResolvedModel,
-        environment: [String: String],
         resolve: ([CatalogModel]) throws -> ResolvedModel,
-        notices: [String]
+        notices: [String],
+        listed lookup: () throws -> CatalogModel?
     ) throws -> (model: ResolvedModel, notices: [String]) {
         let listed: CatalogModel?
-        do {
-            listed = try ProviderModelDiscovery.catalog(for: initial, environment: environment)?
-                .cachedModel(initial.model, now: Date().timeIntervalSince1970)
-        } catch { return (initial, notices + ["Model list not used: \(error)"] + announcement(initial)) }
+        do { listed = try lookup() } catch {
+            return (initial, notices + ["Model list not used: \(error)"] + announcement(initial))
+        }
         guard let listed else { return (initial, notices + announcement(initial)) }
         let chosen = try resolve([listed])
         return (chosen, notices + announcement(chosen))
@@ -81,25 +81,6 @@ extension ModelDiscovery {
         } catch { return (initial, notices + ["Model list not used: \(error)"] + announcement(initial)) }
         let chosen = ThinkingDiscovery.withNativeLimits(initial, descriptor: listed)
         return (chosen, notices + announcement(chosen))
-    }
-
-    /// The Antigravity model with the limits the cached list states for it, when there is a fresh one. Never a network, and only the
-    /// run's own entry is decoded, as for `withListedLimits`.
-    static func withAgyLimits(
-        _ initial: ResolvedModel,
-        environment: [String: String],
-        resolve: ([CatalogModel]) throws -> ResolvedModel,
-        notices: [String]
-    ) throws -> (model: ResolvedModel, notices: [String]) {
-        let listed: CatalogModel?
-        do {
-            listed = try agy(environment: environment, connection: initial.connection)
-                .cachedModel(initial.model, now: Date().timeIntervalSince1970)
-        } catch {
-            return (initial, notices + ["Model list not used: \(error)"])
-        }
-        guard let listed else { return (initial, notices) }
-        return (try resolve([listed]), notices)
     }
 
     /// Says which server model an alias stood for, so a run never hides what it sent.
@@ -142,9 +123,17 @@ extension ModelDiscovery {
         switch initial.provider {
             case .anthropic: withAnthropicLimits(initial, environment: environment, notices: notices)
             case .apple: withAppleLimits(initial, notices: notices)
-            case .agy: try withAgyLimits(initial, environment: environment, resolve: resolve, notices: notices)
+            case .agy:
+                try withListedLimits(initial, resolve: resolve, notices: notices) {
+                    try agy(environment: environment, connection: initial.connection)
+                        .cachedModel(initial.model, now: Date().timeIntervalSince1970)
+                }
             case .codex: withCodexLimits(initial, environment: environment, resolve: resolve, notices: notices)
-            default: try withListedLimits(initial, environment: environment, resolve: resolve, notices: notices)
+            default:
+                try withListedLimits(initial, resolve: resolve, notices: notices) {
+                    try ProviderModelDiscovery.catalog(for: initial, environment: environment)?
+                        .cachedModel(initial.model, now: Date().timeIntervalSince1970)
+                }
         }
     }
 }
