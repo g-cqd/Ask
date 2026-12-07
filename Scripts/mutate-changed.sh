@@ -21,8 +21,8 @@
 # evidence is incomplete).
 set -eu
 
-VERSION=0.3.2
-SHA256=4e273655bc89a2f87b7993f1640ac835286fcd1d9f288aeaaacb8b9aea1af288
+VERSION=1.5.8
+SHA256=9d8ef7759596df1b38a237f077ad582ac27fed044710d26ba6f234f21a8155e9
 ARCHIVE="litmus-$VERSION-macos-arm64.tar.gz"
 BASELINE=development/mutation-baseline.json
 
@@ -46,8 +46,9 @@ install_tool() {
         exit 2
     fi
     tar -xzf "$scratch/$ARCHIVE" -C "$scratch"
+    # The whole folder: the tool loads the libraries it ships beside it.
     mkdir -p "$dir"
-    mv "$scratch/litmus-$VERSION-macos-arm64/litmus" "$tool"
+    mv "$scratch/litmus-$VERSION-macos-arm64/"* "$dir/"
     rm -rf "$scratch"
 }
 
