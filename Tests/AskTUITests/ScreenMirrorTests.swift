@@ -36,8 +36,10 @@ struct ScreenMirrorTests {
                 mirrors: mirrors
             )
         }
-        // The screen registers for mirrors before its first frame, so once that frame is drawn it can be mirrored.
-        _ = screen.read { $0.contains("mirror-test") }
+        // The screen registers for mirrors before its first frame, so once that frame is drawn it can be mirrored. Under the thread
+        // sanitizer, beside the rest of the run, this test took 15.5 to 17.8 s on tagged runs and its first frame once more than
+        // the 15 s a read waits by default; the bound is only how long a failing test waits.
+        _ = screen.read(within: 45) { $0.contains("mirror-test") }
         #expect(mirrors.isRunning)
 
         let id = try #require(mirrors.attach(POSIXTerminalConnection(fileDescriptor: viewer.replica)))
