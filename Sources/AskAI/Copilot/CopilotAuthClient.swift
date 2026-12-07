@@ -35,6 +35,24 @@ public struct CopilotAuthClient: Sendable {
         .validated()
     }
 
+    /// The GitHub login of the account `grant` was given by, lower-cased; nil when GitHub does not give a valid one. A missing
+    /// login never stops a sign-in: it only names the account.
+    public func accountLogin(grant: String, version: CopilotClientVersion) async -> String? {
+        guard SignInSecret.isValid(grant) else { return nil }
+        let user = try? await http.github(
+            URL.constant("https://api.github.com/user"),
+            grant: grant,
+            version: version,
+            as: User.self
+        )
+        guard let login = user?.login, (1 ... 39).contains(login.count),
+            login.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") })
+        else { return nil }
+        return login.lowercased()
+    }
+
+    private struct User: Decodable { let login: String }
+
     private struct Envelope: Decodable {
         struct Endpoints: Decodable { let api: String? }
         let token: String

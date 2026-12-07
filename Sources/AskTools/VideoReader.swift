@@ -73,11 +73,35 @@ enum VideoReader {
         return (times, count)
     }
 
+    /// How long a video's frames may take to decode. AVFoundation can stall on a file or on the machine's decoder, and a stalled
+    /// decode does not end when cancelled: past this, `read` answers that the video could not be decoded in time.
+    static let timeLimit: Duration = .seconds(60)
+
     static func read(
         _ url: URL,
         path: String,
         _ request: Request,
-        allowance: ImageReader.Allowance = ImageReader.Allowance()
+        allowance: ImageReader.Allowance = ImageReader.Allowance(),
+        timeLimit: Duration = VideoReader.timeLimit
+    ) async throws(ToolFailure) -> ToolOutput {
+        let decoded = await BoundedWait.value(atMost: timeLimit) { () async -> Result<ToolOutput, ToolFailure> in
+            do throws(ToolFailure) {
+                return .success(try await decode(url, path: path, request, allowance: allowance))
+            } catch {
+                return .failure(error)
+            }
+        }
+        guard let decoded else {
+            throw ToolFailure("\(path): the video could not be decoded within \(timeLimit.components.seconds) s.")
+        }
+        return try decoded.get()
+    }
+
+    private static func decode(
+        _ url: URL,
+        path: String,
+        _ request: Request,
+        allowance: ImageReader.Allowance
     ) async throws(ToolFailure) -> ToolOutput {
         let asset = AVURLAsset(url: url)
         let duration: Double

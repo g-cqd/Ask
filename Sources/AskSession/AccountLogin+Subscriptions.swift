@@ -38,14 +38,15 @@ extension AccountLogin {
 
     /// GitHub's device approval for Copilot; `file` is where the client versions it names are kept.
     func copilot(file: CredentialFile) async throws -> CopilotCredentials {
-        try await SignInRunner(clock: ContinuousClock())
-            .run(
-                CopilotDeviceSignIn(
-                    transport: transport,
-                    versions: CopilotVersions(beside: file, transport: transport)
-                ),
-                show: self.show
-            )
+        let versions = CopilotVersions(beside: file, transport: transport)
+        let credentials = try await SignInRunner(clock: ContinuousClock())
+            .run(CopilotDeviceSignIn(transport: transport, versions: versions), show: self.show)
+        // A sign-in stored before logins were recorded is named first, so signing in to that account again refreshes it.
+        await file.recordCopilotLogin(
+            using: CopilotAuthClient(transport: transport),
+            version: await versions.current(now: Date().timeIntervalSince1970)
+        )
+        return credentials
     }
 
     /// Stores `signIn` where its placement says (another account than the one signed in becomes its own connection), notes any

@@ -1,4 +1,5 @@
 internal import AemiJSON
+internal import AemiRuntime
 public import AskAI
 public import AskAgentCore
 internal import Foundation
@@ -133,6 +134,9 @@ public enum MediaDecodeHost {
 
     /// Decodes `request` inside a short-lived `sandbox-exec` child of `executable` (`ask decode-media`), with zero
     /// network, zero inherited credentials, and read-only access solely to `request.filePath`'s private directory.
+    /// How long the sandboxed decoder may run: the video's own limit inside it, and room to start and answer.
+    static let decoderTimeLimit: Duration = VideoReader.timeLimit + .seconds(30)
+
     static func runSandboxed(_ request: Request, executable: String) async throws(ToolFailure) -> ToolOutput {
         let payload: Data
         do { payload = Data(try AemiJSON.JSONEncoder().encodeToBytes(request)) } catch {
@@ -143,17 +147,24 @@ public enum MediaDecodeHost {
         let status: TerminationStatus
         let stdout: Data
         do {
-            let result = try await Subprocess.run(
-                .path(FilePath("/usr/bin/sandbox-exec")),
-                arguments: Arguments(arguments),
-                environment: .custom([:]),
-                platformOptions: JobProcess.groupOptions(graceSeconds: 1),
-                input: .data(payload),
-                output: .data(limit: maximumResponseBytes),
-                error: .discarded
-            )
+            // Cancelling the run tears the decoder's process group down, so the limit ends a stalled decoder as well.
+            let result = try await withTimeLimit(decoderTimeLimit) {
+                try await Subprocess.run(
+                    .path(FilePath("/usr/bin/sandbox-exec")),
+                    arguments: Arguments(arguments),
+                    environment: .custom([:]),
+                    platformOptions: JobProcess.groupOptions(graceSeconds: 1),
+                    input: .data(payload),
+                    output: .data(limit: maximumResponseBytes),
+                    error: .discarded
+                )
+            }
             status = result.terminationStatus
             stdout = result.standardOutput
+        } catch is TimeLimitExceeded {
+            throw ToolFailure(
+                "\(request.shownPath) could not be decoded within \(decoderTimeLimit.components.seconds) s."
+            )
         } catch {
             throw ToolFailure("\(request.shownPath): sandboxed media decoder failed to run.")
         }
