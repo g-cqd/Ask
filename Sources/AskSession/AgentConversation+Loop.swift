@@ -67,6 +67,7 @@ extension AgentConversation {
                 send?(.toolProgress(id: call, text: line))
             },
             startSubagent: subagents ? subagentStarter : nil,
+            messenger: messenger,
             reportEvent: { [weak self] event in
                 guard let self else { return }
                 if let route = ApprovalRoute.current {
@@ -143,6 +144,7 @@ func conversationLoop(
             askPerson: asksPerson ? hooks.askPerson : nil,
             progress: hooks.progress,
             startSubagent: hooks.startSubagent,
+            messenger: hooks.messenger,
             keepTools: hooks.keepTools,
             currentSession: hooks.currentSession,
             extraHooks: hooks.extraHooks,

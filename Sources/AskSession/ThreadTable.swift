@@ -45,6 +45,8 @@ final class ThreadTable: Sendable {
         var subagents: Set<String> = []
         var subagentDefinitions: [String: AgentDefinition] = [:]
         var waiters: [String: CheckedContinuation<String, Never>] = [:]
+        /// What each run has sent of its messages, and whether a message started it (ADR-0172); main's under "".
+        var messageRuns: [String: MessageRun] = [:]
     }
 
     /// Internal, for the queries in ThreadTable+Tree.swift.
@@ -68,30 +70,6 @@ final class ThreadTable: Sendable {
 
     /// The name the next thread is given, for the `thread.start` hook point.
     var nextName: String { state.withLock { "thread-\($0.next)" } }
-
-    /// Thread `name` runs `task`, its lane's messages going to `queue`.
-    func run(_ name: String, task: Task<Void, Never>, queue: PromptQueue) {
-        state.withLock { state in
-            state.threads[name]?.task = task
-            state.threads[name]?.queue = queue
-            state.threads[name]?.state = .running
-            state.threads[name]?.outcome = nil
-        }
-    }
-
-    /// Thread `name`'s run ended as `outcome`, returning any steering messages that arrived between the loop's last check and here so
-    /// the caller can start a follow-up run instead of silently dropping them.
-    @discardableResult
-    func ended(_ name: String, as outcome: RunnerInfo.State) -> [QueuedPrompt] {
-        state.withLock { state in
-            let remaining = state.threads[name]?.queue?.remaining ?? []
-            state.threads[name]?.state = outcome
-            state.threads[name]?.outcome = outcome
-            state.threads[name]?.queue = nil
-            state.threads[name]?.task = nil
-            return remaining
-        }
-    }
 
     func setState(_ name: String, _ new: RunnerInfo.State) { state.withLock { $0.threads[name]?.state = new } }
 

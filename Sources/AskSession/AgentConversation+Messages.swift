@@ -1,0 +1,85 @@
+internal import AskAgentCore
+internal import AskTUI
+internal import AskTools
+internal import Foundation
+internal import Synchronization
+
+/// The runs of a conversation write to each other (ADR-0172): main, the threads the person started, and the subagents.
+extension AgentConversation {
+    /// What the model of the calling run (`JobOwner.current`: a thread, or main when nil) writes to the others through.
+    var messenger: Messenger {
+        Messenger(
+            recipients: { [weak self] in self?.messageRecipients(from: JobOwner.current) ?? [] },
+            send: { [weak self] to, text in
+                guard let self else { return .refused("ask is closing.") }
+                guard let update = ApprovalRoute.current?.screen ?? self.approvals.withLock({ $0.ask }) else {
+                    return .refused("Nothing can show a message in this run.")
+                }
+                return self.sendMessage(text, to: to, from: JobOwner.current, update: update)
+            }
+        )
+    }
+
+    /// Main, as a run one writes to.
+    private var mainRecipient: MessageRecipient {
+        MessageRecipient(
+            id: "main",
+            title: nil,
+            kind: .main,
+            state: turnRunning ? "running" : "idle",
+            parent: nil,
+            startedWith: nil
+        )
+    }
+
+    /// The runs `sender` (main when nil) can write to: main and every open thread and subagent, not its own.
+    func messageRecipients(from sender: String?) -> [MessageRecipient] {
+        ([mainRecipient] + threads.messageRecipients).filter { $0.id != (sender ?? "main") }
+    }
+
+    /// Delivers `text` from `sender`'s run (main when nil) to `target`, main or a thread's id or title: into its running turn, or
+    /// starting a run of an idle one unless a message started the sender's; `update` is the screen's.
+    func sendMessage(
+        _ text: String,
+        to target: String,
+        from sender: String?,
+        update: @escaping @Sendable (ConversationUpdate) -> Void
+    ) -> MessageOutcome {
+        let everyone = [mainRecipient] + threads.messageRecipients
+        let wanted = target.trimmingCharacters(in: .whitespaces).lowercased()
+        guard let recipient = everyone.first(where: { $0.id == wanted || $0.title?.lowercased() == wanted }) else {
+            return .refused(
+                "No open run is called \"\(target)\": write to main or a thread's id or title (message without \"to\" lists them). "
+                    + "A merged thread is read-only."
+            )
+        }
+        guard let author = everyone.first(where: { $0.id == (sender ?? "main") }), recipient.id != author.id else {
+            return .refused("That is this run.")
+        }
+        let slot = threads.takeMessage(from: sender)
+        guard slot.allowed else {
+            return .refused("This run has sent the \(RunMessage.perRun) messages one run may send.")
+        }
+        let delivered = RunMessage.delivered(text, from: author, to: recipient)
+        if recipient.kind == .main {
+            // The screen starts main's run, or puts the message in at the running turn's next step, as a job's end does.
+            if turnRunning {
+                update(.submitPrompt(delivered))
+                return .delivered(recipient, .steered)
+            }
+            guard !slot.woken else {
+                threads.addReport("\n\n" + delivered, to: nil)
+                return .delivered(recipient, .waiting)
+            }
+            update(.submitPrompt(delivered))
+            return .delivered(recipient, .woke)
+        }
+        if threads.steer(recipient.id, with: delivered) { return .delivered(recipient, .steered) }
+        guard !slot.woken else {
+            threads.addReport("\n\n" + delivered, to: recipient.id)
+            return .delivered(recipient, .waiting)
+        }
+        sendToThread(recipient.id, text: delivered, update: update)
+        return .delivered(recipient, .woke)
+    }
+}

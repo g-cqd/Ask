@@ -170,6 +170,8 @@ final class AgentConversation: Conversation {
         promptInput.withLock { $0 = input }
         // Approval questions during this run go to this run's screen updates.
         approvals.withLock { $0.ask = update }
+        // A run a message started wakes no one (ADR-0172).
+        threads.beginRun(nil, prompt: prompt)
         return Task {
             self.beginTurn()
             defer { self.endTurn(update: update) }

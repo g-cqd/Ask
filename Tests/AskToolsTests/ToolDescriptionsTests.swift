@@ -20,7 +20,8 @@ struct ToolDescriptionsTests {
             TasksTool(board: TaskBoard()).definition,
             FetchTool().definition, SessionSearchTool(currentSession: { nil }).definition,
             SkillTool(catalog: SkillCatalog(), knownSources: []).definition, QuestionTool().definition,
-            CodemodeTool.definition(python: true), AgentTool().definition, MCPSearchTool(catalog: catalog).definition,
+            CodemodeTool.definition(python: true), AgentTool().definition, MessageTool().definition,
+            MCPSearchTool(catalog: catalog).definition,
             MCPCallTool(catalog: catalog).definition, MCPResourceTool(shelf: MCPResourceShelf()).definition
         ]
     }

@@ -103,6 +103,7 @@ func makeLoop(
     askPerson: PersonQuestion.Asker? = nil,
     progress: ToolProgressReporter? = nil,
     startSubagent: SubagentTask.Starter? = nil,
+    messenger: Messenger? = nil,
     keepTools: Set<String>? = nil,
     currentSession: (@Sendable () -> SessionRecorder?)? = nil,
     extraHooks: [any AgentHook] = [],
@@ -143,9 +144,11 @@ func makeLoop(
         ] + (currentSession.map { [SessionSearchTool(currentSession: $0)] } ?? []) + (skillTool.map { [$0] } ?? [])
         + (askPerson == nil ? [] : [QuestionTool()]) + codemodeTools(run.configuration)
         + (startSubagent == nil ? [] : [AgentTool(definitions: definitions)])
-    // A definition's subagent keeps only the tools it names, and no server's unless named.
+    // A definition's subagent keeps only the tools it names, and no server's unless named; every run may write to the others, which
+    // grants nothing (ADR-0172).
+    let kept = keepTools.map { keep in offered.filter { keep.contains($0.definition.name) } } ?? offered
     let tools = try ToolRegistry(
-        keepTools.map { keep in offered.filter { keep.contains($0.definition.name) } } ?? offered,
+        kept + (messenger == nil ? [] : [MessageTool()]),
         live: keepTools == nil ? live : nil,
         busy: { !jobs.running.isEmpty }
     )
@@ -161,7 +164,8 @@ func makeLoop(
         callGate: callGate,
         askPerson: askPerson,
         progress: progress,
-        startSubagent: startSubagent
+        startSubagent: startSubagent,
+        messenger: messenger
     )
     return AgentLoop(
         provider: deferringThinking(makeProvider(resolved, transport: transport), run: run, limit: agent.maximumTokens),

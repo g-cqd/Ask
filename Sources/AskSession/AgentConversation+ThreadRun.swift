@@ -17,12 +17,15 @@ extension AgentConversation {
         update: @escaping @Sendable (ConversationUpdate) -> Void
     ) {
         guard let thread = threads.thread(name) else { return }
+        // A run a message started wakes no one (ADR-0172).
+        threads.beginRun(name, prompt: text)
         // Keep a fallback screen channel so subagents started by a thread work even after a resume before main runs.
         approvals.withLock { if $0.ask == nil { $0.ask = update } }
         let threads = threads
         let queue = PromptQueue { [self] queuedText in
             await self.prepareThreadPrompt(queuedText, for: name, update: update)
         }
+        threads.starting(name, queue: queue)
         let task = Task {
             self.keepAwake.turnStarted()
             defer { self.keepAwake.turnEnded() }
@@ -45,7 +48,7 @@ extension AgentConversation {
             }
             await self.settle(name, update: update)
         }
-        threads.run(name, task: task, queue: queue)
+        threads.attach(task, to: name, queue: queue)
         update(.runners(threads.runners))
     }
 
