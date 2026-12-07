@@ -11,15 +11,17 @@ enum BoundedWait {
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 answer.wait(continuation)
+                // A cancelled sleep ends early, so the timer gives up only when its sleep ran its full length; and the work's value
+                // is given before the timer is stopped. Stopping it first let the woken timer answer nil for work that had ended.
                 let timer = Task {
-                    try? await Task.sleep(for: limit)
+                    guard (try? await Task.sleep(for: limit)) != nil else { return }
                     task.cancel()
                     answer.give(nil)
                 }
                 Task {
                     let value = await task.value
-                    timer.cancel()
                     answer.give(value)
+                    timer.cancel()
                 }
                 if Task.isCancelled {
                     task.cancel()

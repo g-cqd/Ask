@@ -48,6 +48,21 @@ struct BoundedWaitTests {
         #expect(await BoundedWait.value(atMost: .seconds(30)) { 42 } == 42)
     }
 
+    /// The timer was stopped before the work's value was given, and a stopped timer still answered nil: one decode in a few hundred
+    /// that ended in time was reported as not decoded within the limit, under load (the mutation run of 2026-12-07).
+    @Test(.timeLimit(.minutes(1)))
+    func `work that ends in time is never taken for work that ran out of time`() async {
+        let timedOut = await withTaskGroup(of: Bool.self) { group in
+            for _ in 0 ..< 10_000 {
+                group.addTask { await BoundedWait.value(atMost: .seconds(3_600)) { 42 } == nil }
+            }
+            var count = 0
+            for await answeredNil in group where answeredNil { count += 1 }
+            return count
+        }
+        #expect(timedOut == 0)
+    }
+
     @Test(.timeLimit(.minutes(1)))
     func `work that ignores cancellation is given up on at the limit`() async {
         let stall = Stall()

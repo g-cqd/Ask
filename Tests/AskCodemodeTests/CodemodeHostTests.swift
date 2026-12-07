@@ -1,5 +1,6 @@
 import AemiJSON
 import AemiJSONRPC
+import Foundation
 import Synchronization
 import Testing
 
@@ -144,12 +145,39 @@ struct CodemodeHostTests {
         #expect(read?.code == "return 1;" && read?.tools == tools)
     }
 
-    @Test func `the footprint is what the process has dirtied, and grows with it`() {
-        let before = CodemodeMemory.footprint()
-        #expect(before > 1 << 20)
-        var held = [UInt8](repeating: 1, count: 64 << 20)
-        held[held.count - 1] = 2
-        #expect(CodemodeMemory.footprint() - before > 48 << 20, "64 MiB written to")
-        #expect(held.last == 2)
+    /// The footprint of a process seen from outside it, as a keeper watches its script's: what that process has dirtied. Read here in
+    /// the test's own process, before and after writing to 64 MiB, it grew by 0.8 MiB once (the mutation run of 2026-12-07): other
+    /// tests had let memory go meanwhile. A child grows by what it alone does.
+    @Test func `the footprint is what a process has dirtied, and grows with it`() throws {
+        #expect(CodemodeMemory.footprint() > 1 << 20, "this process, as the host's own watch reads it")
+        let child = Process()
+        child.executableURL = URL(filePath: "/bin/zsh")
+        // It says it is ready, waits, makes a 32 MiB string, says so and waits again: each reading is of a process standing still.
+        child.arguments = ["-f", "-c", "print ready; read -r; text=${(l:33554432::.:)}; print grown; read -r"]
+        let input = Pipe()
+        let output = Pipe()
+        child.standardInput = input
+        child.standardOutput = output
+        try child.run()
+        defer {
+            try? input.fileHandleForWriting.close()
+            child.waitUntilExit()
+        }
+        #expect(try line(from: output) == "ready")
+        let before = try #require(CodemodeMemory.usage(of: child.processIdentifier))
+        try input.fileHandleForWriting.write(contentsOf: Data("go\n".utf8))
+        #expect(try line(from: output) == "grown")
+        let after = try #require(CodemodeMemory.usage(of: child.processIdentifier))
+        #expect(after.started == before.started, "the same process")
+        #expect(after.footprint - before.footprint >= 32 << 20, "\(before.footprint) then \(after.footprint) bytes")
+    }
+
+    /// One line of what `pipe` carries, without its newline; what came before the end when it ends first.
+    private func line(from pipe: Pipe) throws -> String {
+        var bytes: [UInt8] = []
+        while let byte = try pipe.fileHandleForReading.read(upToCount: 1)?.first, byte != UInt8(ascii: "\n") {
+            bytes.append(byte)
+        }
+        return String(decoding: bytes, as: UTF8.self)
     }
 }

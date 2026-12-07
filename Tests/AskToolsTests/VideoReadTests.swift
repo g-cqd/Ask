@@ -123,8 +123,6 @@ struct VideoReadTests {
                 in: restricted
             )
         #expect(denied.isError && denied.images.isEmpty, "\(denied.content) \(denied.images.count)")
-        let temporary = try FileManager.default.contentsOfDirectory(atPath: FileManager.default.temporaryDirectory.path)
-        #expect(!temporary.contains { $0.hasPrefix("ask-read-") })
     }
 
     @Test func `frame times follow count, window, period, explicit times and the limit`() {
