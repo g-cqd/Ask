@@ -12,7 +12,7 @@ struct MutationRewriteTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let rewritten = directory.appending(path: "Rewritten.swift")
         let plain = directory.appending(path: "Plain.swift")
-        // The first declaration litmus appends to a file it rewrites, as its SchemaWriter writes it (0.3.2 to 1.5.8).
+        // The first declaration litmus appends to a file it rewrites, as its SchemaWriter writes it (0.3.2 to 1.5.10).
         let appended = "nonisolated private let __litmus_0123456789abcdef: Swift.String = \"\"\n"
         try Data(appended.utf8).write(to: rewritten)
         try Data("enum Plain {}\n".utf8).write(to: plain)

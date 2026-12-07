@@ -21,8 +21,8 @@
 # evidence is incomplete).
 set -eu
 
-VERSION=1.5.8
-SHA256=9d8ef7759596df1b38a237f077ad582ac27fed044710d26ba6f234f21a8155e9
+VERSION=1.5.10
+SHA256=b02f8a2b8fd2c06c8ad877e14f81701a632f22346a6895b8144e0d2235a23db5
 ARCHIVE="litmus-$VERSION-macos-arm64.tar.gz"
 BASELINE=development/mutation-baseline.json
 
