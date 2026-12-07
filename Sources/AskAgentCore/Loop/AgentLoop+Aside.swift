@@ -18,9 +18,10 @@ extension AgentLoop {
         """
 
     /// The merge instruction with the person's `threads.summaryInstructions` after it, when there are any.
-    public static func mergeInstruction(adding addition: String?) -> String {
-        guard let addition else { return mergeInstruction }
-        return mergeInstruction + "\n\nThe person also asks of every summary: " + addition
+    public static func mergeInstruction(adding addition: String?, boundary: String? = nil) -> String {
+        let bounded = boundary.map { mergeInstruction + "\n\n" + $0 } ?? mergeInstruction
+        guard let addition else { return bounded }
+        return bounded + "\n\nThe person also asks of every summary: " + addition
     }
 
     /// The answer to `question` over `tree`'s context (none before a session starts), and what the request spent.

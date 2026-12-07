@@ -123,10 +123,12 @@ extension AgentConversation {
                     [current.withLock { $0.settings.configuration.threads.value.summaryAddition }].compactMap { $0 }
                     + (await loop.mergeInstructions(point))
                 let addition = added.isEmpty ? nil : added.joined(separator: "\n\n")
+                // A thread holds its parent's conversation before its task; a subagent starts with its task alone.
+                let boundary = threads.isSubagent(name) ? nil : ThreadScope.summaryBoundary(task: thread.prompt)
                 let written = try await loop.aside(
                     question,
                     over: thread.recorder.tree,
-                    instruction: AgentLoop.mergeInstruction(adding: addition)
+                    instruction: AgentLoop.mergeInstruction(adding: addition, boundary: boundary)
                 )
                 usage.withLock { $0.addBeside(written.usage) }
                 update(.status(usage.withLock { $0.compact }))
