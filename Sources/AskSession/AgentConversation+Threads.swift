@@ -85,6 +85,8 @@ extension AgentConversation {
             update(.thread(id: name, .userPrompt(prompt)))
             // Where it starts, in the conversation it was forked from (note n23).
             say(.threadStarted(id: "fork-\(name)", name: name, prompt: prompt))
+            // And in its parent's conversation, a line where it started, which a /sync down tells what came after.
+            place(ThreadSync.started(name, task: prompt), in: parent, update: update)
             // Its model is told that the history is its parent's and its task only this (ThreadScope); the lane shows the task.
             runThread(name, prompt + ThreadScope.note(name: name, parent: parent), update: update)
             nameThread(name, task: prompt, update: update)

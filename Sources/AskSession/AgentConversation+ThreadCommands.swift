@@ -7,6 +7,50 @@ internal import Synchronization
 /// Commands run from a thread's lane (`/compact`, `/notes`, `/tasks`, `/btw`, `/search`): they act on that thread's own session
 /// (when session-scoped) and report back in that thread's lane instead of kicking the person out to main.
 extension AgentConversation {
+    /// The commands about threads, in the order the screen lists them.
+    var threadCommands: [SlashCommand] {
+        [
+            // @dl:accept -- the conversation's list reads alike entry to entry because every entry is a name and a sentence
+            SlashCommand(
+                name: "threads",
+                summary: "Pick a thread of this session, merged or not, and show its lane: /threads, or /threads NAME.",
+                takesChoices: true,
+                duringTurn: .atOnce
+            ),
+            SlashCommand(
+                name: "merge",
+                summary:
+                    // @dl:accept -- the command list is a table: each entry a name, a sentence and when it runs
+                    "In a thread's lane, merge the thread back now, with a summary, and the threads under it: /merge.",
+                duringTurn: .atOnce
+            ),
+            SlashCommand(
+                name: "sync",
+                summary:
+                    "In a thread's lane, share without merging: /sync reports its work to its parent, /sync down tells it "
+                    + "what happened there, /sync both.",
+                duringTurn: .atOnce
+            ),
+            SlashCommand(
+                name: "close",
+                summary: "The same as /merge: a merged thread is closed, read-only.",
+                duringTurn: .atOnce
+            ),
+            SlashCommand(
+                name: "rename",
+                summary: "In a thread's lane, name the thread: /rename TITLE.",
+                duringTurn: .atOnce
+            ),
+            SlashCommand(
+                name: "thread",
+                summary:
+                    "Start a thread beside the conversation, which it knows: /thread TEXT. Its answer comes back to main.",
+                category: .model,
+                duringTurn: .atOnce
+            )
+        ]
+    }
+
     func threadCommand(
         _ id: String,
         name: String,
@@ -46,6 +90,8 @@ extension AgentConversation {
                     statusUpdate: update,
                     replyUpdate: laneUpdate
                 )
+            case "sync":
+                await syncThread(id, arguments: arguments, update: update, laneUpdate: laneUpdate)
             case "search":
                 laneUpdate(
                     .notice(await SessionSearchCommand.answer(to: arguments, session: thread.recorder), isError: false)

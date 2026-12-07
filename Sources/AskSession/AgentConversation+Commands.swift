@@ -108,38 +108,8 @@ extension AgentConversation {
                     "Ask beside the conversation, even during a turn: /btw QUESTION. The answer does not join the conversation.",
                 category: .model,
                 duringTurn: .atOnce
-            ),
-            // @dl:accept -- the conversation's list reads alike entry to entry because every entry is a name and a sentence
-            SlashCommand(
-                name: "threads",
-                summary: "Pick a thread of this session, merged or not, and show its lane: /threads, or /threads NAME.",
-                takesChoices: true,
-                duringTurn: .atOnce
-            ),
-            SlashCommand(
-                name: "merge",
-                summary:
-                    // @dl:accept -- the command list is a table: each entry a name, a sentence and when it runs
-                    "In a thread's lane, merge the thread back now, with a summary, and the threads under it: /merge.",
-                duringTurn: .atOnce
-            ),
-            SlashCommand(
-                name: "close",
-                summary: "The same as /merge: a merged thread is closed, read-only.",
-                duringTurn: .atOnce
-            ),
-            SlashCommand(
-                name: "rename",
-                summary: "In a thread's lane, name the thread: /rename TITLE.",
-                duringTurn: .atOnce
-            ),
-            SlashCommand(
-                name: "thread",
-                summary:
-                    "Start a thread beside the conversation, which it knows: /thread TEXT. Its answer comes back to main.",
-                category: .model,
-                duringTurn: .atOnce
-            ),
+            )
+        ] + threadCommands + [
             SlashCommand(
                 name: "notes",
                 summary:
@@ -206,6 +176,13 @@ extension AgentConversation {
                     update(.notice("/\(name) merges a thread back: type it in the thread's lane.", isError: false))
                 case "rename":
                     update(.notice("/rename TITLE names a thread: type it in the thread's lane.", isError: false))
+                case "sync":
+                    update(
+                        .notice(
+                            "/sync shares a thread's work with its parent: type it in the thread's lane.",
+                            isError: false
+                        )
+                    )
                 case "mcp": self.mcpCommand(arguments, update: update)
                 case "reload": await self.reload(arguments: arguments, update: update)
                 default:

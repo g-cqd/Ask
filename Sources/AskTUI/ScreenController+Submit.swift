@@ -23,7 +23,7 @@ extension ScreenController {
             case "model":
                 if let pickerEffects = openLaneChoices(for: "model", arguments: arguments) { return pickerEffects }
                 return [.threadModel(id: lane.id, arguments: arguments)]
-            case "compact", "btw", "search":
+            case "compact", "btw", "search", "sync":
                 state.transcript.addUser(line)
                 return [.threadCommand(id: lane.id, name: name, arguments: arguments)]
             case "notes", "notes:all", "notes:show", "notes:edit", "notes:add", "notes:delete", "notes:search", "tasks":

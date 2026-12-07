@@ -21,8 +21,9 @@ public enum ThreadScope {
     public static func summaryBoundary(task: String) -> String {
         let shown = task.count > 160 ? String(task.prefix(160)) + "…" : task
         return "Summarize only this thread's own work: from its task on, the message that begins «\(shown)» (the one "
-            + "followed by \"--- this thread ---\" when there is one), to now. What came before that message is the "
-            + "conversation this thread was forked from, which already knows it: leave it out, and do not report its "
-            + "requests as yours."
+            + "followed by \"--- this thread ---\" when there is one), to now; or, when there is a line that begins "
+            + "«\(ThreadSync.reportedPrefix)», from the last such line on, since what came before it was reported already. "
+            + "What came before that message is the conversation this thread was forked from, which already knows it: leave "
+            + "it out, and do not report its requests as yours."
     }
 }
