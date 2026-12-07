@@ -150,8 +150,15 @@ extension AgentConversation {
         }
         threads.setState(name, .merged)
         recordMerged(name, summary: summary, into: thread.parent.flatMap { threads.thread($0)?.recorder })
-        // A subagent's summary is its call's result; a thread's goes with what its parent is sent next.
-        if !threads.report(name, summary) { threads.addReport(Self.report(name, summary), to: thread.parent) }
+        // A subagent's summary is its call's result, or, when the call did not wait, a message that reaches its parent as a job's
+        // end does (ADR-0172); a thread's goes with what its parent is sent next.
+        if !threads.report(name, summary) {
+            if threads.isBackground(name) {
+                deliver(Self.report(name, summary), to: thread.parent, update: update)
+            } else {
+                threads.addReport(Self.report(name, summary), to: thread.parent)
+            }
+        }
         let block = ConversationUpdate.threadMerged(
             id: "merge-\(name)",
             name: name,

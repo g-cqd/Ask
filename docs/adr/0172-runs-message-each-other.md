@@ -32,6 +32,9 @@ text, it delivers the text.
   waits for that recipient's next message, as a merged thread's summary does. So the person's run starts at most five runs
   without them, and those start none.
 - **Who can be written to.** Any open run but the sender: not a thread that is merging or merged (read-only, ADR-0146).
+- **Subagents in the background.** `agent` takes `background`: the call returns at once with the subagent's id, and the subagent's
+  report, when it merges, reaches its parent as a job's end does: into its running turn, or starting a run (owner, 2026-12-07). So
+  a parent goes on, and can write to its subagent meanwhile; without `background` the call waits for the report, as before.
 
 ## Consequences
 
@@ -39,7 +42,6 @@ text, it delivers the text.
   work, knowing what it was started for.
 - A run that wakes others spends tokens the person did not ask for directly; the bounds cap it, and every woken run shows in its
   lane as any run does.
-- A model's subagent runs while its `agent` call waits, so a parent cannot message its own running subagent until `agent` gains a
-  background mode; another run can.
+- A parent that waits for its subagent cannot write to it while it runs; one that starts it in the background can.
 - The messages are recorded where they arrive (the recipient's session) and where they were sent (the sender's tool call), so a
   resumed session replays both.

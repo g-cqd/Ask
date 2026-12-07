@@ -1,4 +1,5 @@
 internal import AskTUI
+internal import Synchronization
 internal import Testing
 
 @testable internal import AskAgentCore
@@ -117,6 +118,31 @@ struct RunMessagesTests {
             Issue.record("delivered to a merged thread")
             return
         }
+    }
+
+    /// A subagent started in the background: the call returns at once, and its report reaches its idle parent as a message,
+    /// starting a run (ADR-0172), where a waiting call would have had it as its result.
+    @Test(.timeLimit(.minutes(1)))
+    func `a background subagent's call returns at once, and its report wakes its idle parent`() async throws {
+        let fixture = try await RecordingConversation.fixture(Requests())
+        fixture.conversation.session.withLock { $0 = try? fixture.newSession() }
+        fixture.conversation.current.withLock { $0.settings.configuration.agents.value.enabled = true }
+        let (submitted, delivered) = AsyncStream<String>.makeStream()
+        let update: @Sendable (ConversationUpdate) -> Void = { shown in
+            fixture.update(shown)
+            if case .submitPrompt(let text) = shown { delivered.yield(text) }
+        }
+        let watcher = fixture.conversation.background(update: update)
+        defer { watcher?.cancel() }
+        let outcome = await fixture.conversation.startSubagent(
+            SubagentTask(task: "count the files", context: "Sources", done: "the count", background: true)
+        )
+        #expect(outcome == .started(name: "thread-1"))
+        var reports = submitted.makeAsyncIterator()
+        let report = try #require(await reports.next())
+        #expect(report.contains("thread-1"))
+        #expect(report.contains("done"), "the subagent's summary")
+        #expect(fixture.conversation.threads.thread("thread-1")?.state == RunnerInfo.State.merged)
     }
 
     /// A thread's run was recorded with its task after the task was created: one that ended first was left marked running, its

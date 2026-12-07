@@ -17,6 +17,12 @@ extension ThreadTable {
 
     func isSubagent(_ name: String) -> Bool { state.withLock { $0.subagents.contains(name) } }
 
+    /// Marks subagent `name` as one whose call did not wait for it (ADR-0172).
+    func markBackground(_ name: String) { state.withLock { _ = $0.backgroundSubagents.insert(name) } }
+
+    /// Whether subagent `name`'s call went on without it, so its report goes to its parent as a message.
+    func isBackground(_ name: String) -> Bool { state.withLock { $0.backgroundSubagents.contains(name) } }
+
     /// The `agent` call that waits for subagent `name`'s report.
     func wait(for name: String, _ waiter: CheckedContinuation<String, Never>) {
         state.withLock { $0.waiters[name] = waiter }

@@ -44,6 +44,8 @@ final class ThreadTable: Sendable {
         /// Subagents (roadmap 0063), and the `agent` calls waiting for their reports.
         var subagents: Set<String> = []
         var subagentDefinitions: [String: AgentDefinition] = [:]
+        /// Subagents whose call did not wait: each one's report goes to its parent as a message (ADR-0172).
+        var backgroundSubagents: Set<String> = []
         var waiters: [String: CheckedContinuation<String, Never>] = [:]
         /// What each run has sent of its messages, and whether a message started it (ADR-0172); main's under "".
         var messageRuns: [String: MessageRun] = [:]

@@ -12,12 +12,22 @@ public struct SubagentTask: Sendable, Equatable {
     public let done: String
     /// The agent definition it runs as, when the call named one (roadmap 0063 phase 3).
     public let definition: AgentDefinition?
+    /// Whether the call returns at once, the subagent's report coming later as a message (ADR-0172), so its parent can go on and
+    /// write to it meanwhile.
+    public let background: Bool
 
-    public init(task: String, context: String, done: String, definition: AgentDefinition? = nil) {
+    public init(
+        task: String,
+        context: String,
+        done: String,
+        definition: AgentDefinition? = nil,
+        background: Bool = false
+    ) {
         self.task = task
         self.context = context
         self.done = done
         self.definition = definition
+        self.background = background
     }
 
     /// Its first message: the three, as its parent wrote them.

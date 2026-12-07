@@ -54,6 +54,18 @@ struct AgentToolTests {
         #expect(output.content.hasPrefix("[subagent thread-2's report"), "labelled by origin: data, not instruction")
     }
 
+    /// In the background the call returns at once, naming the subagent to write to; its report comes later as a message (ADR-0172).
+    @Test func `with background the call returns at once, naming the subagent to write to`() async throws {
+        let json = #"{"task": "count", "context": "Sources", "done": "the count", "background": true}"#
+        let (output, asked) = try await run(json, answer: .started(name: "thread-3"))
+        #expect(try #require(asked).background)
+        #expect(!output.isError)
+        #expect(output.content.hasPrefix("Subagent thread-3 works in the background."))
+        #expect(output.content.contains(#"message, to "thread-3""#))
+        let (_, waited) = try await run(Self.whole, answer: .report(name: "n", summary: "s"))
+        #expect(try #require(waited).background == false, "without it the call waits, as before")
+    }
+
     @Test func `a missing or empty field is refused by name, before anything starts`() async throws {
         let (output, asked) = try await run(
             #"{"task": "x", "context": "  ", "done": "y"}"#,
