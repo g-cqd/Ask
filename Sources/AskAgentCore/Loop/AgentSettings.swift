@@ -56,6 +56,7 @@ public struct AgentSettings: Sendable, Equatable {
         keepRecentBytes: Int = 80_000,
         toolOutputBytes: Int? = nil,
         thinking: ThinkingControl? = nil,
+        // @dl:accept -- a memberwise initializer: one assignment per field, as every such initializer reads
         acceptsImages: Bool? = nil,
         imageLimits: ImageLimits? = nil
     ) {

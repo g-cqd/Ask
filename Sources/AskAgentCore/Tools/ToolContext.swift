@@ -71,6 +71,7 @@ public struct ToolContext: Sendable, Equatable {
         sandbox: SandboxPolicy = .unrestricted,
         approve: SandboxApprover? = nil,
         narrowing: SessionNarrowing? = nil,
+        // @dl:accept -- an initializer's parameters, one per field the context carries, as the loop's builder passes them
         commandEnvironment: CommandEnvironment = .inherit,
         // @dl:accept -- an initializer's parameters, one per field the context carries
         destructiveApprover: DestructiveApprover? = nil,

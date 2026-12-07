@@ -81,6 +81,7 @@ extension AgentConversation {
                 takesChoices: true,
                 duringTurn: .afterTurn
             ),
+            // @dl:accept -- a table of commands: each entry a name, a sentence and when it runs, as the threads' table
             SlashCommand(
                 name: "encrypt",
                 summary: "Encrypt this session's file, or /encrypt off (ADR-0138).",
