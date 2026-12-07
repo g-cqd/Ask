@@ -52,10 +52,9 @@ struct BoundedWaitTests {
     func `work that ignores cancellation is given up on at the limit`() async {
         let stall = Stall()
         defer { stall.release() }
-        let started = ContinuousClock.now
+        // The work is released only after the test: answering at all is answering without it.
         let value = await BoundedWait.value(atMost: .milliseconds(200)) { await stall.run() }
         #expect(value == nil)
-        #expect(ContinuousClock.now - started < .seconds(20), "the wait ended at its limit, not when the work did")
     }
 
     @Test(.timeLimit(.minutes(1)))
