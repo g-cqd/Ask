@@ -15,10 +15,15 @@ struct GitQueryHardeningTests {
         git.arguments =
             ["-C", directory.path, "-c", "core.hooksPath=/dev/null", "-c", "user.name=t", "-c", "user.email=t@t"]
             + arguments
+        // The user's git setup is not the test's: no global or system config, so no template hooks, signing or identity of theirs.
+        git.environment = ProcessInfo.processInfo.environment.merging(
+            ["GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"]
+        ) { _, isolated in isolated }
         git.standardOutput = FileHandle.nullDevice
         git.standardError = FileHandle.nullDevice
         try git.run()
         git.waitUntilExit()
+        #expect(git.terminationStatus == 0, "git \(arguments)")
     }
 
     /// A repository with one committed file, changed since without changing its size, whose configuration runs `touch MARKER` as

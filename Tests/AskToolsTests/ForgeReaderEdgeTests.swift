@@ -13,10 +13,15 @@ struct ForgeReaderEdgeTests {
         let git = Process()
         git.executableURL = URL(fileURLWithPath: "/usr/bin/git")
         git.arguments = ["-C", directory.path] + arguments
+        // The user's git setup is not the test's: no global or system config, so no template hooks, signing or identity of theirs.
+        git.environment = ProcessInfo.processInfo.environment.merging(
+            ["GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"]
+        ) { _, isolated in isolated }
         git.standardOutput = FileHandle.nullDevice
         git.standardError = FileHandle.nullDevice
         try git.run()
         git.waitUntilExit()
+        #expect(git.terminationStatus == 0, "git \(arguments)")
     }
 
     @Test func `the current branch, none when detached or outside a repository`() async throws {
