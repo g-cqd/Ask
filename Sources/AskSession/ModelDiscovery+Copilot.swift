@@ -33,7 +33,7 @@ extension ModelDiscovery {
     ) -> CopilotCatalog {
         CopilotCatalog(
             file: NamedConnections.file(for: connection, environment: environment),
-            transport: URLSessionTransport(),
+            transport: AemiHTTPTransport(),
             connection: connection
         )
     }

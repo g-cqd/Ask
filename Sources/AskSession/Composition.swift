@@ -94,7 +94,7 @@ func makeProvider(_ resolved: ResolvedModel, transport: URLSessionTransport) -> 
             CopilotProvider(
                 client: CopilotClient(
                     file: NamedConnections.file(for: resolved.connection),
-                    transport: transport,
+                    transport: AemiHTTPTransport(),
                     connection: resolved.connection
                 )
             )

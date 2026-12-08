@@ -1,0 +1,40 @@
+{
+  "data": [
+    {
+      "id": "gpt-6-luna",
+      "model_picker_enabled": true,
+      "supported_endpoints": ["/responses"],
+      "capabilities": {
+        "type": "chat",
+        "supports": {
+          "tool_calls": true,
+          "streaming": true,
+          "reasoning_effort": ["low", "medium", "high"],
+          "vision": true
+        },
+        "limits": {
+          "max_context_window_tokens": 400000,
+          "max_output_tokens": 64000
+        }
+      }
+    },
+    {
+      "id": "claude-sonnet-5-5",
+      "model_picker_enabled": true,
+      "supported_endpoints": ["/v1/messages"],
+      "capabilities": {
+        "type": "chat",
+        "supports": {
+          "tool_calls": true,
+          "streaming": true,
+          "adaptive_thinking": true,
+          "vision": true
+        },
+        "limits": {
+          "max_context_window_tokens": 200000,
+          "max_output_tokens": 64000
+        }
+      }
+    }
+  ]
+}

@@ -10,8 +10,8 @@ public struct CopilotClientVersion: Sendable, Equatable, Codable {
         self.chat = chat
     }
 
-    /// The newest when ask was built (VS Code 1.144.0, whose built-in Copilot Chat is 0.72.0), used until a check succeeds.
-    public static let known = CopilotClientVersion(vscode: "1.144.0", chat: "0.72.0")
+    /// The newest when ask was built (VS Code 1.149.0, whose built-in Copilot Chat is 0.77.0), used until a check succeeds.
+    public static let known = CopilotClientVersion(vscode: "1.149.0", chat: "0.77.0")
 
     var userAgent: String { "GitHubCopilotChat/\(chat)" }
 

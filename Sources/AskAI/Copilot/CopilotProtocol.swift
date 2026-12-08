@@ -17,7 +17,7 @@ public enum CopilotProtocol {
         return origin
     }
 
-    /// The headers of a chat request, as VS Code's built-in Copilot Chat 0.72.0 sends them over HTTP (`chatMLFetcher.ts`, `networkRequest`
+    /// The headers of a chat request, as VS Code's built-in Copilot Chat 0.77.0 sends them over HTTP (`chatMLFetcher.ts`, `networkRequest`
     /// in `networking.ts`): the shared set, `X-GitHub-Api-Version: 2026-01-09`, the intent, the interaction and its type, and the task,
     /// which is the request. (`2025-05-01` is now its WebSocket path's.)
     static func chatHeaders(
@@ -51,8 +51,8 @@ public enum CopilotProtocol {
             ("editor-version", "vscode/\(version.vscode)"), ("editor-plugin-version", "copilot-chat/\(version.chat)"),
             ("copilot-integration-id", "vscode-chat"), ("vscode-machineid", credential.machineID),
             ("editor-device-id", credential.deviceID), ("vscode-sessionid", session),
-            ("x-github-api-version", "2025-10-01"), ("x-request-id", UUID().uuidString),
-            ("accept", "application/json"), ("content-type", "application/json")
+            ("x-github-api-version", "2026-08-01"), ("x-request-id", UUID().uuidString),
+            ("accept", "application/json"), ("accept-encoding", "gzip"), ("content-type", "application/json")
         ]
     }
 }
