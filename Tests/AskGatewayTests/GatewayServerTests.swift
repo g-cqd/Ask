@@ -29,6 +29,20 @@ struct GatewayServerTests {
         return header + mask + payload.enumerated().map { $1 ^ mask[$0 % 4] }
     }
 
+    /// The next frame that is not a lists frame, as a controller reads them: the gateway sends the lists again whenever a node's
+    /// change, between any two of a channel's frames. The lists seen on the way are added to `lists`.
+    private static func readServerChannelFrame(
+        _ stream: TCPStream,
+        buffer: inout [UInt8],
+        lists: inout [RelayFrame]
+    ) async throws -> RelayFrame {
+        while true {
+            let frame = try RelayFrame(parsing: try await readServerWSBinary(stream, buffer: &buffer))
+            guard frame.kind == .lists else { return frame }
+            lists.append(frame)
+        }
+    }
+
     private static func readServerWSBinary(_ stream: TCPStream, buffer: inout [UInt8]) async throws -> [UInt8] {
         while true {
             if buffer.count >= 2 {
@@ -171,6 +185,16 @@ struct GatewayServerTests {
         #expect(listsFrame.kind == .lists)
         #expect(try SealedList.open(Array(listsFrame.body.dropFirst(36)), with: controllerKey) == listJSON)
 
+        // The node's sessions change before the channel opens: the gateway sends every controller the lists again, ahead of the
+        // channel's frames (the node's frames are relayed in order). A controller takes a lists frame at any time; reading the
+        // next frame as the channel's answer failed its decryption (thread sanitizer, 2026-12-08, where the hello's answer and
+        // the first list's broadcast both came).
+        let updatedJSON = Array(
+            #"{"sessions":[{"id":"42","folder":"/srv/app","label":"sonnet","started":"t"},{"id":"43","folder":"/srv/app","label":"opus","started":"t"}],"folders":[]}"#
+                .utf8
+        )
+        try await nodeLink.send(try GatewayNode.list(updatedJSON, to: [controllerKey.publicKey]))
+
         let nodeTask = Task {
             while let frame = try? await nodeLink.receive() {
                 let (replies, events) = gatewayNode.receive(frame)
@@ -192,15 +216,21 @@ struct GatewayServerTests {
         )
         let openBody = Array(nodeKey.publicKey.rawRepresentation) + ikFirst
         try await ws.send(Self.clientWSFrame(try RelayFrame(kind: .open, channel: 1, body: openBody).bytes))
-        let ikAnswer = try RelayFrame(parsing: try await Self.readServerWSBinary(ws, buffer: &wsBuf))
+        var listsSince: [RelayFrame] = []
+        let ikAnswer = try await Self.readServerChannelFrame(ws, buffer: &wsBuf, lists: &listsSince)
         try controllerChannel.finish(ikAnswer.body)
 
         let attachSealed = try controllerChannel.send(
             .attach(ChannelMessage.Size(columns: 80, rows: 24)!, session: "42")
         )
         try await ws.send(Self.clientWSFrame(try RelayFrame(kind: .data, channel: 1, body: attachSealed).bytes))
-        let screenFrame = try RelayFrame(parsing: try await Self.readServerWSBinary(ws, buffer: &wsBuf))
+        let screenFrame = try await Self.readServerChannelFrame(ws, buffer: &wsBuf, lists: &listsSince)
         #expect(try controllerChannel.receive(screenFrame.body) == .output(Array("READY>".utf8)))
+        #expect(
+            try listsSince.last.map { try SealedList.open(Array($0.body.dropFirst(36)), with: controllerKey) }
+                == updatedJSON,
+            "the node's change reached the controller"
+        )
 
         await nodeTask.value
         await ws.close()
