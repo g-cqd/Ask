@@ -123,7 +123,7 @@ struct CopilotVersionsTests {
         #expect(value("user-agent") == ["GitHubCopilotChat/0.80.1"])
         #expect(value("editor-version") == ["vscode/1.150.2"])
         #expect(value("editor-plugin-version") == ["copilot-chat/0.80.1"])
-        #expect(value("x-github-api-version") == ["2026-01-09"])
+        #expect(value("x-github-api-version") == ["2026-08-01"])
     }
 
     @Test(arguments: ["1.144.0", "0.72", "10.0.0.1"])

@@ -3,13 +3,13 @@
     {
       "id": "gpt-6-luna",
       "model_picker_enabled": true,
-      "supported_endpoints": ["/responses"],
+      "supported_endpoints": ["/responses", "ws:/responses"],
       "capabilities": {
         "type": "chat",
         "supports": {
           "tool_calls": true,
           "streaming": true,
-          "reasoning_effort": ["low", "medium", "high"],
+          "reasoning_effort": ["low", "medium", "high", "xhigh"],
           "vision": true
         },
         "limits": {
@@ -21,13 +21,14 @@
     {
       "id": "claude-sonnet-5-5",
       "model_picker_enabled": true,
-      "supported_endpoints": ["/v1/messages"],
+      "supported_endpoints": ["/v1/messages", "/chat/completions"],
       "capabilities": {
         "type": "chat",
         "supports": {
           "tool_calls": true,
           "streaming": true,
           "adaptive_thinking": true,
+          "reasoning_effort": ["low", "medium", "high", "xhigh", "max"],
           "vision": true
         },
         "limits": {

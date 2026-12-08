@@ -4,8 +4,9 @@ import Testing
 
 @testable import AskAI
 
-/// End-to-end local replay of sanitized VS Code `1.149.0` / Copilot Chat `0.77.0` exchanges (GitHub token exchange,
-/// `/models` catalog, `/responses` multi-turn tool loop, and `/v1/messages` streaming) with zero network traffic.
+/// End-to-end local replay of sanitized VS Code `1.149.1` / Copilot Chat `0.77.0` exchanges (GitHub token exchange,
+/// `/models` catalog, `/responses` multi-turn tool loop, `/v1/messages` adaptive thinking, and no-subscription 403)
+/// with zero network traffic.
 @Suite("Local proxy replay exercises the Copilot connector without network traffic or ask leakage")
 struct CopilotLocalReplayTests {
     private static let tokenRoute = ReplayTransport.Route(
@@ -45,7 +46,7 @@ struct CopilotLocalReplayTests {
         return try assembler.finish()
     }
 
-    @Test func `token exchange, catalog, Responses tool loop, and Messages streaming match VS Code 1.149.0 headers`()
+    @Test func `token exchange, catalog, Responses tool loop, and Messages streaming match VS Code 1.149.1 headers`()
         async throws
     {
         let dir = FileManager.default.temporaryDirectory
@@ -140,7 +141,7 @@ struct CopilotLocalReplayTests {
         #expect(turn2.stopReason == .endTurn)
         #expect(turn2.blocks == [.text("beta alpha")])
 
-        // Turn 3: Claude model routed to /v1/messages with anthropic-version header.
+        // Turn 3: Claude model routed to /v1/messages with anthropic-version header and adaptive effort.
         let turn3 = try await Self.assemble(
             client.stream(
                 ModelRequest(
@@ -148,7 +149,8 @@ struct CopilotLocalReplayTests {
                     maxTokens: 16_000,
                     systemPrompt: ["Be concise."],
                     messages: [ModelMessage(role: .user, blocks: [.text("Hi")])],
-                    tools: []
+                    tools: [],
+                    thinking: .effort(.max)
                 )
             )
         )
@@ -157,24 +159,59 @@ struct CopilotLocalReplayTests {
         let tokenReq = try #require(transport.recorded(path: "/copilot_internal/v2/token").first)
         #expect(tokenReq.header("x-github-api-version") == "2025-04-01")
         #expect(tokenReq.header("user-agent") == "GitHubCopilotChat/0.77.0")
+        #expect(tokenReq.header("authorization") == "token gho_replayGitHubGrant0123456789")
 
         let modelsReq = try #require(transport.recorded(path: "/models").first)
         #expect(modelsReq.header("x-github-api-version") == "2026-08-01")
-        #expect(modelsReq.header("editor-version") == "vscode/1.149.0")
+        #expect(modelsReq.header("editor-version") == "vscode/1.149.1")
         #expect(modelsReq.header("editor-plugin-version") == "copilot-chat/0.77.0")
+        #expect(modelsReq.header("openai-intent") == "model-access")
+        #expect(modelsReq.header("x-interaction-type") == "model-access")
+        #expect(modelsReq.header("x-agent-task-id") != nil)
+        #expect(modelsReq.header("content-type") == nil)
         #expect(modelsReq.header("accept-encoding") == "gzip")
 
         let respReqs = transport.recorded(path: "/responses")
-        #expect(respReqs[0].header("x-github-api-version") == "2026-01-09")
+        #expect(respReqs[0].header("x-github-api-version") == "2026-08-01")
         #expect(respReqs[0].header("x-initiator") == "user")
+        #expect(respReqs[0].header("x-interaction-type") == "conversation-user")
         #expect(respReqs[1].header("x-initiator") == "agent")
+        #expect(respReqs[1].header("x-interaction-type") == "conversation-agent")
         #expect(respReqs[0].header("x-interaction-id") == respReqs[1].header("x-interaction-id"))
+        #expect(respReqs[0].header("x-agent-task-id") == respReqs[1].header("x-agent-task-id"))
+        #expect(respReqs[0].header("x-request-id") != respReqs[1].header("x-request-id"))
 
         let msgReq = try #require(transport.recorded(path: "/v1/messages").first)
         #expect(msgReq.header("anthropic-version") == "2023-06-01")
-        #expect(msgReq.header("x-github-api-version") == "2026-01-09")
+        #expect(msgReq.header("x-github-api-version") == "2026-08-01")
+        #expect(msgReq.header("x-initiator") == "user")
+        #expect(msgReq.header("x-interaction-type") == "conversation-user")
+        let msgBody = try AemiJSON.parse(msgReq.request.body)
+        #expect(msgBody.root["thinking"]["type"].string == "adaptive")
+        #expect(msgBody.root["thinking"]["display"].string == "summarized")
+        #expect(msgBody.root["output_config"]["effort"].string == "max")
 
         for recorded in transport.recorded { Self.assertNoAskLeak(recorded) }
+        #expect(transport.isFullyConsumed)
+    }
+
+    @Test func `token exchange rejects accounts without an active Copilot subscription with 403`() async throws {
+        let transport = ReplayTransport([
+            (Self.tokenRoute, [.json(#"{"message":"Forbidden"}"#, status: 403)])
+        ])
+        let auth = CopilotAuthClient(transport: transport)
+        await #expect(throws: SignInError.rejected(status: 403)) {
+            _ = try await auth.exchange(
+                githubToken: "gho_replayUnsubscribedGrant01234",
+                machineID: String(repeating: "b", count: 64),
+                deviceID: "00000000-0000-4000-8000-000000000088",
+                now: 1_700_000_000,
+                version: .known
+            )
+        }
+        let tokenReq = try #require(transport.recorded(path: "/copilot_internal/v2/token").first)
+        #expect(tokenReq.header("x-github-api-version") == "2025-04-01")
+        Self.assertNoAskLeak(tokenReq)
         #expect(transport.isFullyConsumed)
     }
 

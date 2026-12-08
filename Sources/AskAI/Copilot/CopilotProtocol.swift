@@ -17,9 +17,9 @@ public enum CopilotProtocol {
         return origin
     }
 
-    /// The headers of a chat request, as VS Code's built-in Copilot Chat 0.77.0 sends them over HTTP (`chatMLFetcher.ts`, `networkRequest`
-    /// in `networking.ts`): the shared set, `X-GitHub-Api-Version: 2026-01-09`, the intent, the interaction and its type, and the task,
-    /// which is the request. (`2025-05-01` is now its WebSocket path's.)
+    /// The headers of a chat request, as VS Code 1.149.1 sends them: the shared set, `X-GitHub-Api-Version: 2026-08-01`,
+    /// `OpenAI-Intent: conversation-agent`, stable `X-Interaction-Id` and `X-Agent-Task-Id` across a prompt's tool loop,
+    /// `X-Interaction-Type: conversation-user` / `conversation-agent`, and `X-Initiator: user` / `agent`.
     static func chatHeaders(
         _ credential: CopilotCredentials,
         session: String,
@@ -28,15 +28,29 @@ public enum CopilotProtocol {
         version: CopilotClientVersion
     ) -> [(name: String, value: String)] {
         let request = UUID().uuidString
-        var headers = headers(credential, session: session, version: version)
-            .filter {
-                $0.name != "x-github-api-version" && $0.name != "x-request-id"
-            }
+        var headers = baseHeaders(credential, session: session, request: request, version: version)
         headers += [
-            ("x-github-api-version", "2026-01-09"), ("x-request-id", request), ("openai-intent", "conversation-agent"),
-            ("x-interaction-id", interaction), ("x-interaction-type", "conversation-agent"),
-            ("x-agent-task-id", request),
+            ("content-type", "application/json"), ("openai-intent", "conversation-agent"),
+            ("x-interaction-id", interaction),
+            ("x-interaction-type", userInitiated ? "conversation-user" : "conversation-agent"),
+            ("x-agent-task-id", interaction),
             ("x-initiator", userInitiated ? "user" : "agent")
+        ]
+        return headers
+    }
+
+    /// The headers of a `/models` catalog request, as VS Code 1.149.1's `copilot-chat/0.77.0` sends them: no `Content-Type`
+    /// on the bodyless GET, plus `OpenAI-Intent: model-access`, `X-Interaction-Type: model-access`, and `X-Agent-Task-Id`.
+    static func modelHeaders(
+        _ credential: CopilotCredentials,
+        session: String,
+        version: CopilotClientVersion
+    ) -> [(name: String, value: String)] {
+        let request = UUID().uuidString
+        var headers = baseHeaders(credential, session: session, request: request, version: version)
+        headers += [
+            ("openai-intent", "model-access"), ("x-interaction-type", "model-access"),
+            ("x-agent-task-id", request)
         ]
         return headers
     }
@@ -46,13 +60,23 @@ public enum CopilotProtocol {
         session: String,
         version: CopilotClientVersion
     ) -> [(name: String, value: String)] {
+        baseHeaders(credential, session: session, request: UUID().uuidString, version: version)
+            + [("content-type", "application/json")]
+    }
+
+    private static func baseHeaders(
+        _ credential: CopilotCredentials,
+        session: String,
+        request: String,
+        version: CopilotClientVersion
+    ) -> [(name: String, value: String)] {
         [
             ("authorization", "Bearer \(credential.accessToken)"), ("user-agent", version.userAgent),
             ("editor-version", "vscode/\(version.vscode)"), ("editor-plugin-version", "copilot-chat/\(version.chat)"),
             ("copilot-integration-id", "vscode-chat"), ("vscode-machineid", credential.machineID),
             ("editor-device-id", credential.deviceID), ("vscode-sessionid", session),
-            ("x-github-api-version", "2026-08-01"), ("x-request-id", UUID().uuidString),
-            ("accept", "application/json"), ("accept-encoding", "gzip"), ("content-type", "application/json")
+            ("x-github-api-version", "2026-08-01"), ("x-request-id", request),
+            ("accept", "application/json"), ("accept-encoding", "gzip")
         ]
     }
 }

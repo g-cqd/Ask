@@ -37,7 +37,7 @@ public struct CopilotCatalog: Sendable {
         let request = HTTPRequest(
             url: try CopilotProtocol.endpoint(credential.apiURL).appending(path: "models"),
             method: "GET",
-            headers: CopilotProtocol.headers(
+            headers: CopilotProtocol.modelHeaders(
                 credential,
                 session: UUID().uuidString,
                 version: await versions.current(now: now)
