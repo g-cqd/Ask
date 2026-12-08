@@ -4,7 +4,7 @@ internal import HTTPCore
 internal import HTTPTransport
 internal import Synchronization
 
-/// ``HTTPTransport`` backed by `AemiHTTP`'s `HTTPClient` (HTTP/1.1, HTTP/2 ALPN, HTTP/3/QUIC, Network.framework TLS).
+/// ``HTTPTransport`` backed by `AemiHTTP`'s `HTTPClient` (HTTP/2 ALPN → HTTP/1.1, Network.framework TLS).
 ///
 /// Unlike ``URLSessionTransport``, this transport transmits only the headers the request names (never injecting default `User-Agent`,
 /// `Accept`, or `Accept-Language` fields), honors proxy environment variables or macOS system proxy settings, and incrementally
@@ -24,7 +24,7 @@ public struct AemiHTTPTransport: HTTPTransport {
     }
 
     /// Default client policy: no injected `User-Agent`, 600 s stream idle timeout, env or system proxy, Network.framework TLS,
-    /// HTTP/3 → HTTP/2 → HTTP/1.1.
+    /// HTTP/2 → HTTP/1.1 (matching every first-party CLI and avoiding Alt-Svc QUIC upgrades).
     public static func configuration(environment: [String: String]? = nil)
         -> HTTPClientConfiguration
     {
@@ -34,7 +34,7 @@ public struct AemiHTTPTransport: HTTPTransport {
         config.connectTimeout = .seconds(15)
         config.streamIdleTimeout = .seconds(600)
         config.proxy = hasProxyEnvironment(env) ? .environment : .system
-        config.preferredProtocols = [.http3, .http2, .http1_1]
+        config.preferredProtocols = [.http2, .http1_1]
         config.tlsStack = .platformDefault
         config.maxRedirects = 0
         return config

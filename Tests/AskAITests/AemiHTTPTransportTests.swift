@@ -121,6 +121,8 @@ struct AemiHTTPTransportTests {
             (AemiHTTPTransport.mapStreamError(HTTPClientError.responseTooLarge(limit: 256)) as? HTTPTransportError)
                 == .bodyTooLarge(limit: 256)
         )
+        let defaultConfig = AemiHTTPTransport.configuration(environment: [:])
+        #expect(defaultConfig.userAgent == nil && defaultConfig.preferredProtocols == [.http2, .http1_1])
 
         let redirectServer = try LoopbackServer(
             response:
