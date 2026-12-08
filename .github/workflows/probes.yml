@@ -28,7 +28,7 @@ jobs:
       - name: Setup · Read .swift-version
         run: echo "SWIFT_VERSION=$(cat .swift-version)" >> "$GITHUB_ENV"
       - name: Setup · Install Swift
-        uses: g-cqd/swift-ci/setup-swift@50b752c25f647ec2be845c6130baadabd523bad1 # v0.1.8
+        uses: g-cqd/swift-ci/setup-swift@7aa5bb62b57701ff1f02d3c180ed26212d4ef4b1 # v0.1.9
         with:
           swift-version: ${{ env.SWIFT_VERSION }}
       - name: Probes · Sweep
