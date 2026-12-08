@@ -1,0 +1,6 @@
+data: {"id":"vibe_replay_2","object":"chat.completion.chunk","created":1796758931,"model":"zai-glm-5-3-flash-vibe-free","choices":[{"index":0,"delta":{"role":"assistant","content":[{"type":"text","text":"beta alpha"}]},"finish_reason":null}]}
+
+data: {"id":"vibe_replay_2","object":"chat.completion.chunk","created":1796758931,"model":"zai-glm-5-3-flash-vibe-free","choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":390,"completion_tokens":8,"total_tokens":398}}
+
+data: [DONE]
+

@@ -9,6 +9,10 @@ public enum ClaudeOAuth {
     public static let authorizeEndpoint = "https://claude.com/cai/oauth/authorize"
     public static let tokenEndpoint = "https://platform.claude.com/v1/oauth/token"
     public static let redirectURI = "https://platform.claude.com/oauth/code/callback"
+    /// `User-Agent` observed from Claude Code `2.1.332` on `platform.claude.com/v1/oauth/token`.
+    public static let tokenUserAgent = "axios/1.15.2"
+    /// Default `User-Agent` for `api.anthropic.com` requests when no ``ClaudeVersions`` cache is consulted.
+    public static var cliUserAgent: String { ClaudeVersions.userAgent(version: ClaudeVersions.known) }
     public static let scopes =
         "org:create_api_key user:profile user:inference user:sessions:claude_code user:mcp_servers"
         + " user:file_upload user:plugins"

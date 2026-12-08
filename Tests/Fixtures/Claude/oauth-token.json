@@ -1,0 +1,15 @@
+{
+  "token_type": "Bearer",
+  "access_token": "sk-ant-oat01-replay-access-token",
+  "expires_in": 28800,
+  "refresh_token": "sk-ant-ort01-replay-refresh-token",
+  "scope": "user:file_upload user:inference user:mcp_servers user:plugins user:privacy_consents:write user:profile user:sessions:claude_code",
+  "organization": {
+    "uuid": "00000000-0000-4000-8000-000000000001",
+    "name": "Replay Organization"
+  },
+  "account": {
+    "uuid": "00000000-0000-4000-8000-000000000002",
+    "email_address": "replay@example.test"
+  }
+}

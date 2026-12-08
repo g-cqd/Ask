@@ -31,7 +31,8 @@ struct AnthropicCatalogClient: Sendable {
                 url: try pageURL(after: cursor),
                 method: "GET",
                 headers: AnthropicClient.headers(for: auth),
-                body: []
+                body: [],
+                allowsRedirects: false
             )
             let reply = try await transport.collecting(request, limit: 2 << 20)
             guard reply.status == 200 else { throw ModelCatalogError.refused(status: reply.status) }

@@ -17,7 +17,7 @@ package enum ProviderModelDiscovery {
             apiKey: listing.apiKey,
             headers: listing.headers,
             cache: cache(named: listing.name, environment: environment),
-            transport: URLSessionTransport()
+            transport: AemiHTTPTransport()
         )
     }
 

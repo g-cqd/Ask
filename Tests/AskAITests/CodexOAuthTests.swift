@@ -21,16 +21,18 @@ struct CodexOAuthTests {
         #expect(
             items == [
                 "response_type": "code", "client_id": "app_EMoamEEZ73f0CkXaXp7hrann", "redirect_uri": Self.redirect,
-                "scope": "openid profile email offline_access", "code_challenge": "chal",
+                "scope": "openid profile email offline_access api.connectors.read api.connectors.invoke",
+                "code_challenge": "chal",
                 "code_challenge_method": "S256",
                 "state": "st4te", "id_token_add_organizations": "true", "codex_cli_simplified_flow": "true",
-                "originator": "ask"
+                "originator": "codex_cli_rs"
             ]
         )
     }
 
     @Test(arguments: [
-        "\(redirect)?code=abcdefghij1&state=S", "abcdefghij1#S", "code=abcdefghij1&state=S",
+        "\(redirect)?code=abcdefghij1&state=S", "http://127.0.0.1:1455/auth/callback?code=abcdefghij1&state=S",
+        "abcdefghij1#S", "code=abcdefghij1&state=S",
         "?code=abcdefghij1&state=S",
         "  \(redirect)?state=S&code=abcdefghij1  "
     ])

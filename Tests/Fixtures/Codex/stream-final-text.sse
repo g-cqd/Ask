@@ -1,0 +1,15 @@
+event: response.created
+data: {"type":"response.created","response":{"id":"resp_replay_2","model":"gpt-6-luna"}}
+
+event: response.output_item.added
+data: {"type":"response.output_item.added","output_index":0,"item":{"id":"msg_replay_2","type":"message","role":"assistant","content":[]}}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","output_index":0,"item_id":"msg_replay_2","content_index":0,"delta":"beta alpha"}
+
+event: response.output_item.done
+data: {"type":"response.output_item.done","output_index":0,"item":{"id":"msg_replay_2","type":"message","role":"assistant","content":[{"type":"output_text","text":"beta alpha"}]}}
+
+event: response.completed
+data: {"type":"response.completed","response":{"id":"resp_replay_2","model":"gpt-6-luna","status":"completed","usage":{"input_tokens":620,"output_tokens":15,"input_tokens_details":{"cached_tokens":450}}}}
+

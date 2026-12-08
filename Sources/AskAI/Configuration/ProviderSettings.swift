@@ -129,7 +129,8 @@ public struct ProviderSettings: Sendable, Equatable {
         // What the user wrote beside the model wins; what they did not write is what the provider's list says.
         let stated = target.entry.models?.first { $0.id == chosen }
         let listed = catalog.first { $0.id == chosen }
-        let headers = target.entry.headers ?? [:]
+        let headers = (target.preset?.headers ?? [:])
+            .merging(target.entry.headers ?? [:]) { _, configured in configured }
         return ResolvedModel(
             provider: target.api == Self.openAIResponses
                 ? .openAIResponses(name: name, baseURL: url, apiKey: key, headers: headers)

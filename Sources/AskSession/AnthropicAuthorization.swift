@@ -8,7 +8,7 @@ struct AnthropicAuthorization: Sendable {
     private let connection: ConnectionRecord?
     private let access: ClaudeAccess
 
-    init(file: CredentialFile, connection: ConnectionRecord?, transport: URLSessionTransport) {
+    init(file: CredentialFile, connection: ConnectionRecord?, transport: any HTTPTransport) {
         self.file = file
         self.connection = connection
         access = ClaudeAccess(file: file, client: ClaudeAuthClient(transport: transport), connection: connection)

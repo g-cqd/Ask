@@ -8,6 +8,10 @@ public import Foundation
 public struct VibeSignIn: KeySignIn {
     /// The name the key is stored under: it is a Mistral key, so Mistral's preset finds it.
     public static let provider = "mistral"
+    /// `User-Agent` observed from Mistral Vibe `3.1.2` on `console.mistral.ai/api/vibe/sign-in` requests.
+    public static let signInUserAgent = "python-httpx2/2.16.0"
+    /// Default `User-Agent` for `api.mistral.ai` model and chat requests when no ``VibeVersions`` cache is consulted.
+    public static var clientUserAgent: String { VibeVersions.clientUserAgent(version: VibeVersions.known) }
 
     public let pollsImmediately = true
 
@@ -37,7 +41,12 @@ public struct VibeSignIn: KeySignIn {
         pkce: PKCE = .generate(),
         now: @escaping @Sendable () -> Double = { Date().timeIntervalSince1970 }
     ) {
-        http = SignInHTTP(transport: transport)
+        http = SignInHTTP(
+            transport: transport,
+            userAgent: Self.signInUserAgent,
+            accept: "*/*",
+            acceptEncoding: "gzip"
+        )
         self.pkce = pkce
         self.now = now
     }

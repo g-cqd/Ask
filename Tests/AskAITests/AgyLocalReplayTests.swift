@@ -9,6 +9,7 @@ import Testing
 @Suite("Local HAR replay exercises the Antigravity connector without network traffic")
 struct AgyLocalReplayTests {
     private static let host = "daily-cloudcode-pa.googleapis.com"
+    private static let tokenRoute = ReplayTransport.Route("POST", host: "oauth2.googleapis.com", path: "/token")
     private static let loadRoute = ReplayTransport.Route("POST", host: host, path: "/v1internal:loadCodeAssist")
     private static let modelsRoute = ReplayTransport.Route("POST", host: host, path: "/v1internal:fetchAvailableModels")
     private static let aclRoute = ReplayTransport.Route("POST", host: host, path: "/v1internal:writeTrajectoryAcls")
@@ -65,6 +66,33 @@ struct AgyLocalReplayTests {
             _ = try await cloud.account(accessToken: "replay-token")
         }
         #expect(transport.recorded.count == 1)
+    }
+
+    @Test func `OAuth token exchange and refresh match observed agy Go HTTP headers without Accept`() async throws {
+        let tokenJSON =
+            #"{"access_token":"ya29.replay-token","expires_in":3599,"refresh_token":"1//replay-rt","scope":"https://www.googleapis.com/auth/aicode openid","token_type":"Bearer"}"#
+        let transport = ReplayTransport([(Self.tokenRoute, [.json(tokenJSON), .json(tokenJSON)])])
+        let auth = AgyAuthClient(transport: transport)
+        let pending = AgyPendingSignIn(
+            pkce: PKCE(verifier: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"),
+            state: "replay-state-0123"
+        )
+        let creds = try await auth.complete(
+            pending,
+            pasted: "4/0AreplayCode012345",
+            secret: "GOCSPX-replay-secret",
+            now: 1_000
+        )
+        _ = try await auth.refresh(creds, secret: "GOCSPX-replay-secret", now: 5_000)
+        for recorded in transport.recorded {
+            let names = Set(recorded.request.headers.map { $0.name.lowercased() })
+            #expect(!names.contains("accept"))
+            #expect(recorded.header("accept-encoding") == "gzip")
+            #expect(recorded.header("user-agent") == AgyIdentityFixture.goClient)
+            #expect(recorded.header("content-type") == "application/x-www-form-urlencoded")
+            #expect(!recorded.request.allowsRedirects)
+        }
+        #expect(transport.isFullyConsumed)
     }
 
     @Test func `onboarding and model catalog replay against sanitized 1.5.26 HAR bodies`() async throws {

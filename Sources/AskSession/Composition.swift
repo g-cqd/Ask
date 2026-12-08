@@ -100,11 +100,21 @@ func makeProvider(_ resolved: ResolvedModel, transport: URLSessionTransport) -> 
             )
         case .openAICompatible(_, let baseURL, let apiKey, let headers):
             OpenAICompatibleProvider(
-                client: OpenAICompatibleClient(transport: transport, baseURL: baseURL, apiKey: apiKey, headers: headers)
+                client: OpenAICompatibleClient(
+                    transport: AemiHTTPTransport(),
+                    baseURL: baseURL,
+                    apiKey: apiKey,
+                    headers: headers
+                )
             )
         case .openAIResponses(_, let baseURL, let apiKey, let headers):
             ResponsesProvider(
-                client: ResponsesClient(transport: transport, baseURL: baseURL, apiKey: apiKey, headers: headers)
+                client: ResponsesClient(
+                    transport: AemiHTTPTransport(),
+                    baseURL: baseURL,
+                    apiKey: apiKey,
+                    headers: headers
+                )
             )
     }
 }

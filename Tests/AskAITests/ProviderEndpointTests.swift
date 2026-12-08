@@ -18,12 +18,14 @@ struct ProviderEndpointTests {
         request.headers.filter { $0.name.lowercased() == name }.map(\.value)
     }
 
-    @Test func `a path is appended to the base, as it always was`() async throws {
+    @Test func `a path is appended to the base, with no default user-agent`() async throws {
         let request = try await sent {
             ProviderEndpoint(transport: $0, baseURL: Self.base, path: "responses", apiKey: "k", headers: [:])
         }
         #expect(request.url.absoluteString == "https://example.test/v1/responses")
-        #expect(values("authorization", in: request) == ["Bearer k"] && values("user-agent", in: request) == ["ask"])
+        #expect(values("authorization", in: request) == ["Bearer k"] && values("user-agent", in: request).isEmpty)
+        #expect(values("accept-encoding", in: request) == ["gzip"])
+        #expect(!request.allowsRedirects)
     }
 
     @Test func `an address with a query is used whole`() async throws {
@@ -34,11 +36,11 @@ struct ProviderEndpointTests {
     }
 
     @Test func `an extra header replaces a default of the same name, whatever its case`() async throws {
-        for name in ["user-agent", "User-Agent", "USER-AGENT"] {
+        for name in ["accept", "Accept", "ACCEPT"] {
             let request = try await sent {
-                ProviderEndpoint(transport: $0, url: Self.base, apiKey: nil, headers: [name: "mine"])
+                ProviderEndpoint(transport: $0, url: Self.base, apiKey: nil, headers: [name: "application/json"])
             }
-            #expect(values("user-agent", in: request) == ["mine"], "\(name)")
+            #expect(values("accept", in: request) == ["application/json"], "\(name)")
         }
     }
 

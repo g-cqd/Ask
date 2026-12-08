@@ -60,32 +60,26 @@ public struct AnthropicClient: Sendable {
     }
 
     /// Sends `request` and streams the response's events. The stream throws an ``AnthropicClientError``.
-    public func stream(_ request: ModelRequest, auth: Auth) -> AsyncThrowingStream<ModelEvent, any Error> {
-        if let problem = request.thinking?.anthropicProblem(maximumTokens: request.maxTokens) {
-            return problem.failedStream
-        }
-        let http = HTTPRequest(
-            url: endpoint,
-            method: "POST",
-            headers: Self.headers(for: auth),
-            body: AnthropicRequestEncoder.encode(request)
-        )
-        return ProviderStream.events(
-            http,
-            over: transport,
-            decoder: AnthropicStreamDecoder.self,
-            succeeds: { $0 == 200 }
+    public func stream(
+        _ request: ModelRequest,
+        auth: Auth,
+        version: String = ClaudeVersions.known
+    ) -> AsyncThrowingStream<ModelEvent, any Error> {
+        ProviderStream.events(
+            request,
+            using: AnthropicExchange(endpoint: endpoint, auth: auth, version: version),
+            over: transport
         )
     }
 
-    static func headers(for auth: Auth) -> [(name: String, value: String)] {
+    static func headers(for auth: Auth, version: String = ClaudeVersions.known) -> [(name: String, value: String)] {
         var headers: [(name: String, value: String)] = [
             ("anthropic-version", "2023-06-01"), ("content-type", "application/json"), ("accept", "application/json"),
-            ("user-agent", "ask")
+            ("accept-encoding", "gzip"), ("user-agent", ClaudeVersions.userAgent(version: version))
         ]
         switch auth {
             case .subscription(let token):
-                headers += [("authorization", "Bearer \(token)"), ("anthropic-beta", oauthBetas)]
+                headers += [("authorization", "Bearer \(token)"), ("anthropic-beta", oauthBetas), ("x-app", "cli")]
             case .bearer(let token): headers.append(("authorization", "Bearer \(token)"))
             case .apiKey(let key):
                 headers.append(("x-api-key", key))

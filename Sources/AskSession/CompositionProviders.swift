@@ -10,21 +10,25 @@ internal import Foundation
 
 /// Claude's provider, which says so once when a refreshed sign-in could not be saved (ADR-0091).
 func claudeProvider(_ resolved: ResolvedModel, transport: URLSessionTransport) -> any ModelProvider {
+    _ = transport
+    let claudeTransport = AemiHTTPTransport()
+    let file = NamedConnections.file(for: resolved.connection)
     let authorization = AnthropicAuthorization(
-        file: NamedConnections.file(for: resolved.connection),
+        file: file,
         connection: resolved.connection,
-        transport: transport
+        transport: claudeTransport
     )
     let notice = RotationNotice(provider: "Claude")
     return NoticingProvider(
         base: ClaudeProvider(
             client: AnthropicClient(
-                transport: transport,
+                transport: claudeTransport,
                 endpoint: AnthropicClient.endpoint(
                     environment: resolved.connection == nil ? LaunchEnvironment.values : [:]
                 )
             ),
-            auth: requestAuth(authorization)
+            auth: requestAuth(authorization),
+            versions: ClaudeVersions.beside(file, transport: claudeTransport)
         ),
         notice: { notice.message(unsavedBecause: authorization.unsavedReason) }
     )
@@ -32,14 +36,22 @@ func claudeProvider(_ resolved: ResolvedModel, transport: URLSessionTransport) -
 
 /// Codex's provider, which says so once when a refreshed sign-in could not be saved (ADR-0091).
 func codexProvider(_ resolved: ResolvedModel, transport: URLSessionTransport) -> any ModelProvider {
+    _ = transport
+    let codexTransport = AemiHTTPTransport()
+    let file = NamedConnections.file(for: resolved.connection)
     let access = CodexAccess(
-        file: NamedConnections.file(for: resolved.connection),
-        client: CodexAuthClient(transport: transport),
+        file: file,
+        client: CodexAuthClient(transport: codexTransport),
         connection: resolved.connection
     )
     let notice = RotationNotice(provider: "Codex")
     return NoticingProvider(
-        base: CodexProvider(access: access, transport: transport, session: UUID().uuidString),
+        base: CodexProvider(
+            access: access,
+            transport: codexTransport,
+            session: UUID().uuidString,
+            versions: CodexVersions.beside(file, transport: codexTransport)
+        ),
         notice: { notice.message(unsavedBecause: access.unsavedReason) }
     )
 }

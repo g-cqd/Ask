@@ -14,9 +14,13 @@ public enum CodexOAuth {
     public static let callbackPort: UInt16 = 1455
     public static let callbackPath = "/auth/callback"
     public static let redirectURI = "http://localhost:\(callbackPort)\(callbackPath)"
-    public static let scope = "openid profile email offline_access"
-    /// Names this client to the authorization server.
-    public static let originator = "ask"
+    public static let scope = "openid profile email offline_access api.connectors.read api.connectors.invoke"
+    /// Originator observed from `codex-cli 0.174.0`.
+    public static let originator = "codex_cli_rs"
+    /// Default version when no ``CodexVersions`` cache is consulted.
+    public static var clientVersion: String { CodexVersions.known }
+    /// Default `User-Agent` matching `codex-cli` without machine-specific identifiers.
+    public static var userAgent: String { CodexVersions.userAgent(version: CodexVersions.known) }
 
     /// The address the user opens to sign in.
     public static func authorizeURL(state: String, challenge: String) -> String {
@@ -67,7 +71,8 @@ public enum CodexOAuth {
 
     /// `user` is non-nil whenever there is any userinfo, a password included, so it alone refuses `u:p@host`.
     private static func redirected(_ text: String) -> (code: String, state: String)? {
-        guard let components = URLComponents(string: text), components.scheme == "http", components.host == "localhost",
+        guard let components = URLComponents(string: text), components.scheme == "http",
+            components.host == "localhost" || components.host == "127.0.0.1",
             components.port == Int(callbackPort), components.path == callbackPath, components.user == nil,
             components.fragment == nil || components.fragment == ""
         else { return nil }

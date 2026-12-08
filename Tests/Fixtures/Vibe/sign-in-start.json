@@ -1,0 +1,6 @@
+{
+  "process_id": "00000000-0000-4000-8000-000000000010",
+  "sign_in_url": "https://console.mistral.ai/codestral/cli/authenticate?process_id=00000000-0000-4000-8000-000000000010&complete_token=replay-complete-token",
+  "poll_url": "https://console.mistral.ai/api/vibe/sign-in/poll/replay-poll-token",
+  "expires_at": "2030-01-01T00:10:00+00:00"
+}

@@ -1,0 +1,8 @@
+data: {"id":"vibe_replay_1","object":"chat.completion.chunk","created":1796758929,"model":"zai-glm-5-3-flash-vibe-free","choices":[{"index":0,"delta":{"role":"assistant","content":[{"type":"thinking","thinking":[{"type":"text","text":"Reading sample files."}]}]},"finish_reason":null}]}
+
+data: {"id":"vibe_replay_1","object":"chat.completion.chunk","created":1796758929,"model":"zai-glm-5-3-flash-vibe-free","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"call_vibe_1","type":"function","function":{"name":"read_file","arguments":"{\"path\":\"a.txt\"}"}}]},"finish_reason":null}]}
+
+data: {"id":"vibe_replay_1","object":"chat.completion.chunk","created":1796758929,"model":"zai-glm-5-3-flash-vibe-free","choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":310,"completion_tokens":28,"total_tokens":338}}
+
+data: [DONE]
+

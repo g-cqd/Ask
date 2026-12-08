@@ -13,6 +13,8 @@ public struct ProviderPreset: Sendable, Equatable {
     let login: String?
     /// The environment variable that moves the service's address, when one may.
     let addressVariable: String?
+    /// Default wire headers for the service (overridden by user-configured headers).
+    let headers: [String: String]
 
     /// Every preset, in name order.
     // @dl:accept -- a table of data: its rows repeat their shape by being rows, and a loop over a second table would hide it
@@ -27,7 +29,13 @@ public struct ProviderPreset: Sendable, Equatable {
         ProviderPreset("huggingface", "https://router.huggingface.co/v1", "HF_TOKEN"),
         ProviderPreset("kimi-coding", "https://api.kimi.com/coding/v1", "KIMI_API_KEY"),
         // @dl:accept -- two rows that carry a sign-in share that shape; the table is data
-        ProviderPreset("mistral", "https://api.mistral.ai/v1", "MISTRAL_API_KEY", login: "mistral-vibe"),
+        ProviderPreset(
+            "mistral",
+            "https://api.mistral.ai/v1",
+            "MISTRAL_API_KEY",
+            login: "mistral-vibe",
+            headers: ["user-agent": VibeSignIn.clientUserAgent]
+        ),
         ProviderPreset("moonshotai", "https://api.moonshot.ai/v1", "MOONSHOT_API_KEY"),
         ProviderPreset("moonshotai-cn", "https://api.moonshot.cn/v1", "MOONSHOT_API_KEY"),
         ProviderPreset("nvidia", "https://integrate.api.nvidia.com/v1", "NVIDIA_API_KEY"),
@@ -88,13 +96,15 @@ public struct ProviderPreset: Sendable, Equatable {
         _ baseURL: String,
         _ keyVariable: String?,
         login: String? = nil,
-        addressVariable: String? = nil
+        addressVariable: String? = nil,
+        headers: [String: String] = [:]
     ) {
         self.name = name
         self.baseURL = baseURL
         self.keyVariable = keyVariable
         self.login = login
         self.addressVariable = addressVariable
+        self.headers = headers
     }
 
     /// Where the service is served: the address its variable gives, with the path chat completions live under, or the

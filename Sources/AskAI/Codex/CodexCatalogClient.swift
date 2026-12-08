@@ -3,23 +3,34 @@ public import Foundation
 
 /// Reads the account's Codex model list, not a static catalog shared by unrelated accounts.
 public struct CodexCatalogClient: Sendable {
-    /// The probed, versioned catalog endpoint. It is also part of the cache's authority key.
-    public static let endpoint = URL.constant("https://chatgpt.com/backend-api/codex/models?client_version=0.163.0")
+    /// The default versioned catalog endpoint (also part of the cache's authority key).
+    public static let endpoint = CodexVersions.catalogURL(version: CodexVersions.known)
     private let transport: any HTTPTransport
+    private let versions: CodexVersions?
 
-    /// A client sending through `transport`.
-    public init(transport: any HTTPTransport) { self.transport = transport }
+    /// A client sending through `transport`, optionally reading live versions from `versions`.
+    public init(transport: any HTTPTransport, versions: CodexVersions? = nil) {
+        self.transport = transport
+        self.versions = versions
+    }
 
     /// The listed text models, in the server's priority order.
-    /// - Parameter credentials: the account's current credentials, obtained through ``CodexAccess``.
-    /// - Returns: a nonempty list of models usable as defaults.
-    /// - Throws: a ``ModelCatalogError`` or the transport's error.
-    public func models(credentials: CodexCredentials) async throws -> [CatalogModel] {
-        // Required by the live endpoint; this is the probed catalog schema version, not ask's user-agent identity.
-        var request = HTTPRequest.account("GET", Self.endpoint)
+    public func models(credentials: CodexCredentials, now: Double = Date().timeIntervalSince1970) async throws
+        -> [CatalogModel]
+    {
+        let version = await versions?.current(now: now) ?? CodexVersions.known
+        var request = HTTPRequest.account(
+            "GET",
+            CodexVersions.catalogURL(version: version),
+            userAgent: CodexVersions.userAgent(version: version),
+            accept: "*/*",
+            acceptEncoding: "gzip"
+        )
         request.headers += [
+            ("version", version),
             ("authorization", "Bearer " + credentials.accessToken),
-            ("chatgpt-account-id", credentials.accountID), ("originator", CodexOAuth.originator)
+            ("chatgpt-account-id", credentials.accountID),
+            ("originator", CodexOAuth.originator)
         ]
         let reply = try await transport.collecting(request, limit: 2 << 20)
         guard reply.status == 200 else { throw ModelCatalogError.refused(status: reply.status) }

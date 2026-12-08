@@ -32,23 +32,34 @@ struct ProviderEndpoint: Sendable {
         self.headers = headers
     }
 
-    /// Sends `body` as a server-sent-events request and streams what `decoder` makes of the answer.
-    /// - Parameters:
-    ///   - body: the encoded request.
-    ///   - decoder: the protocol's decoder.
-    /// - Returns: the events; the stream throws a ``ProviderStreamError``.
-    func stream<Decoder: ModelEventDecoding>(_ body: [UInt8], decoder: Decoder.Type)
-        -> AsyncThrowingStream<ModelEvent, any Error>
-    {
+    /// Builds the wire ``HTTPRequest`` for `body`, applying defaults and replacing any header named in `headers`.
+    static func makeRequest(
+        url: URL,
+        apiKey: String?,
+        headers: [String: String],
+        body: [UInt8]
+    ) -> HTTPRequest {
         var fields: [(name: String, value: String)] = [
-            ("content-type", "application/json"), ("accept", "text/event-stream"), ("user-agent", "ask")
+            ("content-type", "application/json"), ("accept", "text/event-stream"), ("accept-encoding", "gzip")
         ]
         if let apiKey, !apiKey.isEmpty { fields.append(("authorization", "Bearer \(apiKey)")) }
         for (name, value) in headers.sorted(by: { $0.key < $1.key }) {
-            fields.removeAll { $0.name == name.lowercased() }
-            fields.append((name: name, value: value))
+            let lower = name.lowercased()
+            fields.removeAll { $0.name.lowercased() == lower }
+            fields.append((name: lower, value: value))
         }
-        let http = HTTPRequest(url: url, method: "POST", headers: fields, body: body)
-        return ProviderStream.events(http, over: transport, decoder: decoder, succeeds: { (200 ... 299).contains($0) })
+        return HTTPRequest(url: url, method: "POST", headers: fields, body: body, allowsRedirects: false)
+    }
+
+    /// Sends `body` as a server-sent-events request and streams what `decoder` makes of the answer.
+    func stream<Decoder: ModelEventDecoding>(_ body: [UInt8], decoder: Decoder.Type)
+        -> AsyncThrowingStream<ModelEvent, any Error>
+    {
+        ProviderStream.events(
+            Self.makeRequest(url: url, apiKey: apiKey, headers: headers, body: body),
+            over: transport,
+            decoder: decoder,
+            succeeds: { (200 ... 299).contains($0) }
+        )
     }
 }

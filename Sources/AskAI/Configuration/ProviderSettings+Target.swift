@@ -43,7 +43,9 @@ extension ProviderSettings {
         if [Self.anthropic, Self.codex, Self.agy, Self.apple, CopilotProtocol.name].contains(name) { return nil }
         let target = try target(name, environment: environment, storedKeys: storedKeys)
         let (url, key) = try endpoint(of: target, environment: environment, storedKeys: storedKeys)
-        return Listing(name: name, baseURL: url, apiKey: key, headers: target.entry.headers ?? [:])
+        let headers = (target.preset?.headers ?? [:])
+            .merging(target.entry.headers ?? [:]) { _, configured in configured }
+        return Listing(name: name, baseURL: url, apiKey: key, headers: headers)
     }
 
     /// The configured provider or preset called `name`.

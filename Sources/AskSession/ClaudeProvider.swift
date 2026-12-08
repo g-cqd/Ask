@@ -8,12 +8,25 @@ internal import Foundation
 struct ClaudeProvider: ModelProvider {
     let client: AnthropicClient
     let auth: @Sendable () async throws -> AnthropicClient.Auth
+    let versions: ClaudeVersions?
+
+    init(
+        client: AnthropicClient,
+        auth: @escaping @Sendable () async throws -> AnthropicClient.Auth,
+        versions: ClaudeVersions? = nil
+    ) {
+        self.client = client
+        self.auth = auth
+        self.versions = versions
+    }
 
     func stream(_ request: ModelRequest) -> AsyncThrowingStream<ModelEvent, any Error> {
-        let (client, auth) = (client, auth)
+        let (client, auth, versions) = (client, auth, versions)
         return ModelStream.after {
+            let now = Date().timeIntervalSince1970
             let auth = try await auth()
-            return client.stream(request, auth: auth)
+            let version = await versions?.current(now: now) ?? ClaudeVersions.known
+            return client.stream(request, auth: auth, version: version)
         }
     }
 }

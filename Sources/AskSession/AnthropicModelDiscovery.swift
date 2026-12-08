@@ -8,7 +8,7 @@ package enum AnthropicModelDiscovery {
         connection: ConnectionRecord? = nil
     ) -> AnthropicModelCatalog {
         let file = NamedConnections.file(for: connection, environment: environment)
-        let transport = URLSessionTransport()
+        let transport = AemiHTTPTransport()
         let owner = AnthropicAuthorization(file: file, connection: connection, transport: transport)
         let endpoint = AnthropicClient.endpoint(environment: connection == nil ? environment : [:])
             .deletingLastPathComponent().appending(path: "models")

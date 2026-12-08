@@ -1,0 +1,19 @@
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "zai-glm-5-3-flash-vibe-free",
+      "object": "model",
+      "created": 1796758924,
+      "owned_by": "mistralai",
+      "max_context_length": 200000
+    },
+    {
+      "id": "mistral-vibe-cli-latest",
+      "object": "model",
+      "created": 1796758924,
+      "owned_by": "mistralai",
+      "max_context_length": 256000
+    }
+  ]
+}

@@ -4,18 +4,21 @@ public struct CodexModelCatalog: Sendable {
     private let cache: ModelCatalogFile
     private let transport: any HTTPTransport
     private let connection: ConnectionRecord?
+    private let versions: CodexVersions?
 
     /// Discovery using only ask's own credentials and a replaceable catalog file.
     public init(
         credentials: CredentialFile,
         cache: ModelCatalogFile,
         transport: any HTTPTransport,
-        connection: ConnectionRecord? = nil
+        connection: ConnectionRecord? = nil,
+        versions: CodexVersions? = nil
     ) {
         self.credentials = credentials
         self.cache = cache
         self.transport = transport
         self.connection = connection
+        self.versions = versions
     }
 
     /// A fresh local snapshot for the current account, without refreshing tokens or using a network.
@@ -55,7 +58,8 @@ public struct CodexModelCatalog: Sendable {
             if let connection { throw ConnectionError.signInRequired(name: connection.name, provider: .codex) }
             throw CodexAccessError.signedOut
         }
-        let models = try await CodexCatalogClient(transport: transport).models(credentials: current)
+        let models = try await CodexCatalogClient(transport: transport, versions: versions)
+            .models(credentials: current, now: now)
         do { try cache.save(models, scope: scope(for: current), now: now) } catch {
             notices.append("Downloaded model catalog could not be cached: \(error)")
         }

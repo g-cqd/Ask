@@ -87,13 +87,18 @@ struct CodexCatalogClientTests {
         let transport = SequencedTransport([.json(200, #"{"models":[{"slug":"m"}]}"#)])
         _ = try await CodexCatalogClient(transport: transport).models(credentials: Self.credentials)
         let request = try #require(transport.sent.first)
-        #expect(request.url.absoluteString == "https://chatgpt.com/backend-api/codex/models?client_version=0.163.0")
+        #expect(
+            request.url.absoluteString
+                == "https://chatgpt.com/backend-api/codex/models?client_version=\(CodexOAuth.clientVersion)"
+        )
         #expect(request.method == "GET")
         let headers = Dictionary(uniqueKeysWithValues: request.headers.map { ($0.name.lowercased(), $0.value) })
         #expect(headers["authorization"] == "Bearer access-test")
         #expect(headers["chatgpt-account-id"] == "account-test")
-        #expect(headers["originator"] == "ask")
-        #expect(headers["accept"] == "application/json")
+        #expect(headers["originator"] == "codex_cli_rs")
+        #expect(headers["version"] == CodexOAuth.clientVersion)
+        #expect(headers["user-agent"] == CodexOAuth.userAgent)
+        #expect(headers["accept"] == "*/*")
         #expect(!String(describing: request).contains("refresh-test"))
     }
 

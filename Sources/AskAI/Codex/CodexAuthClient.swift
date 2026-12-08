@@ -59,7 +59,10 @@ public struct CodexAuthClient: Sendable {
             "POST",
             URL.constant(CodexOAuth.tokenEndpoint),
             contentType: "application/x-www-form-urlencoded",
-            body: Array(body.utf8)
+            body: Array(body.utf8),
+            userAgent: nil,
+            accept: "*/*",
+            acceptEncoding: "gzip"
         )
         let reply: (status: Int, body: [UInt8])
         do { reply = try await transport.collecting(request) } catch { throw .transport(String(describing: error)) }

@@ -7,13 +7,15 @@ internal import Foundation
 package enum ModelDiscovery {
     package static func codex(environment: [String: String], connection: ConnectionRecord? = nil) -> CodexModelCatalog {
         let credentials = NamedConnections.file(for: connection, environment: environment)
+        let transport = AemiHTTPTransport()
         return CodexModelCatalog(
             credentials: credentials,
             cache: ModelCatalogFile(
                 url: credentials.url.deletingLastPathComponent().appending(path: "models-codex.json")
             ),
-            transport: URLSessionTransport(),
-            connection: connection
+            transport: transport,
+            connection: connection,
+            versions: CodexVersions.beside(credentials, transport: transport)
         )
     }
 

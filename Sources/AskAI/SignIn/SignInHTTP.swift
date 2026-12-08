@@ -24,6 +24,21 @@ struct SignInHTTP: Sendable {
     private static let limit = 64 << 10
 
     let transport: any HTTPTransport
+    let userAgent: String?
+    let accept: String?
+    let acceptEncoding: String?
+
+    init(
+        transport: any HTTPTransport,
+        userAgent: String? = nil,
+        accept: String? = "application/json",
+        acceptEncoding: String? = nil
+    ) {
+        self.transport = transport
+        self.userAgent = userAgent
+        self.accept = accept
+        self.acceptEncoding = acceptEncoding
+    }
 
     func get(_ url: URL) async throws(SignInError) -> Reply { try await send(url, method: "GET", body: []) }
 
@@ -32,7 +47,14 @@ struct SignInHTTP: Sendable {
     }
 
     private func send(_ url: URL, method: String, body: [UInt8]) async throws(SignInError) -> Reply {
-        let request = HTTPRequest.account(method, url, body: body)
+        let request = HTTPRequest.account(
+            method,
+            url,
+            body: body,
+            userAgent: userAgent,
+            accept: accept,
+            acceptEncoding: acceptEncoding
+        )
         do {
             let reply = try await transport.collecting(request, limit: Self.limit)
             return Reply(status: reply.status, body: reply.body)
