@@ -32,8 +32,9 @@ public struct RequestContext: Sendable, Equatable {
     ///   - context: the entries, root first.
     ///   - reach: entries before it have their output and reasoning cleared (``ContextClearing``, roadmap 0032).
     public init(_ context: [SessionEntry], clearingBefore reach: Int? = nil) {
+        let kept = reach == nil ? [] : ContextClearing.keptCalls(in: context)
         for (index, entry) in context.enumerated() {
-            add(index < (reach ?? 0) ? ContextClearing.cleared(entry.payload) : entry.payload)
+            add(index < (reach ?? 0) ? ContextClearing.cleared(entry.payload, keeping: kept) : entry.payload)
         }
         answerOutstanding()
     }

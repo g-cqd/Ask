@@ -21,7 +21,8 @@ struct ContextClearingTests {
         compactedFirst: Bool = false,
         between: SessionPayload? = nil,
         at: Int = 0,
-        rewritten: Int? = nil
+        rewritten: Int? = nil,
+        tool: (Int) -> String = { _ in "bash" }
     ) throws -> [SessionEntry] {
         let input = try JSONObject(validating: Array("{}".utf8))
         var payloads: [SessionPayload] = compactedFirst ? [] : [.user("start")]
@@ -32,7 +33,7 @@ struct ContextClearingTests {
                 model: "x",
                 blocks: [
                     .thinking(text: "why \(round)", signature: "sig\(round)"),
-                    .toolCall(id: "t\(round)", name: "bash", input: input)
+                    .toolCall(id: "t\(round)", name: tool(round), input: input)
                 ],
                 stopReason: .toolUse,
                 usage: TokenUsage(input: tokens),
@@ -90,6 +91,18 @@ struct ContextClearingTests {
         let thinking = messages.flatMap(\.blocks).filter { if case .thinking = $0 { true } else { false } }
         #expect(thinking.count < 8 && !thinking.isEmpty, "earlier reasoning leaves, the latest stays")
         #expect(RequestContext(entries).messages != messages, "without a reach the request is as before")
+    }
+
+    @Test func `a skill's instructions are kept whole when the outputs around them are cleared`() throws {
+        let entries = try context(sizes: Array(repeating: 1_000, count: 7) + [95_000]) { $0 == 0 ? "skill" : "bash" }
+        let reach = try #require(ContextClearing.reach(in: entries, at: 90_000, keepingRecentBytes: 100_000))
+        let results = RequestContext(entries, clearingBefore: reach).messages.flatMap(\.blocks)
+            .compactMap { block -> String? in
+                if case .toolResult(_, let content, _, _) = block { return content }
+                return nil
+            }
+        #expect(results.first == Self.big, "the skill's result is whole")
+        #expect(results.dropFirst().first?.hasPrefix("[ask left this output out") == true, "the next output is cleared")
     }
 
     @Test func `a clearing that frees too little is not made, so the cache is not broken for it`() throws {

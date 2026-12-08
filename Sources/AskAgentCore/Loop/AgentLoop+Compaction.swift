@@ -86,6 +86,11 @@ extension AgentLoop {
     /// Each tool result in a summary request that had to be made smaller keeps at most this much of its output.
     static var clippedResultBytes: Int { 4_096 }
 
+    /// `summary`, followed by the skills loaded in `summarised` when there were any (``Compaction/skillsNote(for:)``).
+    static func noting(_ summarised: ArraySlice<SessionEntry>, after summary: String) -> String {
+        Compaction.skillsNote(for: summarised).map { summary + "\n\n" + $0 } ?? summary
+    }
+
     /// Asks the model to summarise everything before the kept tail.
     ///
     /// The first request is the context as last sent plus the instruction, so the provider reads it from its cache
@@ -121,21 +126,22 @@ extension AgentLoop {
             let text = Self.text(of: response)
             // No summary from the model, as a reasoning model out of reply budget does: record the part instead.
             let summary = !text.allSatisfy(\.isWhitespace) ? text : Compaction.record(of: context[..<cut])
-            return (summary, response.usage, context[cut].id)
+            return (Self.noting(context[..<cut], after: summary), response.usage, context[cut].id)
         } catch .contextOverflow {
+            let kept = ContextClearing.keptCalls(in: context[..<cut])
             let sent = context[..<cut].enumerated()
                 .map { index, entry in
                     index < (reach ?? 0)
                         ? SessionEntry(
                             id: entry.id,
                             parentID: entry.parentID,
-                            payload: ContextClearing.cleared(entry.payload)
+                            payload: ContextClearing.cleared(entry.payload, keeping: kept)
                         )
                         : entry
                 }
             let older = Compaction.clippingResults(sent, toBytes: Self.clippedResultBytes)
             let made = try await summariseInParts(older, instruction: instruction, events: events)
-            return (made.summary, made.usage, context[cut].id)
+            return (Self.noting(context[..<cut], after: made.summary), made.usage, context[cut].id)
         }
     }
 

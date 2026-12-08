@@ -14,6 +14,22 @@ enum ContextClearing {
     /// The share of the compaction threshold that triggers a clearing.
     static let share = 0.6
 
+    /// The tools whose results a clearing keeps: a skill's instructions guide the rest of the work, and a model that lost them would
+    /// go on without them and not know it (the Agent Skills guide; owner, 2026-12-08). They are short beside the outputs cleared.
+    static let keptTools: Set<String> = ["skill"]
+
+    /// The calls in `context` to a tool in ``keptTools``, by id.
+    static func keptCalls(in context: some Sequence<SessionEntry>) -> Set<String> {
+        var kept = Set<String>()
+        for entry in context {
+            guard case .response(let response, _) = entry.payload else { continue }
+            for case .toolCall(let id, let name, _) in response.blocks where keptTools.contains(name) {
+                kept.insert(id)
+            }
+        }
+        return kept
+    }
+
     /// What stands in for an output that was cleared.
     static func stub(for content: String) -> String {
         let lines = content.utf8.reduce(1) { $1 == 0x0A ? $0 + 1 : $0 }
@@ -65,10 +81,11 @@ enum ContextClearing {
         earlier - size >= Swift.max(minimumBytes / 8, earlier / 8)
     }
 
-    /// `payload` as a request before the reach sends it.
-    static func cleared(_ payload: SessionPayload) -> SessionPayload {
+    /// `payload` as a request before the reach sends it; the result of a call in `kept` as it is.
+    static func cleared(_ payload: SessionPayload, keeping kept: Set<String> = []) -> SessionPayload {
         switch payload {
             case .toolResult(let id, let content, let isError, let images, let facts):
+                guard !kept.contains(id) else { return payload }
                 let stub = stub(for: content)
                 guard content.utf8.count > stub.utf8.count || !images.isEmpty else { return payload }
                 return .toolResult(callID: id, content: stub, isError: isError, images: [], facts: facts)
@@ -92,9 +109,10 @@ enum ContextClearing {
 
     /// The bytes a clearing of `entries` frees: their outputs and their reasoning.
     private static func freed(_ entries: ArraySlice<SessionEntry>) -> Int {
-        entries.reduce(0) { total, entry in
+        let kept = keptCalls(in: entries)
+        return entries.reduce(0) { total, entry in
             switch entry.payload {
-                case .toolResult(_, let content, _, _, _): total + content.utf8.count
+                case .toolResult(let id, let content, _, _, _): kept.contains(id) ? total : total + content.utf8.count
                 case .response(let response, _):
                     total + response.blocks.filter(isReasoning).reduce(0) { $0 + reasoningBytes($1) }
                 default: total

@@ -13,6 +13,8 @@ use, so the ones you wrote for Claude Code, Codex, pi, opencode, Mistral Vibe or
 - `/skill:NAME request` asks for one yourself, and `/` lists them. A `/skill:NAME` later in a message attaches that skill too, drawn
   like a link so you can see it will be: type `/` at the start of any word to pick one. Each skill named is attached once; a name ask
   does not know stays text.
+- A skill the model loaded stays in the conversation when ask clears old tool output to save room; after a compaction, the
+  summary names the skills that were loaded, so the model loads them again when it still needs them.
 - A skill only gives instructions; it grants no permission.
 - **A project's skills load only once you trust them**: run `ask trust --skills` at a terminal, another one than ask's (its `!`
   commands have no terminal, as the model's do not, so `ask trust` refuses there). A running ask offers the skills you trusted at
