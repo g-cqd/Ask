@@ -33,7 +33,7 @@ public struct WriteTool: ArgumentTool {
             .described("The exact text to replace, enough of it to match once.").optional
         ToolProperty.string("new_text").described("What replaces old_text.").optional
         ToolProperty.boolean("replace_all").described("Replace every match.").optional
-        SandboxRequest.property
+        SandboxRequest.fileProperty
     }
 
     public init() {}

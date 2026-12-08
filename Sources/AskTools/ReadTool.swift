@@ -58,7 +58,7 @@ public struct ReadTool: ArgumentTool {
         ToolProperty.integer("max_images", minimum: 1, maximum: 20).described(Self.pictures).optional
         ToolProperty.boolean("render").described("PDF: every page as a picture, also a page that has text.").optional
         // @dl:accept -- the file tools share a tool's shape: a schema, an empty init, and a run that asks the sandbox first
-        SandboxRequest.property
+        SandboxRequest.fileProperty
     }
 
     /// Executable path of `ask` for out-of-process Seatbelt media decoding (`ask decode-media`, N-A2).

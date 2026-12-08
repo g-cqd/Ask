@@ -46,6 +46,19 @@ struct ToolDescriptionsTests {
         return silent(in: schema).map { definition.name + ": " + $0 }
     }
 
+    @Test func `a file tool's sandbox narrows paths only; the command's narrows the network too`() throws {
+        func sandbox(_ definition: ToolDefinition) throws -> [String: Any] {
+            let schema = try JSONSerialization.jsonObject(with: Data(definition.inputSchema.bytes)) as? [String: Any]
+            let properties = schema?["properties"] as? [String: Any]
+            return try #require((properties?["sandbox"] as? [String: Any])?["properties"] as? [String: Any])
+        }
+        for tool in [ReadTool().definition, WriteTool().definition] {
+            let fields = try sandbox(tool)
+            #expect(Set(fields.keys) == ["read", "write"], "\(tool.name)")
+        }
+        #expect(Set(try sandbox(BashTool(jobs: JobTable()).definition).keys) == ["network", "read", "write", "session"])
+    }
+
     @Test func `every argument of every tool, at any depth, says what it is, or the object holding it does`() throws {
         let silent: [String] = try Self.declared.flatMap { try Self.silent(in: $0) }
         #expect(silent.isEmpty, "say what each is, with described(_:) or a field's description: \(silent)")
