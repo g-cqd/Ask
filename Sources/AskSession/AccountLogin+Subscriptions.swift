@@ -23,10 +23,11 @@ extension AccountLogin {
             .run(show: self.show, paste: { await interaction.ask("Paste the address here:", secret: false) })
     }
 
-    /// The Antigravity sign-in, for the user's own Google account (ADR-0073). The application's client secret is found in the installed
-    /// `agy` and confirmed with Google before any URL is shown, so nobody signs in only to be refused afterwards. It is never printed.
+    /// The Antigravity sign-in, for the user's own Google account (ADR-0073). The application's client secret is decoded
+    /// from the bundled obfuscated payload (falling back to any installed `agy` binary if rotated) and confirmed with Google
+    /// before any URL is shown, so nobody signs in only to be refused afterwards. It is never printed.
     func agy() async throws -> AgyCredentials {
-        let secret = try await installedClientSecret(transport: transport)
+        let secret = try await resolvedClientSecret(transport: transport)
         let pending = AgyPendingSignIn.begin()
         interaction.say("Open this URL and sign in with the Google account to use:\n\n  \(pending.url)\n")
         guard let pasted = await interaction.ask("Then paste the code it shows:", secret: false) else {

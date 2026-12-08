@@ -9,7 +9,8 @@ public enum AgySecretError: Error, Equatable, CustomStringConvertible {
     public var description: String {
         switch self {
             case .binaryNotFound:
-                "the Antigravity CLI (agy) was not found; install it, or set AGY_BINARY to its path"
+                "the bundled Antigravity client secret was rejected and the Antigravity CLI (agy) was not found; "
+                    + "update ask, install agy, or set AGY_BINARY to its path"
             // @dl:accept -- per-case sentences in a description switch; the only shared shape is the switch, not any logic
             case .unreadable(let path): "cannot read \(path)"
             case .noCandidates: "the installed agy holds no OAuth client secret ask recognises"

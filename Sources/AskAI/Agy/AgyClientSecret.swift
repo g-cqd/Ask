@@ -104,6 +104,23 @@ public enum AgyClientSecret {
         return nil
     }
 
+    /// Resolves the Antigravity client secret: tries the obfuscated bundled secret first (confirming it with Google so no
+    /// local `agy` binary is required), and falls back to scanning a locally installed `agy` binary only if Google rejects
+    /// the bundled value with `invalid_client`.
+    public static func resolve(
+        transport: any HTTPTransport,
+        bundled: String = AgyBundledSecret.decode(),
+        locateBinary: @Sendable () -> String?,
+        scanFile: @Sendable (URL) throws(AgySecretError) -> [String] = { try candidates(inFileAt: $0) }
+    ) async throws -> String {
+        if !bundled.isEmpty, let accepted = try await verified([bundled], transport: transport) { return accepted }
+        guard let path = locateBinary() else { throw AgySecretError.binaryNotFound }
+        let found = try scanFile(URL(filePath: path))
+        guard !found.isEmpty else { throw AgySecretError.noCandidates }
+        guard let secret = try await verified(found, transport: transport) else { throw AgySecretError.notVerified }
+        return secret
+    }
+
     private static func probe(_ candidate: String) -> HTTPRequest {
         AgyOAuth.tokenRequest(fields: [
             ("client_id", AgyOAuth.clientID), ("client_secret", candidate), ("grant_type", "authorization_code"),

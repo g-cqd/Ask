@@ -49,3 +49,21 @@ evidence rule says its code is run against edge cases before anything is adopted
   routing on a User-Agent starting with `antigravity/cli/`, a first-party identity claim. ask's rule elsewhere is to identify itself
   honestly (ADR-0007). Probing whether an honest identity works is the first live step; the answer, and the owner's choice if it does
   not, belong in a new record.
+
+## Amendment (2026-12-08): obfuscated bundled secret with local-binary fallback
+
+Decision 3 and Decision 4 are amended so `ask login agy` no longer requires installing the ~250 MB `agy` CLI binary:
+
+1. **Bundled obfuscated payload (`AgyBundledSecret`)**: `Sources/AskAI/Agy/AgyBundledSecret.swift` stores the verified
+   35-byte Desktop OAuth client secret as a two-pass layered byte array + SplitMix64 keys decoded only at runtime through
+   `ObfuscationRuntime` (`SI.v` from `g-cqd/Obfuscation`, zero macro/compiler-plugin overhead). The plaintext string is
+   never stored in source, printed, logged, or placed in any error message.
+2. **Bundled-first verification with local-binary fallback (`AgyClientSecret.resolve`)**: sign-in and secret recovery
+   probe Google's token endpoint (`Go-http-client/2.0`) with the runtime-decoded bundled secret first; HTTP 400
+   `invalid_grant` confirms it with zero disk I/O and no local `agy` installation. Only if Google rejects the bundled
+   value with `invalid_client` does ask fall back to locating (`AGY_BINARY`, `$PATH`, standard paths) and scanning a
+   locally installed `agy` binary.
+3. **Automated refresh and release verification**: `Scripts/update-agy-secret.py` fetches the official SHA-256-verified
+   `antigravity-cli` archive, extracts and verifies the secret against Google, and re-encodes `AgyBundledSecret.swift`
+   whenever it changes. GitHub Actions runs this check during release workflows and refreshes `AgyBundledSecret.swift`
+   via automated pull requests.

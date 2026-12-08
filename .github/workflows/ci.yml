@@ -34,10 +34,30 @@ jobs:
       NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
       NOTARY_ISSUER: ${{ secrets.NOTARY_ISSUER }}
 
+  verify-agy-secret:
+    name: Release · Verify Antigravity Bundled Secret
+    if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Setup · Check Out Sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Verify · Self-Test Updater
+        run: python3 -B Scripts/test-update-agy-secret.py
+      - name: Verify · Check Against Latest agy CLI
+        run: |
+          if ! python3 -B Scripts/update-agy-secret.py --check; then
+            echo "::error::Bundled Antigravity secret is out of date. Run the 'Refresh Antigravity Secret' workflow (or Scripts/update-agy-secret.py) and re-tag."
+            exit 1
+          fi
+
   publish:
     name: Release
-    needs: ci
-    if: ${{ needs.ci.outputs.publish == 'true' && needs.ci.result == 'success' }}
+    needs: [ci, verify-agy-secret]
+    if: ${{ needs.ci.outputs.publish == 'true' && needs.ci.result == 'success' && (needs.verify-agy-secret.result == 'success' || needs.verify-agy-secret.result == 'skipped') }}
     uses: g-cqd/swift-ci/.github/workflows/publish.yml@7aa5bb62b57701ff1f02d3c180ed26212d4ef4b1 # v0.1.9
     permissions:
       contents: write

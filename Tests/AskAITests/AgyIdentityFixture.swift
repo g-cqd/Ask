@@ -11,5 +11,5 @@ enum AgyIdentityFixture {
             + "(aidev_client; os_type=darwin; arch=\(arch); cl=1038183979; auth_method=consumer)"
     }
 
-    static let goClient = "Go-http-client/1.1"
+    static let goClient = "Go-http-client/2.0"
 }

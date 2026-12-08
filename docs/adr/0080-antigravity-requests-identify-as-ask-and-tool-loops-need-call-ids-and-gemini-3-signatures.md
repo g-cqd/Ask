@@ -86,6 +86,7 @@ verified and replaced the earlier assumptions:
    `toolConfig`. Effort-stripped `modelVersion` signatures and trailing text-part `thoughtSignature` values round-trip cleanly.
 5. **Stored credentials whose recorded `scopes` omit `https://www.googleapis.com/auth/aicode`** are rejected (`AgyAccessError.missingScope`)
    before any network call.
-6. **Google's token endpoint** (sign-in, refresh, client-secret verification) **and `agy`'s update service send `Go-http-client/1.1`**.
+6. **Google's token endpoint** (sign-in, refresh, client-secret verification) **and `agy`'s update service send `Go-http-client/2.0`**
+   (matching Go's `net/http` HTTP/2 wire header captured from `agy 1.5.26`).
 
 ADR-0007's honest identity no longer holds for Antigravity, and ADR-0109's decisions 5 and 6 are superseded by this amendment.

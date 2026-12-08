@@ -14,8 +14,8 @@ enum AgyCloud {
             + "cl=\(AgyVersions.knownChangelist); auth_method=consumer)"
     }
 
-    /// The `User-Agent` of Go's HTTP client, which `agy` sends to Google's sign-in endpoints and its update service.
-    static let goClientUserAgent = "Go-http-client/1.1"
+    /// The `User-Agent` of Go's HTTP/2 client, which `agy` sends over TLS/ALPN to Google's sign-in endpoints and its update service.
+    static let goClientUserAgent = "Go-http-client/2.0"
 
     /// This Mac's architecture as Go names it.
     private static var architecture: String {

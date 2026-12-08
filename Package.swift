@@ -50,6 +50,7 @@ let package = Package(
         .package(url: "https://github.com/g-cqd/AemiSearch.git", from: "0.1.1"),
         .package(url: "https://github.com/g-cqd/Aemi.git", from: "0.1.0"),
         .package(url: "https://github.com/g-cqd/AemiHTTP.git", revision: "edce5af405a70b54f19fc63865ea7486cf8ffb22"),
+        .package(url: "https://github.com/g-cqd/Obfuscation.git", from: "0.1.1"),
         .package(url: "https://github.com/swiftlang/swift-subprocess.git", .upToNextMinor(from: "1.0.2")),
         .package(url: "https://github.com/apple/swift-argument-parser.git", .upToNextMinor(from: "1.8.2"))
     ],
@@ -87,6 +88,7 @@ let package = Package(
                 .product(name: "HTTPCore", package: "AemiHTTP"),
                 .product(name: "HTTPDeflate", package: "AemiHTTP"),
                 .product(name: "HTTPTransport", package: "AemiHTTP"),
+                .product(name: "ObfuscationRuntime", package: "Obfuscation"),
                 .product(name: "AemiRegex", package: "AemiRegex"), .product(name: "AemiRuntime", package: "Aemi")
             ],
             path: "Sources/AskAI",
