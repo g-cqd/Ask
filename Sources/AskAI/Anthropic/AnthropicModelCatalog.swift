@@ -11,6 +11,7 @@ public struct AnthropicModelCatalog: Sendable {
     private let cacheDisabled: Bool
     private let transport: any HTTPTransport
     private let connectionID: UUID?
+    private let versions: ClaudeVersions?
     private let authorize: @Sendable (Double) async throws -> AnthropicClient.Auth
     private let cachedAuthorization: @Sendable (Double) throws -> AnthropicClient.Auth?
 
@@ -20,6 +21,7 @@ public struct AnthropicModelCatalog: Sendable {
     ///   - cache: the optional file; addresses that may contain credentials must not be persisted.
     ///   - transport: what sends requests.
     ///   - connectionID: the stable registration identity, when this is a named connection.
+    ///   - versions: dynamic Claude Code version keeper; defaults to `ClaudeVersions.known` when nil.
     ///   - authorize: the credential owner's authorization for a request at the given wall time.
     ///   - cachedAuthorization: current authorization without a network or a write; nil when none is available.
     public init(
@@ -27,6 +29,7 @@ public struct AnthropicModelCatalog: Sendable {
         cache: ModelCatalogFile?,
         transport: any HTTPTransport,
         connectionID: UUID? = nil,
+        versions: ClaudeVersions? = nil,
         authorize: @escaping @Sendable (Double) async throws -> AnthropicClient.Auth,
         cachedAuthorization: @escaping @Sendable (Double) throws -> AnthropicClient.Auth?
     ) {
@@ -36,6 +39,7 @@ public struct AnthropicModelCatalog: Sendable {
         self.cache = sensitive ? nil : cache
         self.transport = transport
         self.connectionID = connectionID
+        self.versions = versions
         self.authorize = authorize
         self.cachedAuthorization = cachedAuthorization
     }
@@ -77,7 +81,8 @@ public struct AnthropicModelCatalog: Sendable {
             return current
         }
         let auth = try await authorize(now)
-        let downloaded = try await AnthropicCatalogClient(transport: transport, endpoint: url).models(auth: auth)
+        let downloaded = try await AnthropicCatalogClient(transport: transport, endpoint: url, versions: versions)
+            .models(auth: auth, now: now)
         notices += downloaded.notices
         if downloaded.complete, let cache {
             do { try cache.save(downloaded.models, scope: scope(for: auth), now: now) } catch {

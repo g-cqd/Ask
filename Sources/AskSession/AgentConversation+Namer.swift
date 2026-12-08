@@ -18,7 +18,7 @@ extension AgentConversation {
             case .numbered: return nil
             case .model:
                 guard let model = await namingModel() else { return await ThreadNamer.name(for: text) }
-                let provider = makeProvider(model, transport: URLSessionTransport())
+                let provider = makeProvider(model, transport: AemiHTTPTransport.shared)
                 return await ThreadNamer.name(for: text, by: provider, model: model.model, within: .seconds(15))
             case .onDevice: return await ThreadNamer.name(for: text)
         }

@@ -8,7 +8,7 @@ package enum AnthropicModelDiscovery {
         connection: ConnectionRecord? = nil
     ) -> AnthropicModelCatalog {
         let file = NamedConnections.file(for: connection, environment: environment)
-        let transport = AemiHTTPTransport()
+        let transport = AemiHTTPTransport.shared
         let owner = AnthropicAuthorization(file: file, connection: connection, transport: transport)
         let endpoint = AnthropicClient.endpoint(environment: connection == nil ? environment : [:])
             .deletingLastPathComponent().appending(path: "models")
@@ -17,6 +17,7 @@ package enum AnthropicModelDiscovery {
             cache: ModelCatalogFile(url: file.url.deletingLastPathComponent().appending(path: "models-anthropic.json")),
             transport: transport,
             connectionID: connection?.id,
+            versions: ClaudeVersions.beside(file, transport: transport),
             authorize: { now in try await owner.auth(environment: environment, now: now) },
             cachedAuthorization: { now in try owner.cached(environment: environment, now: now) }
         )

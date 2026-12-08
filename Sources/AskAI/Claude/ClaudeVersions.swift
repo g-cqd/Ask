@@ -2,6 +2,7 @@ public import Foundation
 
 /// The Claude Code CLI version sent in Anthropic headers, refreshed at most hourly from the public release feed and
 /// cached beside the credentials; falls back to ``known`` on any error or slow response.
+// @dl:accept -- each provider version keeper exposes its own public type, endpoint, parser, and cache filename
 public struct ClaudeVersions: Sendable {
     /// The newest Claude Code version verified at build time (2026-12-08).
     public static let known = "2.1.339"
@@ -26,6 +27,7 @@ public struct ClaudeVersions: Sendable {
     }
 
     /// The version cache beside `file`'s credentials.
+    // @dl:accept -- each provider version keeper names its own cache file beside credentials.json
     public static func beside(_ file: CredentialFile, transport: any HTTPTransport) -> ClaudeVersions {
         ClaudeVersions(
             cache: file.url.deletingLastPathComponent().appending(path: "claude-cli-version.json"),

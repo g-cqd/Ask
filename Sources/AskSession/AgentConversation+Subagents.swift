@@ -137,7 +137,7 @@ extension AgentConversation {
             guard let model = try? await settings(forModel: provider + "/" + cheap).model else { return nil }
             let reply = await OneShotReply.text(
                 ModelResolution.question(word: word, listed: listed),
-                by: makeProvider(model, transport: URLSessionTransport()),
+                by: makeProvider(model, transport: AemiHTTPTransport.shared),
                 model: cheap,
                 within: .seconds(15)
             )

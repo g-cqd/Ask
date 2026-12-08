@@ -1,3 +1,5 @@
+internal import AemiRuntime
+
 /// Streams responses from Cloud Code for an Antigravity account through ``AgyExchange`` and ``ProviderStream``.
 public struct AgyClient: Sendable {
     private let transport: any HTTPTransport
@@ -22,6 +24,13 @@ public struct AgyClient: Sendable {
         version: String = AgyVersions.known,
         modelEnum: String? = nil
     ) -> AsyncThrowingStream<ModelEvent, any Error> {
+        if let thinking = request.thinking {
+            switch thinking {
+                case .effort: break
+                case .disabled, .betweenTools, .budget, .adaptive:
+                    return ThinkingError.unsupportedProtocol("Antigravity").failedStream
+            }
+        }
         let turn = conversation.nextTurn(model: request.model, modelEnum: modelEnum)
         let exchange = AgyExchange(session: session, turn: turn, version: version)
         guard let trajectoryID = conversation.claimACL() else {
@@ -30,9 +39,11 @@ public struct AgyClient: Sendable {
         let transport = transport
         let versions = versions
         return .producing { yield in
-            // Best-effort trajectory ACL registration before the first turn; a non-fatal ACL refusal never blocks inference.
-            try? await AgyCloudClient(transport: transport, versions: versions)
-                .writeTrajectoryACLs(accessToken: session.accessToken, trajectoryID: trajectoryID)
+            // Best-effort bounded trajectory ACL registration before the first turn; never stalls or blocks inference.
+            _ = try? await withTimeLimit(.seconds(2)) {
+                try await AgyCloudClient(transport: transport, versions: versions)
+                    .writeTrajectoryACLs(accessToken: session.accessToken, trajectoryID: trajectoryID, version: version)
+            }
             try Task.checkCancellation()
             for try await event in ProviderStream.events(request, using: exchange, over: transport) {
                 yield(event)

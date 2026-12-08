@@ -24,9 +24,13 @@ struct CopilotTransport: HTTPTransport {
             default: message = "Copilot request failed (HTTP \(response.status))."
         }
         let bytes = JSONStreamWriter.object(of: [("message", message)])
+        var sanitizedHeaders = ["content-type": "application/json"]
+        if let retryAfter = response.headers["retry-after"] {
+            sanitizedHeaders["retry-after"] = retryAfter
+        }
         return HTTPStreamingResponse(
             status: response.status,
-            headers: ["content-type": "application/json"],
+            headers: sanitizedHeaders,
             body: AsyncThrowingStream { stream in
                 stream.yield(bytes)
                 stream.finish()

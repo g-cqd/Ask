@@ -62,7 +62,10 @@ struct VSCodeBuild: Sendable {
     }
 
     private func request(_ url: URL, range: String?) -> HTTPRequest {
-        var headers = [("accept", range == nil ? "application/json" : "application/octet-stream")]
+        var headers = [
+            ("accept", range == nil ? "application/json" : "application/octet-stream"),
+            ("accept-encoding", "gzip")
+        ]
         if let range { headers.append(("range", range)) }
         return HTTPRequest(url: url, method: "GET", headers: headers, body: [], allowsRedirects: false)
     }

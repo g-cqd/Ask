@@ -2,9 +2,10 @@ internal import AemiJSON
 
 /// Converts a neutral JSON Schema (``JSONObject``) into Cloud Code's Gemini OpenAPI `Schema` (`parameters`).
 ///
-/// Uppercases `type` tokens (`OBJECT`, `STRING`, `INTEGER`, `NUMBER`, `BOOLEAN`, `ARRAY`), translates nullable union types
-/// (`["string", "null"]`) into `type` + `nullable: true`, maps string `const` into a one-element `enum`, strips unsupported
-/// JSON Schema keywords (`$schema`, `additionalProperties`, `$defs`, etc.), and bounds recursion depth against hostile schemas.
+/// Uppercases `type` tokens (`OBJECT`, `STRING`, `INTEGER`, `NUMBER`, `BOOLEAN`, `ARRAY`), resolves local `#/$defs/` and
+/// `#/definitions/` `$ref` targets, translates `oneOf` and multi-type unions into `anyOf`, maps nullable unions to
+/// `nullable: true`, maps string `const` into a one-element `enum`, strips unsupported JSON Schema keywords, and bounds
+/// recursion depth against hostile schemas.
 enum AgyToolSchema {
     static let maxDepth = 32
 
@@ -14,18 +15,31 @@ enum AgyToolSchema {
             writer.object { $0.field("type", "OBJECT") }
             return
         }
-        writeNode(root, isRoot: true, depth: 0, into: &writer)
+        writeNode(root, root: root, isRoot: true, depth: 0, into: &writer)
     }
 
-    private static func writeNode(_ node: JSON, isRoot: Bool, depth: Int, into writer: inout JSONStreamWriter) {
+    private static func writeNode(
+        _ node: JSON,
+        root: JSON,
+        isRoot: Bool,
+        depth: Int,
+        into writer: inout JSONStreamWriter
+    ) {
         guard depth < maxDepth, node.isObject else {
             writer.object { $0.field("type", "OBJECT") }
             return
         }
-        let (resolvedType, unionNullable) = extractType(node)
-        let effectiveType = resolvedType ?? (isRoot ? "OBJECT" : inferredType(node))
+        if let ref = node["$ref"].string, let resolved = resolveRef(ref, in: root) {
+            writeNode(resolved, root: root, isRoot: isRoot, depth: depth + 1, into: &writer)
+            return
+        }
+        let (types, unionNullable) = extractTypes(node)
         let nullable = node["nullable"].bool ?? unionNullable
-
+        if types.count > 1 {
+            writeUnionTypes(types, node: node, nullable: nullable, into: &writer)
+            return
+        }
+        let effectiveType = types.first ?? (isRoot ? "OBJECT" : inferredType(node))
         writer.object { writer in
             if let effectiveType { writer.field("type", effectiveType) }
             if let description = node["description"].string { writer.field("description", description) }
@@ -34,15 +48,33 @@ enum AgyToolSchema {
                 writer.bool(true)
             }
             if let format = node["format"].string { writer.field("format", format) }
-
             writeEnums(node, into: &writer)
             writeNumericBounds(node, into: &writer)
-            writeProperties(node, depth: depth, into: &writer)
-            writeChildren(node, depth: depth, into: &writer)
+            writeProperties(node, root: root, depth: depth, into: &writer)
+            writeChildren(node, root: root, depth: depth, into: &writer)
         }
     }
 
-    private static func writeProperties(_ node: JSON, depth: Int, into writer: inout JSONStreamWriter) {
+    private static func writeUnionTypes(
+        _ types: [String],
+        node: JSON,
+        nullable: Bool?,
+        into writer: inout JSONStreamWriter
+    ) {
+        writer.object { writer in
+            if let description = node["description"].string { writer.field("description", description) }
+            if nullable == true {
+                writer.key("nullable")
+                writer.bool(true)
+            }
+            writer.key("anyOf")
+            writer.array { arr in
+                for kind in types { arr.object { $0.field("type", kind) } }
+            }
+        }
+    }
+
+    private static func writeProperties(_ node: JSON, root: JSON, depth: Int, into writer: inout JSONStreamWriter) {
         if node["properties"].isObject {
             var pairs: [(String, JSON)] = []
             node["properties"].forEachMember { name, value in pairs.append((String(name), value)) }
@@ -51,30 +83,26 @@ enum AgyToolSchema {
             writer.object { props in
                 for (name, value) in pairs {
                     props.key(name)
-                    writeNode(value, isRoot: false, depth: depth + 1, into: &props)
+                    writeNode(value, root: root, isRoot: false, depth: depth + 1, into: &props)
                 }
             }
         }
         if let required = node["required"].array {
-            let names = required.compactMap(\.string)
-            if !names.isEmpty {
-                writer.key("required")
-                writer.array { arr in for name in names { arr.string(name) } }
-            }
+            writeStringArray("required", required.compactMap(\.string), into: &writer)
         }
     }
 
-    private static func writeChildren(_ node: JSON, depth: Int, into writer: inout JSONStreamWriter) {
+    private static func writeChildren(_ node: JSON, root: JSON, depth: Int, into writer: inout JSONStreamWriter) {
         if node["items"].isObject {
             writer.key("items")
-            writeNode(node["items"], isRoot: false, depth: depth + 1, into: &writer)
+            writeNode(node["items"], root: root, isRoot: false, depth: depth + 1, into: &writer)
         }
-        if let anyOf = node["anyOf"].array {
-            let branches = anyOf.filter(\.isObject)
-            if !branches.isEmpty {
-                writer.key("anyOf")
-                writer.array { arr in
-                    for branch in branches { writeNode(branch, isRoot: false, depth: depth + 1, into: &arr) }
+        let branches = ((node["anyOf"].array ?? []) + (node["oneOf"].array ?? [])).filter(\.isObject)
+        if !branches.isEmpty {
+            writer.key("anyOf")
+            writer.array { arr in
+                for branch in branches {
+                    writeNode(branch, root: root, isRoot: false, depth: depth + 1, into: &arr)
                 }
             }
         }
@@ -82,15 +110,16 @@ enum AgyToolSchema {
 
     private static func writeEnums(_ node: JSON, into writer: inout JSONStreamWriter) {
         if let list = node["enum"].array {
-            let values = list.compactMap(\.string)
-            if !values.isEmpty {
-                writer.key("enum")
-                writer.array { arr in for value in values { arr.string(value) } }
-            }
+            writeStringArray("enum", list.compactMap(\.string), into: &writer)
         } else if let constant = node["const"].string {
-            writer.key("enum")
-            writer.array { $0.string(constant) }
+            writeStringArray("enum", [constant], into: &writer)
         }
+    }
+
+    private static func writeStringArray(_ key: String, _ values: [String], into writer: inout JSONStreamWriter) {
+        guard !values.isEmpty else { return }
+        writer.key(key)
+        writer.array { arr in for value in values { arr.string(value) } }
     }
 
     private static func writeNumericBounds(_ node: JSON, into writer: inout JSONStreamWriter) {
@@ -106,21 +135,37 @@ enum AgyToolSchema {
         if let maxItems = node["maxItems"].int { writer.field("maxItems", maxItems) }
     }
 
-    private static func extractType(_ node: JSON) -> (type: String?, nullable: Bool?) {
-        if let single = node["type"].string { return (geminiType(single), nil) }
+    private static func resolveRef(_ ref: String, in root: JSON) -> JSON? {
+        for prefix in ["#/$defs/", "#/definitions/"] where ref.hasPrefix(prefix) {
+            let key = String(ref.dropFirst(prefix.count))
+            let container = prefix == "#/$defs/" ? root["$defs"] : root["definitions"]
+            let target = container[key]
+            if target.isObject { return target }
+        }
+        return nil
+    }
+
+    private static func extractTypes(_ node: JSON) -> (types: [String], nullable: Bool?) {
+        if let single = node["type"].string {
+            return (geminiType(single).map { [$0] } ?? [], nil)
+        }
         if let list = node["type"].array {
             let strings = list.compactMap(\.string)
             let isNull = strings.contains { $0.lowercased() == "null" }
-            let primary = strings.first { $0.lowercased() != "null" }.flatMap(geminiType)
-            return (primary, isNull ? true : nil)
+            var types: [String] = []
+            for raw in strings where raw.lowercased() != "null" {
+                if let mapped = geminiType(raw), !types.contains(mapped) { types.append(mapped) }
+            }
+            return (types, isNull ? true : nil)
         }
-        return (nil, nil)
+        return ([], nil)
     }
 
     private static func inferredType(_ node: JSON) -> String? {
         if node["properties"].isObject { return "OBJECT" }
         if node["items"].isObject { return "ARRAY" }
-        if node["const"].string != nil || node["enum"].array != nil { return "STRING" }
+        if node["const"].string != nil { return "STRING" }
+        if let list = node["enum"].array, !list.compactMap(\.string).isEmpty { return "STRING" }
         return nil
     }
 

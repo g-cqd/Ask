@@ -8,6 +8,7 @@ public struct CodexVersions: Sendable {
     public static let known = "0.174.0"
 
     /// The public npm registry manifest naming the latest `@openai/codex` release.
+    // @dl:accept -- each provider version keeper binds its own endpoint and JSON field parser to RemoteVersion
     static let service = URL.constant("https://registry.npmjs.org/@openai/codex/latest")
 
     private let remote: RemoteVersion
@@ -43,12 +44,20 @@ public struct CodexVersions: Sendable {
         return "\(CodexOAuth.originator)/\(version) (Mac OS; \(arch))"
     }
 
-    /// The versioned catalog URL for `version`.
+    /// The versioned catalog URL for `version` (falling back to ``known`` if `version` is not a plain version string).
     public static func catalogURL(version: String) -> URL {
-        URL.constant("https://chatgpt.com/backend-api/codex/models?client_version=\(version)")
+        let safe = version.isPlainVersion ? version : Self.known
+        var components = URLComponents()
+        components.scheme = "https"
+        components.host = "chatgpt.com"
+        components.path = "/backend-api/codex/models"
+        components.queryItems = [URLQueryItem(name: "client_version", value: safe)]
+        return components.url ?? URL.constant("https://chatgpt.com/backend-api/codex/models?client_version=0.174.0")
+        // @dl:accept -- each provider version keeper exposes current(now:) and parseVersion over RemoteVersion
     }
 
     /// The version to send at `now`: cached while fresh, else newly read, else last known or ``known``.
+    // @dl:accept -- each provider version keeper delegates current(now:) to RemoteVersion with its own fallback
     public func current(now: Double) async -> String { await remote.current(now: now, fallback: Self.known) }
 
     /// Extracts a plain `"version"` string from an npm package JSON body.

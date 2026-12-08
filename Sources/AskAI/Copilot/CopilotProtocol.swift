@@ -20,6 +20,12 @@ public enum CopilotProtocol {
     /// The headers of a chat request, as VS Code 1.149.1 sends them: the shared set, `X-GitHub-Api-Version: 2026-08-01`,
     /// `OpenAI-Intent: conversation-agent`, stable `X-Interaction-Id` and `X-Agent-Task-Id` across a prompt's tool loop,
     /// `X-Interaction-Type: conversation-user` / `conversation-agent`, and `X-Initiator: user` / `agent`.
+    private struct RequestScope {
+        let intent: String
+        let interactionType: String
+        let taskID: String?
+    }
+
     static func chatHeaders(
         _ credential: CopilotCredentials,
         session: String,
@@ -27,16 +33,20 @@ public enum CopilotProtocol {
         userInitiated: Bool,
         version: CopilotClientVersion
     ) -> [(name: String, value: String)] {
-        let request = UUID().uuidString
-        var headers = baseHeaders(credential, session: session, request: request, version: version)
-        headers += [
-            ("content-type", "application/json"), ("openai-intent", "conversation-agent"),
-            ("x-interaction-id", interaction),
-            ("x-interaction-type", userInitiated ? "conversation-user" : "conversation-agent"),
-            ("x-agent-task-id", interaction),
-            ("x-initiator", userInitiated ? "user" : "agent")
-        ]
-        return headers
+        requestHeaders(
+            credential,
+            session: session,
+            version: version,
+            scope: RequestScope(
+                intent: "conversation-agent",
+                interactionType: userInitiated ? "conversation-user" : "conversation-agent",
+                taskID: interaction
+            ),
+            extra: [
+                ("content-type", "application/json"), ("x-interaction-id", interaction),
+                ("x-initiator", userInitiated ? "user" : "agent")
+            ]
+        )
     }
 
     /// The headers of a `/models` catalog request, as VS Code 1.149.1's `copilot-chat/0.77.0` sends them: no `Content-Type`
@@ -46,37 +56,32 @@ public enum CopilotProtocol {
         session: String,
         version: CopilotClientVersion
     ) -> [(name: String, value: String)] {
+        requestHeaders(
+            credential,
+            session: session,
+            version: version,
+            scope: RequestScope(intent: "model-access", interactionType: "model-access", taskID: nil),
+            extra: []
+        )
+    }
+
+    private static func requestHeaders(
+        _ credential: CopilotCredentials,
+        session: String,
+        version: CopilotClientVersion,
+        scope: RequestScope,
+        extra: [(name: String, value: String)]
+    ) -> [(name: String, value: String)] {
         let request = UUID().uuidString
-        var headers = baseHeaders(credential, session: session, request: request, version: version)
-        headers += [
-            ("openai-intent", "model-access"), ("x-interaction-type", "model-access"),
-            ("x-agent-task-id", request)
-        ]
-        return headers
-    }
-
-    static func headers(
-        _ credential: CopilotCredentials,
-        session: String,
-        version: CopilotClientVersion
-    ) -> [(name: String, value: String)] {
-        baseHeaders(credential, session: session, request: UUID().uuidString, version: version)
-            + [("content-type", "application/json")]
-    }
-
-    private static func baseHeaders(
-        _ credential: CopilotCredentials,
-        session: String,
-        request: String,
-        version: CopilotClientVersion
-    ) -> [(name: String, value: String)] {
-        [
+        return [
             ("authorization", "Bearer \(credential.accessToken)"), ("user-agent", version.userAgent),
             ("editor-version", "vscode/\(version.vscode)"), ("editor-plugin-version", "copilot-chat/\(version.chat)"),
             ("copilot-integration-id", "vscode-chat"), ("vscode-machineid", credential.machineID),
             ("editor-device-id", credential.deviceID), ("vscode-sessionid", session),
             ("x-github-api-version", "2026-08-01"), ("x-request-id", request),
-            ("accept", "application/json"), ("accept-encoding", "gzip")
-        ]
+            ("accept", "application/json"), ("accept-encoding", "gzip"),
+            ("openai-intent", scope.intent), ("x-interaction-type", scope.interactionType),
+            ("x-agent-task-id", scope.taskID ?? request)
+        ] + extra
     }
 }

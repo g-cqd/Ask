@@ -63,7 +63,7 @@ extension AgentConversation {
         }
         return await OneShotReply.text(
             question,
-            by: makeProvider(model, transport: URLSessionTransport()),
+            by: makeProvider(model, transport: AemiHTTPTransport.shared),
             model: model.model,
             maxTokens: 400,
             within: .seconds(60)

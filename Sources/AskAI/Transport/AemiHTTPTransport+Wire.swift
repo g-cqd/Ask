@@ -3,6 +3,8 @@ internal import HTTPClient
 internal import HTTPCore
 
 extension AemiHTTPTransport {
+    static let maxRedirects = 5
+
     static func makeWireRequest(_ request: HTTPRequest) throws(HTTPTransportError) -> HTTPCore.HTTPRequest {
         guard let method = HTTPMethod(rawValue: request.method.uppercased()) else {
             throw .failed("invalid HTTP method")
@@ -13,7 +15,8 @@ extension AemiHTTPTransport {
         else {
             throw .failed("invalid request URL")
         }
-        let authority = components.port.map { "\(host):\($0)" } ?? host
+        let authorityHost = (host.contains(":") && !host.hasPrefix("[")) ? "[\(host)]" : host
+        let authority = components.port.map { "\(authorityHost):\($0)" } ?? authorityHost
         let rawPath = components.percentEncodedPath.isEmpty ? "/" : components.percentEncodedPath
         let path = components.percentEncodedQuery.map { "\(rawPath)?\($0)" } ?? rawPath
         var fields = HTTPFields()
@@ -32,6 +35,43 @@ extension AemiHTTPTransport {
         )
     }
 
+    static func redirectTarget(
+        from request: HTTPRequest,
+        status: Int,
+        headers: [String: String]
+    ) throws(HTTPTransportError) -> HTTPRequest? {
+        guard [301, 302, 303, 307, 308].contains(status),
+            let location = headers["location"], !location.isEmpty,
+            let target = URL(string: location, relativeTo: request.url)?.absoluteURL,
+            let targetScheme = target.scheme?.lowercased(), targetScheme == "http" || targetScheme == "https"
+        else {
+            return nil
+        }
+        let sourceScheme = request.url.scheme?.lowercased()
+        if sourceScheme == "https", targetScheme == "http" {
+            throw .failed("redirect refused: HTTPS to HTTP downgrade")
+        }
+        let sameOrigin =
+            sourceScheme == targetScheme
+            && request.url.host?.lowercased() == target.host?.lowercased()
+            && effectivePort(request.url) == effectivePort(target)
+        let dropBody = status == 303 || ((status == 301 || status == 302) && request.method.uppercased() == "POST")
+        let nextMethod = dropBody ? "GET" : request.method
+        let nextHeaders = request.headers.filter { header in
+            let lower = header.name.lowercased()
+            if !sameOrigin, lower == "authorization" || lower == "cookie" { return false }
+            if dropBody, lower == "content-type" || lower == "content-length" { return false }
+            return true
+        }
+        return HTTPRequest(
+            url: target,
+            method: nextMethod,
+            headers: nextHeaders,
+            body: dropBody ? [] : request.body,
+            allowsRedirects: request.allowsRedirects
+        )
+    }
+
     static func lowercasedHeaders(_ fields: HTTPFields) -> [String: String] {
         var map: [String: String] = [:]
         for field in fields {
@@ -45,28 +85,34 @@ extension AemiHTTPTransport {
         return map
     }
 
-    static func mapError(_ error: any Error) -> any Error {
+    static func mapError(_ error: any Error) -> any Error { map(error, stream: false) }
+
+    static func mapStreamError(_ error: any Error) -> any Error { map(error, stream: true) }
+
+    private static func map(_ error: any Error, stream: Bool) -> any Error {
         if error is CancellationError { return CancellationError() }
         if let transport = error as? HTTPTransportError { return transport }
         if let client = error as? HTTPClientError {
-            if case .cancelled = client { return CancellationError() }
-            return HTTPTransportError.failed(describe(client))
+            switch client {
+                case .cancelled: return CancellationError()
+                case .responseTooLarge(let limit): return HTTPTransportError.bodyTooLarge(limit: limit)
+                default:
+                    let text = describe(client)
+                    return stream ? HTTPTransportError.interrupted(text) : HTTPTransportError.failed(text)
+            }
         }
-        return HTTPTransportError.failed(error.localizedDescription)
+        let text = error.localizedDescription
+        return stream ? HTTPTransportError.interrupted(text) : HTTPTransportError.failed(text)
     }
 
-    static func mapStreamError(_ error: any Error) -> any Error {
-        if error is CancellationError { return CancellationError() }
-        if let transport = error as? HTTPTransportError { return transport }
-        if let client = error as? HTTPClientError {
-            if case .cancelled = client { return CancellationError() }
-            return HTTPTransportError.interrupted(describe(client))
-        }
-        return HTTPTransportError.interrupted(error.localizedDescription)
+    private static func effectivePort(_ url: URL) -> Int {
+        if let port = url.port { return port }
+        return url.scheme?.lowercased() == "https" ? 443 : 80
     }
 
     private static func describe(_ error: HTTPClientError) -> String {
         switch error {
+            // @dl:accept -- exhaustive switch describing each HTTPClientError case for transport diagnostics
             case .timedOut: "request timed out"
             case .connectionClosed: "connection closed"
             case .connectFailed(let detail): detail

@@ -12,13 +12,24 @@ final class ReplayTransport: HTTPTransport {
     /// A route key matching an outgoing HTTP request.
     struct Route: Hashable, Sendable, CustomStringConvertible {
         let method: String
+        let scheme: String
         let host: String
+        let port: Int?
         let path: String
         let query: String?
 
-        init(_ method: String, host: String, path: String, query: String? = nil) {
+        init(
+            _ method: String,
+            scheme: String = "https",
+            host: String,
+            port: Int? = nil,
+            path: String,
+            query: String? = nil
+        ) {
             self.method = method.uppercased()
+            self.scheme = scheme.lowercased()
             self.host = host.lowercased()
+            self.port = port
             self.path = path
             self.query = query
         }
@@ -26,14 +37,17 @@ final class ReplayTransport: HTTPTransport {
         init(request: HTTPRequest) {
             let components = URLComponents(url: request.url, resolvingAgainstBaseURL: false)
             self.method = request.method.uppercased()
+            self.scheme = (components?.scheme ?? "https").lowercased()
             self.host = (components?.host ?? "").lowercased()
+            self.port = components?.port
             self.path = components?.path ?? request.url.path
             self.query = components?.percentEncodedQuery
         }
 
         var description: String {
+            let portSuffix = port.map { ":\($0)" } ?? ""
             let suffix = query.map { "?\($0)" } ?? ""
-            return "\(method) https://\(host)\(path)\(suffix)"
+            return "\(method) \(scheme)://\(host)\(portSuffix)\(path)\(suffix)"
         }
     }
 
@@ -128,10 +142,12 @@ final class ReplayTransport: HTTPTransport {
         switch reply {
             case .failure(let error): throw error
             case .body(let status, let headers, let chunks):
+                var lowered: [String: String] = [:]
+                for (name, value) in headers { lowered[name.lowercased()] = value }
                 let (body, continuation) = AsyncThrowingStream<[UInt8], any Error>.makeStream()
                 for chunk in chunks { continuation.yield(chunk) }
                 continuation.finish()
-                return HTTPStreamingResponse(status: status, headers: headers, body: body)
+                return HTTPStreamingResponse(status: status, headers: lowered, body: body)
         }
     }
 }

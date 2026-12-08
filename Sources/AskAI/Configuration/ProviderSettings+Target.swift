@@ -43,9 +43,28 @@ extension ProviderSettings {
         if [Self.anthropic, Self.codex, Self.agy, Self.apple, CopilotProtocol.name].contains(name) { return nil }
         let target = try target(name, environment: environment, storedKeys: storedKeys)
         let (url, key) = try endpoint(of: target, environment: environment, storedKeys: storedKeys)
-        let headers = (target.preset?.headers ?? [:])
-            .merging(target.entry.headers ?? [:]) { _, configured in configured }
+        let headers = Self.mergeHeaders(preset: target.preset?.headers, configured: target.entry.headers)
         return Listing(name: name, baseURL: url, apiKey: key, headers: headers)
+    }
+
+    /// Merges preset and user-configured headers case-insensitively so user headers always win regardless of casing.
+    static func mergeHeaders(preset: [String: String]?, configured: [String: String]?) -> [String: String] {
+        var result: [String: String] = [:]
+        var canonicalKeyByLower: [String: String] = [:]
+        for (key, value) in (preset ?? [:]).sorted(by: { $0.key < $1.key }) {
+            let lower = key.lowercased()
+            result[key] = value
+            canonicalKeyByLower[lower] = key
+        }
+        for (key, value) in (configured ?? [:]).sorted(by: { $0.key < $1.key }) {
+            let lower = key.lowercased()
+            if let existing = canonicalKeyByLower[lower], existing != key {
+                result.removeValue(forKey: existing)
+            }
+            result[key] = value
+            canonicalKeyByLower[lower] = key
+        }
+        return result
     }
 
     /// The configured provider or preset called `name`.

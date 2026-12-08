@@ -81,6 +81,19 @@ public enum AgyOAuth {
         return PastedAuthorization.codeAndState(in: url.queryItems ?? [])
     }
 
+    /// Builds the form-encoded POST request to Google's OAuth token endpoint with `agy`'s exact Go HTTP headers.
+    static func tokenRequest(fields: [(String, String)]) -> HTTPRequest {
+        HTTPRequest.account(
+            "POST",
+            URL.constant(tokenURL),
+            contentType: "application/x-www-form-urlencoded",
+            body: Array(FormEncoding.query(fields).utf8),
+            userAgent: AgyCloud.goClientUserAgent,
+            accept: nil,
+            acceptEncoding: "gzip"
+        )
+    }
+
     private static func fromQuery(_ text: String) -> (code: String, state: String?)? {
         var components = URLComponents()
         components.percentEncodedQuery = text

@@ -27,8 +27,10 @@ public struct CopilotClient: Sendable {
                 last?.role == .user
                 && last?.blocks
                     .contains(where: {
-                        if case .text = $0 { return true }
-                        return false
+                        switch $0 {
+                            case .text, .image: return true
+                            default: return false
+                        }
                     }) == true
             var headers = CopilotProtocol.chatHeaders(
                 credential,

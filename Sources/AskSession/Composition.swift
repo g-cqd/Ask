@@ -9,7 +9,7 @@ internal import Foundation
 
 /// Auth for each request: the environment's credential when it names one (`ANTHROPIC_AUTH_TOKEN`, then `ANTHROPIC_OAUTH_TOKEN`,
 /// then `ANTHROPIC_API_KEY`), else the stored subscription, refreshed as needed. A named connection ignores the environment.
-func requestAuth(transport: URLSessionTransport, connection: ConnectionRecord? = nil)
+func requestAuth(transport: any HTTPTransport, connection: ConnectionRecord? = nil)
     -> @Sendable () async throws -> AnthropicClient.Auth
 {
     requestAuth(
@@ -47,7 +47,7 @@ func instructionFiles(workingDirectory: String) -> [ProjectInstructions.File] {
 
 /// Fails fast, before any work, when there is no way to authenticate: exit 77 with what to do. A configured provider has no
 /// sign-in to check.
-func requireSignIn(for model: ResolvedModel, transport: URLSessionTransport) async {
+func requireSignIn(for model: ResolvedModel, transport: any HTTPTransport) async {
     do {
         switch model.provider {
             case .anthropic: _ = try await requestAuth(transport: transport, connection: model.connection)()
@@ -82,7 +82,7 @@ func requireSignIn(for model: ResolvedModel, transport: URLSessionTransport) asy
 }
 
 /// The loop's provider for `resolved`, sending through `transport`.
-func makeProvider(_ resolved: ResolvedModel, transport: URLSessionTransport) -> any ModelProvider {
+func makeProvider(_ resolved: ResolvedModel, transport: any HTTPTransport) -> any ModelProvider {
     switch resolved.provider {
         case .anthropic:
             claudeProvider(resolved, transport: transport)
@@ -94,23 +94,23 @@ func makeProvider(_ resolved: ResolvedModel, transport: URLSessionTransport) -> 
             CopilotProvider(
                 client: CopilotClient(
                     file: NamedConnections.file(for: resolved.connection),
-                    transport: AemiHTTPTransport(),
+                    transport: transport,
                     connection: resolved.connection
                 )
             )
-        case .openAICompatible(_, let baseURL, let apiKey, let headers):
+        case .openAICompatible(let name, let baseURL, let apiKey, let headers):
             OpenAICompatibleProvider(
-                client: OpenAICompatibleClient(
-                    transport: AemiHTTPTransport(),
-                    baseURL: baseURL,
-                    apiKey: apiKey,
-                    headers: headers
-                )
+                transport: transport,
+                baseURL: baseURL,
+                apiKey: apiKey,
+                headers: headers,
+                vibeVersions: name == "mistral"
+                    ? VibeVersions.beside(NamedConnections.file(for: resolved.connection), transport: transport) : nil
             )
         case .openAIResponses(_, let baseURL, let apiKey, let headers):
             ResponsesProvider(
                 client: ResponsesClient(
-                    transport: AemiHTTPTransport(),
+                    transport: transport,
                     baseURL: baseURL,
                     apiKey: apiKey,
                     headers: headers
@@ -172,7 +172,7 @@ func checkSelf(_ settings: RunSettings) {
             settings,
             instructions: [],
             jobs: JobTable(environment: LaunchEnvironment.values),
-            transport: URLSessionTransport(),
+            transport: AemiHTTPTransport.shared,
             lists: SessionTasks()
         )
     } catch {

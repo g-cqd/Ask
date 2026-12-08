@@ -84,7 +84,7 @@ func runPrompt(
     // Before anything can refuse the run: what ask decided is most useful when it then stops (a signed-out connection).
     let files = instructionFiles(workingDirectory: workingDirectory)
     if settings.verbose { say(settings.detailLines + ProjectInstructions.describe(files)) }
-    let transport = URLSessionTransport()
+    let transport = AemiHTTPTransport.shared
     await requireSignIn(for: model, transport: transport)
     let jobs = JobTable(environment: LaunchEnvironment.values)
     // With --json the events go to standard output as JSON lines instead (roadmap 0234); the renderer still counts the tokens.

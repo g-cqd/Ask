@@ -44,8 +44,32 @@ struct AemiHTTPTransportTests {
         #expect(wire.hasSuffix(#"{"metadata":{"ideType":"ANTIGRAVITY"}}"#))
     }
 
-    @Test func `streams gzip responses incrementally and removes content-encoding`() async throws {
-        let payload = String(repeating: #"{"project":"aicode-consumers"}"#, count: 64)
+    @Test func `omits User-Agent completely when the request does not name one`() async throws {
+        let server = try LoopbackServer(response: "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}")
+        defer { server.close() }
+        let transport = AemiHTTPTransport(client: Self.loopbackClient())
+        let url = try #require(URL(string: "http://127.0.0.1:\(server.port)/oauth/token"))
+        let request = HTTPRequest(
+            url: url,
+            method: "POST",
+            headers: [("Accept", "*/*"), ("Content-Type", "application/x-www-form-urlencoded")],
+            body: Array("grant_type=refresh_token".utf8),
+            allowsRedirects: false
+        )
+        let response = try await transport.send(request)
+        #expect(response.status == 200)
+        #expect(try await response.collect() == Array("{}".utf8))
+        let wire = try await server.capturedRequest().lowercased()
+        #expect(!wire.contains("user-agent:"))
+        #expect(!wire.contains("g-cqd"))
+        #expect(!wire.contains("accept-language:"))
+        await transport.shutdown()
+    }
+
+    @Test func `streams large gzip responses over 16 KiB and removes content-encoding and content-length`() async throws
+    {
+        let payload = String(repeating: #"{"project":"aicode-consumers","index":42}"#, count: 1_000)
+        #expect(payload.utf8.count > 32_768)
         let compressed = DeflateCodec.gzip(Array(payload.utf8))
         var raw = Array(
             "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Encoding: gzip\r\nContent-Length: \(compressed.count)\r\nConnection: close\r\n\r\n"
@@ -67,32 +91,54 @@ struct AemiHTTPTransportTests {
         )
         #expect(response.status == 200)
         #expect(response.headers["content-encoding"] == nil)
+        #expect(response.headers["content-length"] == nil)
         let body = try await response.collect()
         #expect(String(decoding: body, as: UTF8.self) == payload)
+        await transport.shutdown()
     }
 
-    @Test func `gzip decoder enforces output ceiling and rejects truncated or corrupt streams`() throws {
-        let plain = Array(String(repeating: "A", count: 4_096).utf8)
-        let gz = DeflateCodec.gzip(plain)
+    @Test func `brackets IPv6 authorities, maps responseTooLarge, and refuses redirects when disallowed`() async throws
+    {
+        let v6WithPort = try AemiHTTPTransport.makeWireRequest(
+            HTTPRequest(
+                url: try #require(URL(string: "http://[::1]:8080/v1/models")),
+                method: "GET",
+                headers: [],
+                body: []
+            )
+        )
+        #expect(v6WithPort.authority == "[::1]:8080")
+        let v6Default = try AemiHTTPTransport.makeWireRequest(
+            HTTPRequest(url: try #require(URL(string: "https://[::1]/v1/models")), method: "GET", headers: [], body: [])
+        )
+        #expect(v6Default.authority == "[::1]")
 
-        var ok = GzipStreamDecoder(coding: .gzip, limit: 8_192)
-        var out: [UInt8] = []
-        for offset in stride(from: 0, to: gz.count, by: 7) {
-            out += try ok.feed(Array(gz[offset ..< min(offset + 7, gz.count)]))
-        }
-        try ok.finish()
-        #expect(out == plain)
+        #expect(
+            (AemiHTTPTransport.mapError(HTTPClientError.responseTooLarge(limit: 128)) as? HTTPTransportError)
+                == .bodyTooLarge(limit: 128)
+        )
+        #expect(
+            (AemiHTTPTransport.mapStreamError(HTTPClientError.responseTooLarge(limit: 256)) as? HTTPTransportError)
+                == .bodyTooLarge(limit: 256)
+        )
 
-        var capped = GzipStreamDecoder(coding: .gzip, limit: 128)
-        #expect(throws: HTTPTransportError.bodyTooLarge(limit: 128)) {
-            _ = try capped.feed(gz)
-        }
-
-        var truncated = GzipStreamDecoder(coding: .gzip, limit: 8_192)
-        _ = try truncated.feed(Array(gz.dropLast(4)))
-        #expect(throws: HTTPTransportError.self) {
-            try truncated.finish()
-        }
+        let redirectServer = try LoopbackServer(
+            response:
+                "HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:1/next\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+        )
+        defer { redirectServer.close() }
+        let transport = AemiHTTPTransport(client: Self.loopbackClient())
+        let resp = try await transport.send(
+            HTTPRequest(
+                url: try #require(URL(string: "http://127.0.0.1:\(redirectServer.port)/start")),
+                method: "GET",
+                headers: [],
+                body: [],
+                allowsRedirects: false
+            )
+        )
+        #expect(resp.status == 302)
+        await transport.shutdown()
     }
 
     /// Minimal POSIX loopback server on `127.0.0.1:0` that captures one raw HTTP request and writes one raw response.

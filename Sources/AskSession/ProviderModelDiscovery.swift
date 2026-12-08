@@ -11,13 +11,31 @@ package enum ProviderModelDiscovery {
         for listing: ProviderSettings.Listing,
         environment: [String: String]
     ) -> ProviderModelCatalog {
-        ProviderModelCatalog(
+        let transport = AemiHTTPTransport.shared
+        let resolveHeaders: (@Sendable (Double) async -> [String: String])? =
+            if listing.name == "mistral", OpenAICompatibleProvider.usesDefaultVibeUserAgent(listing.headers) {
+                { [headers = listing.headers] now in
+                    let versions = VibeVersions.beside(
+                        CredentialFile.standard(environment: environment),
+                        transport: transport
+                    )
+                    let version = await versions.current(now: now)
+                    return OpenAICompatibleProvider.replacingUserAgent(
+                        in: headers,
+                        with: VibeVersions.clientUserAgent(version: version)
+                    )
+                }
+            } else {
+                nil
+            }
+        return ProviderModelCatalog(
             name: listing.name,
             baseURL: listing.baseURL,
             apiKey: listing.apiKey,
             headers: listing.headers,
             cache: cache(named: listing.name, environment: environment),
-            transport: AemiHTTPTransport()
+            transport: transport,
+            resolveHeaders: resolveHeaders
         )
     }
 

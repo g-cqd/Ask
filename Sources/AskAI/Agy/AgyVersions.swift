@@ -1,4 +1,3 @@
-internal import AemiRuntime
 public import Foundation
 
 /// The `agy` version Cloud Code requests name, read from the Antigravity CLI's own update service at most once an hour, kept in a file
@@ -9,9 +8,7 @@ public import Foundation
 /// (see ``AgyCloud``). The update service's root page says `Antigravity CLI auto updater is running! Stable Version: <version>.`, the
 /// address `agy` itself checks; it is a status page, not a documented interface, so anything that does not match is ignored.
 public struct AgyVersions: Sendable {
-    let cache: URL
-    let transport: any HTTPTransport
-    let timeout: Double
+    private let remote: RemoteVersion
 
     /// The newest `agy` when ask was built (2026-12-08), used until a check succeeds.
     public static let known = "1.5.26"
@@ -23,10 +20,21 @@ public struct AgyVersions: Sendable {
     static let service = URL.constant("https://antigravity-cli-auto-updater-974169037036.us-central1.run.app")
 
     /// A version kept at `cache`, read through `transport`, holding a request for at most `timeout` seconds.
+    // @dl:accept -- provider version keepers share RemoteVersion init wiring with distinct endpoints and parsers
     public init(cache: URL, transport: any HTTPTransport, timeout: Double = 2) {
-        self.cache = cache
-        self.transport = transport
-        self.timeout = timeout
+        remote = RemoteVersion(
+            cache: cache,
+            service: Self.service,
+            transport: transport,
+            limit: 4_096,
+            timeout: timeout,
+            headers: [
+                ("accept", "text/html"), ("accept-encoding", "gzip"),
+                // @dl:accept -- distinct provider headers share RemoteVersion init argument shape
+                ("user-agent", AgyCloud.goClientUserAgent)
+            ],
+            extract: Self.stableVersion
+        )
     }
 
     /// The version beside `file`'s credentials.
@@ -35,30 +43,13 @@ public struct AgyVersions: Sendable {
             cache: file.url.deletingLastPathComponent().appending(path: "agy-cli-version.json"),
             transport: transport
         )
+        // @dl:accept -- each provider version keeper exposes beside/current over RemoteVersion
     }
 
     /// The version to send at `now`: the kept one while it holds, else a newly read one.
+    // @dl:accept -- each provider version keeper delegates current(now:) to RemoteVersion with its own fallback
     public func current(now: Double) async -> String {
-        await KeptVersion(url: cache, isUsable: { $0.isPlainVersion })
-            .current(now: now, fallback: Self.known) { await latest() }
-    }
-
-    /// The stable version the update service names, or nil when it is slow, refuses, or says something else.
-    func latest() async -> String? {
-        let (transport, timeout) = (transport, timeout)
-        return try? await withTimeLimit(.seconds(timeout)) {
-            let request = HTTPRequest(
-                url: Self.service,
-                method: "GET",
-                headers: [("accept", "text/html"), ("user-agent", AgyCloud.goClientUserAgent)],
-                body: [],
-                allowsRedirects: false
-            )
-            guard let reply = try? await transport.collecting(request, limit: 4_096), reply.status == 200 else {
-                return String?.none
-            }
-            return Self.stableVersion(in: reply.body)
-        }
+        await remote.current(now: now, fallback: Self.known)
     }
 
     /// The version in the page's `Stable Version: <version>` words, when it is plain.

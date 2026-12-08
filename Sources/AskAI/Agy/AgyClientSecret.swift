@@ -105,18 +105,9 @@ public enum AgyClientSecret {
     }
 
     private static func probe(_ candidate: String) -> HTTPRequest {
-        let fields = [
+        AgyOAuth.tokenRequest(fields: [
             ("client_id", AgyOAuth.clientID), ("client_secret", candidate), ("grant_type", "authorization_code"),
             ("code", "not-a-real-code"), ("redirect_uri", AgyOAuth.redirectURI)
-        ]
-        return HTTPRequest.account(
-            "POST",
-            URL.constant(AgyOAuth.tokenURL),
-            contentType: "application/x-www-form-urlencoded",
-            body: Array(FormEncoding.query(fields).utf8),
-            userAgent: AgyCloud.goClientUserAgent,
-            accept: nil,
-            acceptEncoding: "gzip"
-        )
+        ])
     }
 }

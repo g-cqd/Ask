@@ -57,16 +57,7 @@ public struct AgyAuthClient: Sendable {
     }
 
     private func post(_ fields: [(String, String)]) async throws -> Token {
-        let request = HTTPRequest.account(
-            "POST",
-            URL.constant(AgyOAuth.tokenURL),
-            contentType: "application/x-www-form-urlencoded",
-            body: Array(FormEncoding.query(fields).utf8),
-            userAgent: AgyCloud.goClientUserAgent,
-            accept: nil,
-            acceptEncoding: "gzip"
-        )
-        let reply = try await transport.collecting(request)
+        let reply = try await transport.collecting(AgyOAuth.tokenRequest(fields: fields))
         guard (200 ..< 300).contains(reply.status) else {
             let code = (try? AemiJSON.parse(reply.body))?.root["error"].string
             throw AgyAuthError.tokenEndpoint(

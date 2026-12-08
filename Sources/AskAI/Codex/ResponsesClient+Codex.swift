@@ -22,7 +22,7 @@ extension ResponsesClient {
                 "originator": CodexOAuth.originator,
                 "version": version,
                 "user-agent": CodexVersions.userAgent(version: version),
-                "OpenAI-Beta": "responses=experimental",
+                "openai-beta": "responses=experimental",
                 "session-id": session,
                 "x-client-request-id": session
             ],

@@ -1,12 +1,12 @@
 public import Foundation
 
 /// Streams responses from any server that speaks the Responses API: OpenAI, the ChatGPT subscription's backend, and
-/// llama.cpp.
-///
-/// Everything but the protocol is shared with the chat-completions client (``ProviderStream``): framing, error
-/// statuses, retry advice and delivery. ``ResponsesStreamDecoder`` is the only part that knows this protocol.
+/// llama.cpp, through ``ResponsesExchange`` and ``ProviderStream``.
 public struct ResponsesClient: Sendable {
-    private let endpoint: ProviderEndpoint
+    private let transport: any HTTPTransport
+    private let baseURL: URL
+    private let apiKey: String?
+    private let headers: [String: String]
     private let dialect: ResponsesDialect
     private let replay: ReasoningReplayGate?
 
@@ -26,13 +26,10 @@ public struct ResponsesClient: Sendable {
         dialect: ResponsesDialect = .standard,
         replay: ReasoningReplayGate? = nil
     ) {
-        endpoint = ProviderEndpoint(
-            transport: transport,
-            baseURL: baseURL,
-            path: "responses",
-            apiKey: apiKey,
-            headers: headers
-        )
+        self.transport = transport
+        self.baseURL = baseURL
+        self.apiKey = apiKey
+        self.headers = headers
         self.dialect = dialect
         self.replay = replay
     }
@@ -48,15 +45,18 @@ public struct ResponsesClient: Sendable {
             && ResponsesRequestEncoder.carriesReplayableReasoning(request)
         var sent = dialect
         sent.replaysReasoning = replaying
-        let first = endpoint.stream(
-            ResponsesRequestEncoder.encode(request, dialect: sent),
-            decoder: ResponsesStreamDecoder.self
-        )
+        let firstExchange = ResponsesExchange(baseURL: baseURL, apiKey: apiKey, headers: headers, dialect: sent)
+        let first = ProviderStream.events(request, using: firstExchange, over: transport)
         guard replaying else { return first }
         var withoutReplay = dialect
         withoutReplay.replaysReasoning = false
-        let plain = withoutReplay
-        let (endpoint, gate) = (endpoint, replay)
+        let retryExchange = ResponsesExchange(
+            baseURL: baseURL,
+            apiKey: apiKey,
+            headers: headers,
+            dialect: withoutReplay
+        )
+        let (transport, gate) = (transport, replay)
         return AsyncThrowingStream { continuation in
             let task = Task {
                 var delivered = false
@@ -79,8 +79,7 @@ public struct ResponsesClient: Sendable {
                     return
                 }
                 do {
-                    let body = ResponsesRequestEncoder.encode(request, dialect: plain)
-                    for try await event in endpoint.stream(body, decoder: ResponsesStreamDecoder.self) {
+                    for try await event in ProviderStream.events(request, using: retryExchange, over: transport) {
                         continuation.yield(event)
                     }
                     continuation.finish()

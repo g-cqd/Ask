@@ -47,9 +47,10 @@ credentials current, and the wiring that makes `--provider agy` run, with what a
 4. **The project is found once and stored with the credentials**, together with the tier, by the same compare-and-replace; a failed save
    costs one request.
 5. **The request carries one `user-agent`, ask's own.** `ProviderEndpoint` gains an address given whole (the query is part of it), and an
-   extra header replaces a default of the same name, whatever its case; before, it would have been sent twice. (Since 2026-12-07 that
-   one `user-agent` is `agy`'s: ADR-0080's amendment of that date.)
-6. **An explicit thinking level is refused** for Antigravity, as in ADR-0090.
+   extra header replaces a default of the same name, whatever its case; before, it would have been sent twice. (Superseded 2026-12-08:
+   Cloud Code requests now send `agy`'s wire identity via `AemiHTTPTransport`; see ADR-0080's 2026-12-08 amendment.)
+6. **An explicit thinking level is refused** for Antigravity, as in ADR-0090. (Superseded 2026-12-08: `.effort(level)` now maps to
+   `generationConfig.thinkingConfig.thinkingLevel` — `MINIMAL`/`LOW`/`MEDIUM`/`HIGH` — while `.disabled`/`.budget` remain refused.)
 7. **Failures are exit 77** (sign-in) or **78** (settings), as for the other providers.
 
 ## Consequences

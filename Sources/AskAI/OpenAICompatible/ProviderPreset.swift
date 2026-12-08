@@ -23,6 +23,7 @@ public struct ProviderPreset: Sendable, Equatable {
         ProviderPreset("baseten", "https://inference.baseten.co/v1", "BASETEN_API_KEY"),
         ProviderPreset("cerebras", "https://api.cerebras.ai/v1", "CEREBRAS_API_KEY"),
         ProviderPreset("deepseek", "https://api.deepseek.com", "DEEPSEEK_API_KEY"),
+        // @dl:accept -- static preset table rows intentionally repeat their constructor shape
         ProviderPreset("fireworks", "https://api.fireworks.ai/inference/v1", "FIREWORKS_API_KEY"),
         ProviderPreset("google", "https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY"),
         ProviderPreset("groq", "https://api.groq.com/openai/v1", "GROQ_API_KEY"),

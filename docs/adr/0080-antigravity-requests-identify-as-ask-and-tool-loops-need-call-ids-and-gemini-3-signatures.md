@@ -59,27 +59,6 @@ All with the User-Agent `ask/0 (Antigravity subscription connector)` and, in the
   encoder is written), the sentinel on later parallel calls, a signature from another model, Gemini 2.x, a signature split across stream
   deltas, and what a refused or expired token looks like on a stream.
 
-## Amendment (2026-12-08): full `agy 1.5.26` wire parity via `AemiHTTPTransport` and `WireExchange`
-
-Full HAR captures of `agy 1.5.26` (startup, `loadCodeAssist`, `fetchAvailableModels`, `writeTrajectoryAcls`, and 108 streaming turns)
-verified and replaced the unverified assumptions from 2026-12-07:
-
-1. **Cloud Code requests carry exact headers** via `AemiHTTPTransport` (`user-agent: antigravity/cli/<version> (aidev_client;
-   os_type=darwin; arch=<arch>; cl=1038183979; auth_method=consumer)`, `authorization`, `content-type: application/json`,
-   `accept-encoding: gzip`; no `accept` or `accept-language`; redirects disabled).
-2. **The changelist is pinned with `AgyVersions.known`** (`1.5.26`, `1038183979`).
-3. **`loadCodeAssist` sends `{"metadata":{"ideType":"ANTIGRAVITY"}}`**; before the first streaming turn of a conversation, a best-effort
-   `POST /v1internal:writeTrajectoryAcls` registers `{"trajectoryId":"<uuid>"}`.
-4. **The streaming envelope** carries `"userAgent": "antigravity"`, `requestType: "agent"`,
-   `requestId: "agent/<cascadeId>/<epochMs>/<trajectoryId>/<step>"`, `systemInstruction.role: "user"`, uppercase Gemini `parameters`
-   schemas (`AgyToolSchema`), `thinkingLevel` (`MINIMAL`/`LOW`/`MEDIUM`/`HIGH`), `sessionId`, and `labels`, with no `userPromptId` or
-   `toolConfig`. Effort-stripped `modelVersion` signatures and trailing text-part `thoughtSignature` values round-trip cleanly.
-5. **Stored credentials whose recorded `scopes` omit `https://www.googleapis.com/auth/aicode`** are rejected (`AgyAccessError.missingScope`)
-   before any network call.
-6. **Google's token endpoint** (sign-in, refresh, client-secret verification) **and `agy`'s update service send `Go-http-client/1.1`**.
-
-ADR-0007's honest identity no longer holds for Antigravity, and ADR-0109's decision 5 is replaced by this amendment.
-
 ## Amendment (2026-10-28): decision 1 no longer holds
 
 Commit `b9f80b8` (2026-10-27, diary 2026-10-27-09) made the `User-Agent` and the envelope's `userAgent` start with
@@ -89,3 +68,24 @@ identity claim this ADR declined to make, and it was made without the owner's de
 sending it once (U12); it was already being sent on every request. The prefix is therefore the current behaviour, and whether to keep
 claiming it is the owner's open question (U22, the terms of the subscription). The version, `1.4.0`, is older than the installed `agy`
 (`1.4.7`) and is a constant, not read from it.
+
+## Amendment (2026-12-08): full `agy 1.5.26` wire parity via `AemiHTTPTransport` and `WireExchange`
+
+Full HAR captures of `agy 1.5.26` (startup, `loadCodeAssist`, `fetchAvailableModels`, `writeTrajectoryAcls`, and 108 streaming turns)
+verified and replaced the earlier assumptions:
+
+1. **Cloud Code requests carry exact headers** via `AemiHTTPTransport` (`user-agent: antigravity/cli/<version> (aidev_client;
+   os_type=darwin; arch=<arch>; cl=1038183979; auth_method=consumer)`, `authorization`, `content-type: application/json`,
+   `accept-encoding: gzip`; no `accept` or `accept-language`; redirects disabled).
+2. **The changelist is pinned with `AgyVersions.known`** (`1.5.26`, `1038183979`).
+3. **`loadCodeAssist` sends `{"metadata":{"ideType":"ANTIGRAVITY"}}`**; before the first streaming turn of a conversation, a best-effort
+   bounded `POST /v1internal:writeTrajectoryAcls` registers `{"trajectoryId":"<uuid>"}`.
+4. **The streaming envelope** carries `"userAgent": "antigravity"`, `requestType: "agent"`,
+   `requestId: "agent/<cascadeId>/<epochMs>/<trajectoryId>/<step>"`, `systemInstruction.role: "user"`, uppercase Gemini `parameters`
+   schemas (`AgyToolSchema`), `thinkingLevel` (`MINIMAL`/`LOW`/`MEDIUM`/`HIGH`), `sessionId`, and `labels`, with no `userPromptId` or
+   `toolConfig`. Effort-stripped `modelVersion` signatures and trailing text-part `thoughtSignature` values round-trip cleanly.
+5. **Stored credentials whose recorded `scopes` omit `https://www.googleapis.com/auth/aicode`** are rejected (`AgyAccessError.missingScope`)
+   before any network call.
+6. **Google's token endpoint** (sign-in, refresh, client-secret verification) **and `agy`'s update service send `Go-http-client/1.1`**.
+
+ADR-0007's honest identity no longer holds for Antigravity, and ADR-0109's decisions 5 and 6 are superseded by this amendment.

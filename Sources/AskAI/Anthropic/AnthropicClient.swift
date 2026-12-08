@@ -14,8 +14,7 @@ public struct AnthropicClient: Sendable {
     }
 
     public static let endpoint = URL.constant("https://api.anthropic.com/v1/messages")
-    /// The betas an OAuth access token needs. Headers do not affect the subscription gate (pi-integrations'
-    /// bisection), so ask identifies itself honestly rather than as another client.
+    /// The betas an OAuth access token needs on Anthropic's Messages and Models endpoints.
     public static let oauthBetas = "claude-code-20250219,oauth-2025-04-20"
 
     private let transport: any HTTPTransport
@@ -72,18 +71,30 @@ public struct AnthropicClient: Sendable {
         )
     }
 
-    static func headers(for auth: Auth, version: String = ClaudeVersions.known) -> [(name: String, value: String)] {
-        var headers: [(name: String, value: String)] = [
-            ("anthropic-version", "2023-06-01"), ("content-type", "application/json"), ("accept", "application/json"),
-            ("accept-encoding", "gzip"), ("user-agent", ClaudeVersions.userAgent(version: version))
+    static func headers(
+        for auth: Auth,
+        version: String = ClaudeVersions.known,
+        includeContentType: Bool = true
+    ) -> [(name: String, value: String)] {
+        var headers: [(name: String, value: String)] = [("anthropic-version", "2023-06-01")]
+        if includeContentType { headers.append(("content-type", "application/json")) }
+        headers += [
+            ("accept", "application/json"), ("accept-encoding", "gzip"),
+            ("user-agent", ClaudeVersions.userAgent(version: version))
         ]
         switch auth {
             case .subscription(let token):
                 headers += [("authorization", "Bearer \(token)"), ("anthropic-beta", oauthBetas), ("x-app", "cli")]
             case .bearer(let token): headers.append(("authorization", "Bearer \(token)"))
-            case .apiKey(let key):
-                headers.append(("x-api-key", key))
+            case .apiKey(let key): headers.append(("x-api-key", key))
         }
         return headers
+    }
+
+    static func catalogHeaders(
+        for auth: Auth,
+        version: String = ClaudeVersions.known
+    ) -> [(name: String, value: String)] {
+        headers(for: auth, version: version, includeContentType: false)
     }
 }

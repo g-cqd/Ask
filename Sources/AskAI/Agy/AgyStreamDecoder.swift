@@ -41,6 +41,8 @@ public struct AgyStreamDecoder: ModelEventDecoding {
             started = true
             model = chunk["modelVersion"].string ?? ""
             events.append(.messageStarted(id: chunk["responseId"].string ?? "", model: model, usage: TokenUsage()))
+        } else if model.isEmpty, let late = chunk["modelVersion"].string, !late.isEmpty {
+            model = late
         }
         if let reason = Self.blockReason(chunk["promptFeedback"]) { blocked = reason }
         if let candidate = chunk["candidates"].array?.first {

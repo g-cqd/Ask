@@ -8,6 +8,7 @@ struct AgyProvider: ModelProvider {
     let client: AgyClient
     let versions: AgyVersions
 
+    // @dl:accept -- each ModelProvider adapter resolves credentials and dynamic version per turn
     func stream(_ request: ModelRequest) -> AsyncThrowingStream<ModelEvent, any Error> {
         let (access, client, versions) = (access, client, versions)
         return ModelStream.after {

@@ -8,6 +8,7 @@ extension Compaction {
         for entry in entries {
             guard case .response(let response, _) = entry.payload else { continue }
             for case .toolCall(_, let tool, let input) in response.blocks
+            // @dl:accept -- coincidental JSON object string-field lookup shared in shape with AgentTool
             where ContextClearing.keptTools.contains(tool) {
                 guard let document = try? AemiJSON.parse(input.bytes),
                     case .object(let root) = JSONValue(document.root),

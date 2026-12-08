@@ -9,66 +9,60 @@ internal import AskTools
 internal import Foundation
 
 /// Claude's provider, which says so once when a refreshed sign-in could not be saved (ADR-0091).
-func claudeProvider(_ resolved: ResolvedModel, transport: URLSessionTransport) -> any ModelProvider {
-    _ = transport
-    let claudeTransport = AemiHTTPTransport()
+func claudeProvider(_ resolved: ResolvedModel, transport: any HTTPTransport) -> any ModelProvider {
     let file = NamedConnections.file(for: resolved.connection)
     let authorization = AnthropicAuthorization(
         file: file,
         connection: resolved.connection,
-        transport: claudeTransport
+        transport: transport
     )
     let notice = RotationNotice(provider: "Claude")
     return NoticingProvider(
         base: ClaudeProvider(
             client: AnthropicClient(
-                transport: claudeTransport,
+                transport: transport,
                 endpoint: AnthropicClient.endpoint(
                     environment: resolved.connection == nil ? LaunchEnvironment.values : [:]
                 )
             ),
             auth: requestAuth(authorization),
-            versions: ClaudeVersions.beside(file, transport: claudeTransport)
+            versions: ClaudeVersions.beside(file, transport: transport)
         ),
         notice: { notice.message(unsavedBecause: authorization.unsavedReason) }
     )
 }
 
 /// Codex's provider, which says so once when a refreshed sign-in could not be saved (ADR-0091).
-func codexProvider(_ resolved: ResolvedModel, transport: URLSessionTransport) -> any ModelProvider {
-    _ = transport
-    let codexTransport = AemiHTTPTransport()
+func codexProvider(_ resolved: ResolvedModel, transport: any HTTPTransport) -> any ModelProvider {
     let file = NamedConnections.file(for: resolved.connection)
     let access = CodexAccess(
         file: file,
-        client: CodexAuthClient(transport: codexTransport),
+        client: CodexAuthClient(transport: transport),
         connection: resolved.connection
     )
     let notice = RotationNotice(provider: "Codex")
     return NoticingProvider(
         base: CodexProvider(
             access: access,
-            transport: codexTransport,
+            transport: transport,
             session: UUID().uuidString,
-            versions: CodexVersions.beside(file, transport: codexTransport)
+            versions: CodexVersions.beside(file, transport: transport)
         ),
         notice: { notice.message(unsavedBecause: access.unsavedReason) }
     )
 }
 
 /// Antigravity's provider, which says so once when a refreshed sign-in could not be saved (ADR-0091).
-func agyProvider(_ resolved: ResolvedModel, transport: URLSessionTransport) -> any ModelProvider {
-    _ = transport
-    let agyTransport = AemiHTTPTransport()
+func agyProvider(_ resolved: ResolvedModel, transport: any HTTPTransport) -> any ModelProvider {
     let file = NamedConnections.file(for: resolved.connection)
-    let versions = AgyVersions.beside(file, transport: agyTransport)
-    let access = makeAgyAccess(transport: agyTransport, connection: resolved.connection)
+    let versions = AgyVersions.beside(file, transport: transport)
+    let access = makeAgyAccess(transport: transport, connection: resolved.connection)
     let notice = RotationNotice(provider: "Antigravity")
     return NoticingProvider(
         base: AgyProvider(
             access: access,
             client: AgyClient(
-                transport: agyTransport,
+                transport: transport,
                 conversation: AgyConversation(writesACL: true),
                 versions: versions
             ),
@@ -113,7 +107,7 @@ func makeLoop(
     _ run: RunSettings,
     instructions files: [ProjectInstructions.File],
     jobs: JobTable,
-    transport: URLSessionTransport,
+    transport: any HTTPTransport,
     approve: SandboxApprover? = nil,
     narrowing: SessionNarrowing = SessionNarrowing(),
     lists: SessionTasks,

@@ -14,15 +14,22 @@ struct AnthropicCatalogClient: Sendable {
     static let maximumModels = 5000
     private let transport: any HTTPTransport
     private let endpoint: URL
+    private let versions: ClaudeVersions?
 
-    init(transport: any HTTPTransport, endpoint: URL = AnthropicCatalogClient.endpoint) {
+    init(
+        transport: any HTTPTransport,
+        endpoint: URL = AnthropicCatalogClient.endpoint,
+        versions: ClaudeVersions? = nil
+    ) {
         self.transport = transport
         self.endpoint = endpoint
+        self.versions = versions
     }
 
     /// Downloads bounded pages. Refusals report status only, never the response body.
     /// - Throws: ``ModelCatalogError`` or the transport's error; no file is written.
-    func models(auth: AnthropicClient.Auth) async throws -> Download {
+    func models(auth: AnthropicClient.Auth, now: Double = Date().timeIntervalSince1970) async throws -> Download {
+        let version = await versions?.current(now: now) ?? ClaudeVersions.known
         var collected = Collected()
         var cursor: String?
         var cursors = Set<String>()
@@ -30,7 +37,7 @@ struct AnthropicCatalogClient: Sendable {
             let request = HTTPRequest(
                 url: try pageURL(after: cursor),
                 method: "GET",
-                headers: AnthropicClient.headers(for: auth),
+                headers: AnthropicClient.catalogHeaders(for: auth, version: version),
                 body: [],
                 allowsRedirects: false
             )

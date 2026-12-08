@@ -9,11 +9,15 @@ internal import Testing
 /// a session.
 @Suite("Only the transport makes an HTTP session")
 struct HTTPSessionStandardsTests {
-    static let forbidden = ["URLSession.shared", "URLSessionConfiguration.default", "URLSession(configuration"]
-    static let transport = "AskAI/Transport/URLSessionTransport.swift"
+    static let forbidden = [
+        "URLSession.shared", "URLSessionConfiguration.default", "URLSession(configuration", "HTTPClient("
+    ]
+    static let allowedTransports: Set<String> = [
+        "AskAI/Transport/URLSessionTransport.swift", "AskAI/Transport/AemiHTTPTransport.swift"
+    ]
 
     static func offenders(in text: String, file: String) -> [String] {
-        guard file != transport else { return [] }
+        guard !allowedTransports.contains(file) else { return [] }
         return text.split(separator: "\n", omittingEmptySubsequences: false).enumerated()
             .compactMap { index, line in
                 let code = line.trimmingCharacters(in: .whitespaces)
@@ -28,7 +32,23 @@ struct HTTPSessionStandardsTests {
                 "A.swift:2"
             ]
         )
-        #expect(Self.offenders(in: "let s = URLSession(configuration: c)\n", file: Self.transport).isEmpty)
+        #expect(
+            Self.offenders(in: "let c = HTTPClient(configuration: cfg)\n", file: "A.swift") == ["A.swift:1"]
+        )
+        #expect(
+            Self.offenders(
+                in: "let s = URLSession(configuration: c)\n",
+                file: "AskAI/Transport/URLSessionTransport.swift"
+            )
+            .isEmpty
+        )
+        #expect(
+            Self.offenders(
+                in: "let c = HTTPClient(configuration: cfg)\n",
+                file: "AskAI/Transport/AemiHTTPTransport.swift"
+            )
+            .isEmpty
+        )
         #expect(Self.offenders(in: "/// not URLSession.shared\n", file: "A.swift").isEmpty)
     }
 

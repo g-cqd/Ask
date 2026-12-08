@@ -38,6 +38,7 @@ public struct ClaudeAuthClient: Sendable {
             "POST",
             URL.constant(ClaudeOAuth.tokenEndpoint),
             body: body,
+            // @dl:accept -- provider-specific token POST shares HTTPRequest.account shape with CodexAuthClient
             userAgent: ClaudeOAuth.tokenUserAgent,
             accept: "application/json, text/plain, */*",
             acceptEncoding: "gzip"

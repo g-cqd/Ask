@@ -8,20 +8,10 @@ extension AgyStreamDecoder {
             let isThought = part["thought"].bool == true
             append(text, run: isThought ? .thinking : .text, into: &events)
             if !isThought, let signature = part["thoughtSignature"].string, !signature.isEmpty {
-                closeOpen(into: &events)
-                held = nil
-                let carrier = begin(.thinking, into: &events)
-                events.append(
-                    .signatureDelta(
-                        index: carrier,
-                        ReasoningProvenance.mark(
-                            scheme: AgyThoughtSignature.textScheme(model: model),
-                            payload: signature
-                        )
-                    )
-                )
-                events.append(.blockStopped(index: carrier))
+                emitTextSignature(signature, into: &events)
             }
+        } else if let signature = part["thoughtSignature"].string, !signature.isEmpty {
+            emitTextSignature(signature, into: &events)
         } else {
             var unknown: String?
             part.forEachMember { name, _ in
@@ -29,6 +19,21 @@ extension AgyStreamDecoder {
             }
             if let unknown { events.append(.unrecognized(event: "part", type: unknown)) }
         }
+    }
+
+    private mutating func emitTextSignature(_ signature: String, into events: inout [ModelEvent]) {
+        // Only attach a text-signature carrier when real text was emitted (or is open); drop whitespace-only orphans.
+        let hadText = open?.run == .text || nextBlock > 0
+        closeOpen(into: &events)
+        held = nil
+        guard hadText else { return }
+        emitSignature(scheme: AgyThoughtSignature.textScheme(model: model), payload: signature, into: &events)
+    }
+
+    private mutating func emitSignature(scheme: String, payload: String, into events: inout [ModelEvent]) {
+        let carrier = begin(.thinking, into: &events)
+        events.append(.signatureDelta(index: carrier, ReasoningProvenance.mark(scheme: scheme, payload: payload)))
+        events.append(.blockStopped(index: carrier))
     }
 
     private mutating func append(_ text: String, run: Run, into events: inout [ModelEvent]) {
@@ -60,14 +65,7 @@ extension AgyStreamDecoder {
             callIDs.insert(id)
         }
         if let signature = part["thoughtSignature"].string, !signature.isEmpty {
-            let carrier = begin(.thinking, into: &events)
-            events.append(
-                .signatureDelta(
-                    index: carrier,
-                    ReasoningProvenance.mark(scheme: AgyThoughtSignature.scheme(model: model), payload: signature)
-                )
-            )
-            events.append(.blockStopped(index: carrier))
+            emitSignature(scheme: AgyThoughtSignature.scheme(model: model), payload: signature, into: &events)
         }
         let index = begin(.toolUse(id: id, name: wire["name"].string ?? ""), into: &events)
         let args = wire["args"]

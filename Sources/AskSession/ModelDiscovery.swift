@@ -5,9 +5,10 @@ internal import Foundation
 
 /// The CLI's binding of discovery to the current connection; provider behavior stays in AskAI.
 package enum ModelDiscovery {
+    // @dl:accept -- parallel provider catalog factory methods binding distinct cache files and clients
     package static func codex(environment: [String: String], connection: ConnectionRecord? = nil) -> CodexModelCatalog {
         let credentials = NamedConnections.file(for: connection, environment: environment)
-        let transport = AemiHTTPTransport()
+        let transport = AemiHTTPTransport.shared
         return CodexModelCatalog(
             credentials: credentials,
             cache: ModelCatalogFile(
@@ -25,7 +26,7 @@ package enum ModelDiscovery {
         connection: ConnectionRecord? = nil
     ) -> AgyModelCatalog {
         let credentials = NamedConnections.file(for: connection, environment: environment)
-        let transport = AemiHTTPTransport()
+        let transport = AemiHTTPTransport.shared
         return AgyModelCatalog(
             credentials: credentials,
             cache: ModelCatalogFile(

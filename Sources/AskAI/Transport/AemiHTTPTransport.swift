@@ -6,10 +6,13 @@ internal import Synchronization
 
 /// ``HTTPTransport`` backed by `AemiHTTP`'s `HTTPClient` (HTTP/1.1, HTTP/2 ALPN, HTTP/3/QUIC, Network.framework TLS).
 ///
-/// Unlike ``URLSessionTransport``, this transport transmits only the headers the request names (never injecting default `Accept` or
-/// `Accept-Language` fields), supports explicit or system HTTP CONNECT/SOCKS5 proxies, and incrementally decodes `gzip`/`deflate`
-/// response bodies under a strict size ceiling while preserving unbuffered SSE delivery.
+/// Unlike ``URLSessionTransport``, this transport transmits only the headers the request names (never injecting default `User-Agent`,
+/// `Accept`, or `Accept-Language` fields), honors proxy environment variables or macOS system proxy settings, and incrementally
+/// decodes `gzip`/`deflate` response bodies under a strict size ceiling while preserving unbuffered SSE delivery.
 public struct AemiHTTPTransport: HTTPTransport {
+    /// Process-shared transport reusing one connection pool across providers, startup auth checks, and model discovery.
+    public static let shared = AemiHTTPTransport()
+
     private let provided: HTTPClient?
     private let lazyClient = LazyClient()
     private let maxDecompressedBytes: Int
@@ -20,34 +23,55 @@ public struct AemiHTTPTransport: HTTPTransport {
         self.maxDecompressedBytes = max(1, maxDecompressedBytes)
     }
 
-    /// A transport whose connections dial through an authenticated loopback HTTP `CONNECT` proxy on `127.0.0.1:port`.
-    public init(loopbackHTTPSProxyPort port: Int, proxyToken token: String) {
-        precondition((1 ... 65_535).contains(port), "loopback HTTPS proxy port must be in 1...65535")
-        var config = Self.configuration()
-        config.proxy = .server(
-            ProxyHop(kind: .http, host: "127.0.0.1", port: UInt16(port), username: "ask", password: token)
-        )
-        config.preferredProtocols = [.http2, .http1_1]
-        self.provided = HTTPClient(configuration: config)
-        self.maxDecompressedBytes = config.maxResponseBodyBytes
-    }
-
-    /// Default client policy: 600 s stream idle timeout, system proxy settings, Network.framework TLS, HTTP/3 → HTTP/2 → HTTP/1.1.
-    public static func configuration() -> HTTPClientConfiguration {
+    /// Default client policy: no injected `User-Agent`, 600 s stream idle timeout, env or system proxy, Network.framework TLS,
+    /// HTTP/3 → HTTP/2 → HTTP/1.1.
+    public static func configuration(environment: [String: String]? = nil)
+        -> HTTPClientConfiguration
+    {
+        let env = environment ?? ProcessInfo.processInfo.environment
         var config = HTTPClientConfiguration()
+        config.userAgent = nil
         config.connectTimeout = .seconds(15)
-        config.requestTimeout = .seconds(600)
         config.streamIdleTimeout = .seconds(600)
-        config.proxy = .system
+        config.proxy = hasProxyEnvironment(env) ? .environment : .system
         config.preferredProtocols = [.http3, .http2, .http1_1]
         config.tlsStack = .platformDefault
         config.maxRedirects = 0
         return config
     }
 
+    /// Closes pooled connections and background protocol drivers owned by this transport.
+    public func shutdown() async {
+        if let provided {
+            await provided.shutdown()
+        } else {
+            await lazyClient.shutdown()
+        }
+    }
+
     private var client: HTTPClient { provided ?? lazyClient.value }
 
     public func send(_ request: HTTPRequest) async throws -> HTTPStreamingResponse {
+        var current = request
+        var redirects = 0
+        while true {
+            let response = try await sendOnce(current)
+            guard current.allowsRedirects,
+                let next = try Self.redirectTarget(from: current, status: response.status, headers: response.headers)
+            else {
+                return response
+            }
+            // Cancel the redirect body stream so the connection can be released before following.
+            _ = try? await response.collect(limit: 4_096)
+            redirects += 1
+            guard redirects <= Self.maxRedirects else {
+                throw HTTPTransportError.failed("too many redirects")
+            }
+            current = next
+        }
+    }
+
+    private func sendOnce(_ request: HTTPRequest) async throws -> HTTPStreamingResponse {
         let wire = try Self.makeWireRequest(request)
         let body: HTTPClientBody = request.body.isEmpty ? .empty : .bytes(request.body)
         let httpClient = client
@@ -61,7 +85,10 @@ public struct AemiHTTPTransport: HTTPTransport {
                     let headers = Self.lowercasedHeaders(response.headerFields)
                     let coding = try GzipStreamDecoder.coding(for: headers["content-encoding"])
                     var cleanHeaders = headers
-                    if coding != nil { cleanHeaders.removeValue(forKey: "content-encoding") }
+                    if coding != nil {
+                        cleanHeaders.removeValue(forKey: "content-encoding")
+                        cleanHeaders.removeValue(forKey: "content-length")
+                    }
                     gate.resolve(.success((Int(response.status.code), cleanHeaders)))
                     try await Self.pump(response, coding: coding, limit: limit, into: continuation)
                 }
@@ -84,6 +111,11 @@ public struct AemiHTTPTransport: HTTPTransport {
             task.cancel()
         }
         return HTTPStreamingResponse(status: status, headers: headers, body: stream)
+    }
+
+    private static func hasProxyEnvironment(_ env: [String: String]) -> Bool {
+        let keys = ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"]
+        return keys.contains { env[$0]?.isEmpty == false }
     }
 
     private static func pump(
@@ -159,6 +191,12 @@ public struct AemiHTTPTransport: HTTPTransport {
     private final class LazyClient: Sendable {
         private let client = Mutex<HTTPClient?>(nil)
 
+        deinit {
+            if let created = client.withLock({ $0 }) {
+                Task { await created.shutdown() }
+            }
+        }
+
         var value: HTTPClient {
             client.withLock { existing in
                 if let existing { return existing }
@@ -166,6 +204,15 @@ public struct AemiHTTPTransport: HTTPTransport {
                 existing = created
                 return created
             }
+        }
+
+        func shutdown() async {
+            let created = client.withLock { existing -> HTTPClient? in
+                let value = existing
+                existing = nil
+                return value
+            }
+            if let created { await created.shutdown() }
         }
     }
 }

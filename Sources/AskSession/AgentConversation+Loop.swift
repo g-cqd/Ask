@@ -133,7 +133,7 @@ func conversationLoop(
             settings,
             instructions: files,
             jobs: jobs,
-            transport: URLSessionTransport(),
+            transport: AemiHTTPTransport.shared,
             // @dl:accept -- the hooks passed through, one argument per field
             approve: hooks.approve,
             narrowing: hooks.narrowing,

@@ -33,7 +33,7 @@ struct CopilotHTTP: Sendable {
                 method: "GET",
                 headers: [
                     ("authorization", "token \(grant)"), ("accept", "application/json"),
-                    ("user-agent", version.userAgent)
+                    ("accept-encoding", "gzip"), ("user-agent", version.userAgent)
                 ] + extra,
                 body: [],
                 allowsRedirects: false
@@ -54,8 +54,8 @@ struct CopilotHTTP: Sendable {
                 url: URL.constant("https://github.com/\(path)"),
                 method: "POST",
                 headers: [
-                    ("accept", "application/json"), ("content-type", "application/x-www-form-urlencoded"),
-                    ("user-agent", version.userAgent)
+                    ("accept", "application/json"), ("accept-encoding", "gzip"),
+                    ("content-type", "application/x-www-form-urlencoded"), ("user-agent", version.userAgent)
                 ],
                 body: Array(body.utf8),
                 allowsRedirects: false

@@ -63,21 +63,33 @@ public struct AgyCloudClient: Sendable {
     }
 
     /// Registers trajectory ACLs before the first agent turn, matching `agy 1.5.26`.
-    public func writeTrajectoryACLs(accessToken: String, trajectoryID: String) async throws {
+    public func writeTrajectoryACLs(accessToken: String, trajectoryID: String, version: String? = nil) async throws {
         struct Body: Encodable { let trajectoryId: String }
         _ = try await post(
             "/v1internal:writeTrajectoryAcls",
             Body(trajectoryId: trajectoryID),
             accessToken: accessToken,
-            limit: 64 << 10
+            limit: 64 << 10,
+            version: version
         )
     }
 
-    private func post<Body: Encodable>(_ path: String, _ body: Body, accessToken: String, limit: Int) async throws
+    private func post<Body: Encodable>(
+        _ path: String,
+        _ body: Body,
+        accessToken: String,
+        limit: Int,
+        version explicitVersion: String? = nil
+    ) async throws
         -> (status: Int, body: [UInt8])
     {
         let bytes = try Array(AemiJSON.JSONEncoder().encode(body))
-        let version = await versions?.current(now: Date().timeIntervalSince1970) ?? AgyVersions.known
+        let version: String
+        if let explicitVersion {
+            version = explicitVersion
+        } else {
+            version = await versions?.current(now: Date().timeIntervalSince1970) ?? AgyVersions.known
+        }
         let headers: [(name: String, value: String)] = [
             ("user-agent", AgyCloud.userAgent(version: version)),
             ("authorization", "Bearer " + accessToken),

@@ -32,7 +32,7 @@ struct SignInHTTP: Sendable {
         transport: any HTTPTransport,
         userAgent: String? = nil,
         accept: String? = "application/json",
-        acceptEncoding: String? = nil
+        acceptEncoding: String? = "gzip"
     ) {
         self.transport = transport
         self.userAgent = userAgent

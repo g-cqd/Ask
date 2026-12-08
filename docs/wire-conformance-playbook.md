@@ -6,10 +6,10 @@ How to audit, capture, update, and regression-test `ask`'s outbound HTTP/S wire 
 
 Every provider connector shares four building blocks:
 
-1. **Exact-header transport (`AemiHTTPTransport`)** — `Sources/AskAI/Transport/AemiHTTPTransport.swift` wraps `AemiHTTP`'s `HTTPClient` (HTTP/3 → HTTP/2 → HTTP/1.1, Network.framework TLS, `.system` or loopback proxy, `maxRedirects = 0`, incremental CWE-409-bounded `GzipStreamDecoder`). Unlike `URLSession`, it never injects default `Accept` or `Accept-Language` headers.
+1. **Exact-header transport (`AemiHTTPTransport`)** — `Sources/AskAI/Transport/AemiHTTPTransport.swift` wraps `AemiHTTP`'s `HTTPClient` (`userAgent = nil`, HTTP/3 → HTTP/2 → HTTP/1.1, Network.framework TLS, env-aware `.environment` or `.system` proxy, bounded redirects when requested, incremental CWE-409-bounded `GzipStreamDecoder` supporting `gzip`, `x-gzip`, zlib `deflate`, and raw RFC 1951 `deflate`, shared via `AemiHTTPTransport.shared`). Unlike `URLSession`, it never injects default `User-Agent`, `Accept`, or `Accept-Language` headers.
 2. **Neutral exchange seam (`WireExchange`)** — `Sources/AskAI/Transport/WireExchange.swift` pairs pure `ModelRequest → HTTPRequest` encoding with `ModelEventDecoding` SSE decoding (`AgyExchange`, `AnthropicExchange`, `ResponsesExchange`, `OpenAIExchange`).
-3. **Hourly dynamic version keeping (`RemoteVersion` / `KeptVersion`)** — `Sources/AskAI/Support/RemoteVersion.swift` caches plain version strings beside `credentials.json` (1 h TTL, 5 m error backoff, 2 s timeout, `allowsRedirects: false`, strict `isPlainVersion` validation).
-4. **Zero-network replay double (`ReplayTransport`)** — `Tests/AskAITests/ReplayTransport.swift` matches requests by `(method, host, path, query)` and throws on any unscripted or extra call so unexpected traffic fails immediately.
+3. **Hourly dynamic version keeping (`RemoteVersion` / `KeptVersion`)** — `Sources/AskAI/Support/RemoteVersion.swift` caches plain version strings beside `credentials.json` (1 h TTL, 5 m error backoff, 2 s timeout across all five feeds including `CopilotVersions`, `allowsRedirects: false`, strict `isPlainVersion` validation).
+4. **Zero-network replay double (`ReplayTransport`)** — `Tests/AskAITests/ReplayTransport.swift` matches requests by `(method, scheme, host, port, path, query)` and throws on any unscripted or extra call so unexpected traffic fails immediately.
 
 ## 2. Current Provider Wire Matrix
 

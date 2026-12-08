@@ -19,6 +19,7 @@ public struct ProviderModelCatalog: Sendable {
     private let cache: ModelCatalogFile?
     private let cacheDisabled: Bool
     private let transport: any HTTPTransport
+    private let resolveHeaders: (@Sendable (Double) async -> [String: String])?
 
     /// A catalog of the provider `name`.
     /// - Parameters:
@@ -29,13 +30,15 @@ public struct ProviderModelCatalog: Sendable {
     ///   - cache: where the list is kept, or nil to keep none. An address with user information, a query or a fragment
     ///     is not cached: any of those can carry a credential, and the cache must not copy it.
     ///   - transport: what sends the request.
+    ///   - resolveHeaders: optional async resolver that refreshes headers (such as a dynamic CLI version) per request.
     public init(
         name: String,
         baseURL: URL,
         apiKey: String?,
         headers: [String: String],
         cache: ModelCatalogFile?,
-        transport: any HTTPTransport
+        transport: any HTTPTransport,
+        resolveHeaders: (@Sendable (Double) async -> [String: String])? = nil
     ) {
         self.name = name
         self.url = baseURL.appending(path: "models")
@@ -45,6 +48,7 @@ public struct ProviderModelCatalog: Sendable {
         self.cacheDisabled = cache != nil && sensitiveAddress
         self.cache = sensitiveAddress ? nil : cache
         self.transport = transport
+        self.resolveHeaders = resolveHeaders
     }
 
     /// A fresh cached list, without a network.
@@ -86,9 +90,14 @@ public struct ProviderModelCatalog: Sendable {
         ) {
             return current
         }
-        var request = HTTPRequest.account("GET", url)
+        var request = HTTPRequest.account("GET", url, acceptEncoding: "gzip")
         if let apiKey { request.headers.append(("authorization", "Bearer \(apiKey)")) }
-        request.headers += headers.sorted { $0.key < $1.key }.map { (name: $0.key, value: $0.value) }
+        let extra = await resolveHeaders?(now) ?? headers
+        for (name, value) in extra.sorted(by: { $0.key.lowercased() < $1.key.lowercased() }) {
+            let lower = name.lowercased()
+            request.headers.removeAll { $0.name.lowercased() == lower }
+            request.headers.append((name: lower, value: value))
+        }
         let reply = try await transport.collecting(request, limit: Self.bodyLimit)
         guard reply.status == 200 else { throw ModelCatalogError.refused(status: reply.status) }
         let listing = try ModelListing(decoding: reply.body)

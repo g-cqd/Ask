@@ -20,7 +20,7 @@ package struct AccountLogin: Sendable {
 
     let interaction: any SignInInteraction
     let environment: [String: String]
-    let transport = AemiHTTPTransport()
+    let transport = AemiHTTPTransport.shared
 
     package init(interaction: any SignInInteraction, environment: [String: String] = LaunchEnvironment.values) {
         self.interaction = interaction

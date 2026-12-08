@@ -21,6 +21,7 @@ public struct AgyModelCatalog: Sendable {
         credentials: CredentialFile,
         cache: ModelCatalogFile,
         cloud: AgyCloudClient,
+        // @dl:accept -- parallel stored-property initializer across independent provider model catalogs
         access: AgyAccess,
         connection: ConnectionRecord? = nil
     ) {

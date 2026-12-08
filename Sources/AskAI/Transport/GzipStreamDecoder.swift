@@ -1,16 +1,24 @@
 internal import HTTPDeflate
 
-/// Incremental RFC 1952 (`gzip`) / RFC 1950 (`deflate`) response-body decoder with a strict output ceiling (CWE-409).
+/// Incremental RFC 1952 (`gzip`) / RFC 1950 + RFC 1951 (`deflate`) response-body decoder with a strict output ceiling (CWE-409).
 struct GzipStreamDecoder {
     enum Coding: Sendable, Equatable {
         case gzip
         case deflate
     }
 
+    private enum DeflateFormat {
+        case undecided
+        case zlib
+        case raw
+    }
+
     private let coding: Coding
     private let limit: Int
     private var gzip = GzipInflator()
     private var zlib = ZlibInflator()
+    private var raw = Inflator()
+    private var deflateFormat: DeflateFormat = .undecided
     private var totalOutput = 0
     private var sawInput = false
     private var memberFinished = false
@@ -28,23 +36,55 @@ struct GzipStreamDecoder {
             .filter { !$0.isEmpty && $0 != "identity" }
         guard !tokens.isEmpty else { return nil }
         guard tokens.count == 1 else {
-            throw .interrupted("unsupported stacked content-encoding")
+            throw .failed("unsupported stacked content-encoding")
         }
         switch tokens[0] {
             case "gzip", "x-gzip": return .gzip
             case "deflate": return .deflate
-            default: throw .interrupted("unsupported content-encoding")
+            default: throw .failed("unsupported content-encoding")
         }
     }
 
     /// Feeds a compressed chunk and returns any newly inflated bytes, enforcing `limit`.
     mutating func feed(_ chunk: [UInt8]) throws(HTTPTransportError) -> [UInt8] {
         guard !chunk.isEmpty else { return [] }
+        if coding == .deflate, deflateFormat == .undecided {
+            return try feedInitialDeflate(chunk)
+        }
         sawInput = true
+        return try pump(chunk)
+    }
+
+    /// Verifies that the compressed stream terminated cleanly (CRC-32/ISIZE or Adler-32 verified).
+    func finish() throws(HTTPTransportError) {
+        if sawInput, !memberFinished {
+            throw .interrupted("truncated \(coding) stream")
+        }
+    }
+
+    private mutating func feedInitialDeflate(_ chunk: [UInt8]) throws(HTTPTransportError) -> [UInt8] {
+        var attempt = self
+        attempt.deflateFormat = .zlib
+        attempt.sawInput = true
+        do {
+            let output = try attempt.pump(chunk)
+            self = attempt
+            return output
+        } catch let error where error == .bodyTooLarge(limit: limit) {
+            throw error
+        } catch {
+            deflateFormat = .raw
+            sawInput = true
+            return try pump(chunk)
+        }
+    }
+
+    private mutating func pump(_ chunk: [UInt8]) throws(HTTPTransportError) -> [UInt8] {
         var index = 0
         var produced: [UInt8] = []
         let chunkSize = 16_384
-        while index < chunk.count {
+        var needsDrain = false
+        while index < chunk.count || needsDrain {
             if memberFinished {
                 guard coding == .gzip else {
                     throw .interrupted("trailing bytes after deflate stream")
@@ -52,53 +92,72 @@ struct GzipStreamDecoder {
                 gzip = GzipInflator()
                 memberFinished = false
             }
-            let remaining = limit - totalOutput
-            guard remaining > 0 else { throw .bodyTooLarge(limit: limit) }
+            let remaining = max(0, limit - totalOutput)
             let stepCapacity = min(chunkSize, remaining)
-            var stepOut: [UInt8] = []
-            var stepResult: Result<CodecProgress, InflateError> = .success(.needsInput)
             let startIndex = index
-            stepOut.append(addingCapacity: stepCapacity) { outputSpan in
-                let inputSpan = chunk.span
-                do throws(InflateError) {
-                    let progress: CodecProgress =
-                        switch coding {
-                            case .gzip: try gzip.run(input: inputSpan, from: &index, into: &outputSpan)
-                            case .deflate: try zlib.run(input: inputSpan, from: &index, into: &outputSpan)
-                        }
-                    stepResult = .success(progress)
-                } catch {
-                    stepResult = .failure(error)
-                }
-            }
+            let (stepOut, progress) = try step(chunk, index: &index, capacity: stepCapacity)
             if !stepOut.isEmpty {
                 totalOutput += stepOut.count
                 produced.append(contentsOf: stepOut)
             }
-            let progress: CodecProgress
-            switch stepResult {
-                case .success(let value): progress = value
-                case .failure: throw .interrupted("corrupt \(coding) stream")
-            }
-            switch progress {
-                case .finished:
-                    memberFinished = true
-                case .needsOutput:
-                    if totalOutput >= limit { throw .bodyTooLarge(limit: limit) }
-                    if stepOut.isEmpty, index == startIndex {
-                        throw .interrupted("stalled \(coding) stream")
-                    }
-                case .needsInput:
-                    if index == startIndex { break }
-            }
+            needsDrain = try handle(
+                progress: progress,
+                producedCount: stepOut.count,
+                advanced: index > startIndex,
+                atEnd: index >= chunk.count
+            )
         }
         return produced
     }
 
-    /// Verifies that the compressed stream terminated cleanly (CRC-32/ISIZE or Adler-32 verified).
-    func finish() throws(HTTPTransportError) {
-        if sawInput, !memberFinished {
-            throw .interrupted("truncated \(coding) stream")
+    private mutating func step(
+        _ chunk: [UInt8],
+        index: inout Int,
+        capacity: Int
+    ) throws(HTTPTransportError) -> (bytes: [UInt8], progress: CodecProgress) {
+        var stepOut: [UInt8] = []
+        var stepResult: Result<CodecProgress, InflateError> = .success(.needsInput)
+        stepOut.append(addingCapacity: capacity) { outputSpan in
+            let inputSpan = chunk.span
+            do throws(InflateError) {
+                let progress: CodecProgress
+                switch coding {
+                    case .gzip: progress = try gzip.run(input: inputSpan, from: &index, into: &outputSpan)
+                    case .deflate:
+                        if deflateFormat == .raw {
+                            progress = try raw.run(input: inputSpan, from: &index, into: &outputSpan)
+                        } else {
+                            progress = try zlib.run(input: inputSpan, from: &index, into: &outputSpan)
+                        }
+                }
+                stepResult = .success(progress)
+            } catch {
+                stepResult = .failure(error)
+            }
+        }
+        switch stepResult {
+            case .success(let progress): return (stepOut, progress)
+            case .failure: throw .interrupted("corrupt \(coding) stream")
+        }
+    }
+
+    private mutating func handle(
+        progress: CodecProgress,
+        producedCount: Int,
+        advanced: Bool,
+        atEnd: Bool
+    ) throws(HTTPTransportError) -> Bool {
+        switch progress {
+            case .finished:
+                memberFinished = true
+                return false
+            case .needsOutput:
+                if totalOutput >= limit { throw .bodyTooLarge(limit: limit) }
+                if producedCount == 0, !advanced { throw .interrupted("stalled \(coding) stream") }
+                return true
+            case .needsInput:
+                if !atEnd, producedCount == 0, !advanced { throw .interrupted("stalled \(coding) stream") }
+                return false
         }
     }
 
