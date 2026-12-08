@@ -49,7 +49,7 @@ let package = Package(
         .package(url: "https://github.com/g-cqd/AemiHTML.git", from: "0.1.0"),
         .package(url: "https://github.com/g-cqd/AemiSearch.git", from: "0.1.1"),
         .package(url: "https://github.com/g-cqd/Aemi.git", from: "0.1.0"),
-        .package(url: "https://github.com/g-cqd/AemiHTTP.git", revision: "b868f566dd1eca490f60944d62ab4026227d099a"),
+        .package(url: "https://github.com/g-cqd/AemiHTTP.git", revision: "edce5af405a70b54f19fc63865ea7486cf8ffb22"),
         .package(url: "https://github.com/swiftlang/swift-subprocess.git", .upToNextMinor(from: "1.0.2")),
         .package(url: "https://github.com/apple/swift-argument-parser.git", .upToNextMinor(from: "1.8.2"))
     ],
