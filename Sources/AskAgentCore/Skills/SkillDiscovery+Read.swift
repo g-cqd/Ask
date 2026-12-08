@@ -75,19 +75,23 @@ extension SkillDiscovery {
         if !unknown.isEmpty {
             diagnostics.append("tools ask does not know (kept, and grant nothing): \(unknown.joined(separator: ", "))")
         }
-        if description.count > Skill.advertisedDescriptionLimit {
+        let whenToUse = head.text("when_to_use").flatMap { $0.isEmpty ? nil : $0 }
+        let listed = description.count + (whenToUse.map { $0.count + 1 } ?? 0)
+        if listed > Skill.listedTextLimit {
             diagnostics.append(
-                "the description is \(description.count) characters; the advertisement cuts it at \(Skill.advertisedDescriptionLimit)"
+                "the description\(whenToUse == nil ? "" : " and when_to_use") come to \(listed) characters; a listing cuts "
+                    + "them at \(Skill.listedTextLimit)"
             )
         }
         let known: Set<String> = [
-            "name", "description", "allowedtools", "tools", "disallowedtools", "model", "models",
+            "name", "description", "whentouse", "allowedtools", "tools", "disallowedtools", "model", "models",
             "disablemodelinvocation"
         ]
         return .success(
             Skill(
                 name: name,
                 description: description,
+                whenToUse: whenToUse,
                 file: candidate.file,
                 realFile: real,
                 directory: URL(fileURLWithPath: real).deletingLastPathComponent().path,

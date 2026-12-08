@@ -163,12 +163,22 @@ struct SkillDiscoveryTests {
         #expect(SkillDiscovery.projectDirectories(from: scratch.home, home: scratch.home).isEmpty)
     }
 
-    @Test func `the advertisement is cut at the limit and the skill keeps its whole description`() throws {
+    @Test func `a line is cut at the spec's longest description and the skill keeps its whole description`() throws {
         let scratch = try SkillScratch()
         try scratch.skill("long", in: ".agents/skills", description: String(repeating: "word ", count: 400))
         let skill = try #require(scratch.discover().skills.first)
-        #expect(skill.description.count > Skill.advertisedDescriptionLimit)
-        #expect(skill.advertisement.count < Skill.advertisedDescriptionLimit + 200 && skill.advertisement.contains("…"))
-        #expect(skill.diagnostics.contains { $0.contains("cuts it") })
+        #expect(skill.description.count > Skill.listedTextLimit)
+        let line = SkillAdvertisement.line(for: skill)
+        #expect(line.count == "- long: ".count + Skill.listedTextLimit && line.hasSuffix("…"))
+        #expect(skill.diagnostics.contains { $0.contains("cuts them at 1024") })
+    }
+
+    @Test func `when_to_use is read and listed after the description`() throws {
+        let scratch = try SkillScratch()
+        let extra = "when_to_use: Use when a PDF is named.\n"
+        try scratch.skill("pdf", in: ".agents/skills", description: "Reads PDFs.", extra: extra)
+        let skill = try #require(scratch.discover().skills.first)
+        #expect(skill.whenToUse == "Use when a PDF is named." && !skill.otherKeys.contains("when_to_use"))
+        #expect(SkillAdvertisement.line(for: skill) == "- pdf: Reads PDFs. Use when a PDF is named.")
     }
 }

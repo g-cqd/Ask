@@ -14,8 +14,11 @@ struct SkillsConfigurationTests {
         #expect(file.skills?.description == "enabled true, maxListed 12, sources claude, bundled")
     }
 
-    @Test func `the default limit is the owner's 32`() {
-        #expect(SkillsSection.defaultMaxAdvertised == 32 && SkillsSection().isEmpty)
+    @Test func `nothing set lists every skill within 8,000 characters`() throws {
+        #expect(SkillsSection().isEmpty && SkillAdvertisement.defaultBudget == 8_000)
+        let file = try parse("{skills:{listBudget:4000}}")
+        #expect(file.skills == SkillsSection(listBudget: 4_000) && file.skills?.description == "listBudget 4000")
+        #expect(throws: ConfigurationError.self) { try parse("{skills:{listBudget:-1}}") }
     }
 
     @Test func `an unknown key, a negative limit and a wrong type are refused by name`() {

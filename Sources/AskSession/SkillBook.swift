@@ -46,7 +46,8 @@ package struct SkillBook {
         )
         let block = SkillAdvertisement.block(
             for: catalog,
-            limit: section.maxAdvertised ?? SkillsSection.defaultMaxAdvertised
+            budget: section.listBudget ?? SkillAdvertisement.defaultBudget,
+            limit: section.maxAdvertised
         )
         self.init(
             block: block,

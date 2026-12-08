@@ -23,7 +23,7 @@ extension AgentConversation {
         mcp.live.replace(group: SkillShelf.liveGroup, with: [SkillTool(shelf: skillTrust.shelf)])
         let names = fresh.map(\.name).joined(separator: ", ")
         update(.notice("Trusted since the last message, now offered to the model: \(names).", isError: false))
-        let lines = fresh.map(\.advertisement).joined(separator: "\n")
+        let lines = fresh.map { SkillAdvertisement.line(for: $0) }.joined(separator: "\n")
         return
             "Skills the user trusted during this session, which the skill tool now loads by name:\n\(lines)\n\n\(text)"
     }

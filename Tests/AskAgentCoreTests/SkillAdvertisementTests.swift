@@ -2,7 +2,7 @@ import Testing
 
 @testable import AskAgentCore
 
-@Suite("The system prompt lists skills in a stable order, up to a limit, and says how many it left out")
+@Suite("The system prompt names every skill in a stable order, within a budget, and says how many a limit left out")
 struct SkillAdvertisementTests {
     private func catalog(_ names: [String], extra: (SkillScratch) throws -> Void = { _ in }) throws -> (
         SkillScratch, SkillCatalog
@@ -12,12 +12,12 @@ struct SkillAdvertisementTests {
         return (scratch, scratch.discover(["user", "bundled"]))
     }
 
-    @Test func `each skill is a line of name, description and path, after an instruction, and nothing else`() throws {
-        let (scratch, catalog) = try catalog(["beta", "alpha"])
-        let block = try #require(SkillAdvertisement.block(for: catalog, limit: 32))
+    @Test func `each skill is a line of name and description, after an instruction, and nothing else`() throws {
+        let (_, catalog) = try catalog(["beta", "alpha"])
+        let block = try #require(SkillAdvertisement.block(for: catalog))
         let lines = block.split(separator: "\n").map(String.init)
         #expect(lines.count == 3 && lines[0].hasPrefix("Skills are specialised instructions"))
-        #expect(lines[1] == "- alpha: About alpha. (\(scratch.home)/.agents/skills/alpha/SKILL.md)")
+        #expect(lines[1] == "- alpha: About alpha.")
         #expect(lines[2].hasPrefix("- beta: About beta."))
         #expect(block.contains("grants a permission"))
     }
@@ -30,10 +30,10 @@ struct SkillAdvertisementTests {
         try scratch.skill("b", in: ".codex/skills")
         let catalog = scratch.discover(["user"])
         #expect(catalog.skills.map(\.name) == ["c", "a", "b"])
-        let first = try #require(SkillAdvertisement.block(for: catalog, limit: 32))
+        let first = try #require(SkillAdvertisement.block(for: catalog))
         let names = first.split(separator: "\n").dropFirst().map { String($0.prefix(5)) }
         #expect(names == ["- a: ", "- b: ", "- c: "])
-        #expect(SkillAdvertisement.block(for: scratch.discover(["user"]), limit: 32) == first)
+        #expect(SkillAdvertisement.block(for: scratch.discover(["user"])) == first)
     }
 
     @Test func `over the limit it keeps the first by precedence, lists them by name, and counts the rest`() throws {
@@ -61,39 +61,78 @@ struct SkillAdvertisementTests {
         try scratch.skill("shown", in: ".agents/skills")
         try scratch.skill("quiet", in: ".agents/skills", extra: "disable-model-invocation: true\n")
         try scratch.skill("builtin", in: ".gemini/antigravity-cli/builtin/skills")
-        let block = try #require(SkillAdvertisement.block(for: scratch.discover(["user", "bundled"]), limit: 32))
+        let block = try #require(SkillAdvertisement.block(for: scratch.discover(["user", "bundled"])))
         #expect(block.contains("- shown:") && !block.contains("quiet") && !block.contains("builtin"))
     }
 
-    @Test(arguments: [15, 16, 17, 40])
-    func `only catalogs above sixteen eligible skills switch to search`(_ count: Int) throws {
+    @Test(arguments: [15, 16, 17, 40, 120])
+    func `every skill is named, however many there are`(_ count: Int) throws {
         let scratch = try SkillScratch()
         for index in 0 ..< count { try scratch.skill("item\(index)", in: ".agents/skills") }
         try scratch.skill("quiet", in: ".agents/skills", extra: "disable-model-invocation: true\n")
-        let block = try #require(SkillAdvertisement.block(for: scratch.discover(), limit: 32))
-        if count > 16 {
-            #expect(!block.contains("- item"))
-            #expect(block.contains("\(count) skills") && block.contains("query"))
-            #expect(block.count < 500)
-        } else {
-            #expect(block.contains("- item0:") && block.contains("- item\(count - 1):"))
+        let block = try #require(SkillAdvertisement.block(for: scratch.discover()))
+        for index in 0 ..< count { #expect(block.contains("- item\(index)")) }
+        #expect(!block.contains("- quiet") && !block.contains("not listed"))
+    }
+
+    @Test func `a budget too small for descriptions still names every skill`() throws {
+        let (_, catalog) = try catalog(["alpha", "beta", "gamma"])
+        let block = try #require(SkillAdvertisement.block(for: catalog, budget: 0))
+        #expect(block.split(separator: "\n").dropFirst() == ["- alpha", "- beta", "- gamma"])
+    }
+
+    @Test func `over budget, the long descriptions are cut to one length and the short ones kept whole`() throws {
+        let scratch = try SkillScratch()
+        try scratch.skill("short", in: ".agents/skills", description: "Short.")
+        try scratch.skill("long", in: ".agents/skills", description: String(repeating: "a", count: 600))
+        try scratch.skill("longer", in: ".agents/skills", description: String(repeating: "b", count: 900))
+        let catalog = scratch.discover()
+        let block = try #require(SkillAdvertisement.block(for: catalog, budget: 500))
+        let lines = block.split(separator: "\n").dropFirst().map(String.init)
+        #expect(lines.reduce(0) { $0 + $1.count + 1 } <= 500, "the lines fit the budget")
+        #expect(lines.contains("- short: Short."))
+        let cut = lines.filter { $0.hasSuffix("…") }.map { $0.split(separator: ":", maxSplits: 1)[1].count }
+        #expect(cut.count == 2 && Set(cut).count == 1, "both long ones cut to the same length: \(cut)")
+        let whole = try #require(SkillAdvertisement.block(for: catalog, budget: 8_000))
+        #expect(!whole.contains("…"), "the default budget keeps them whole")
+    }
+
+    @Test func `a shortened description keeps its Use-when clause`() {
+        let text =
+            "Runs a probe before acting on any claim, and records what it found in the diary for later sessions to "
+            + "read. Use when adopting a belief about a toolchain."
+        let short = SkillAdvertisement.shortened(text, to: 90)
+        #expect(short.count <= 90 && short.hasSuffix("Use when adopting a belief about a toolchain."))
+        #expect(short.hasPrefix("Runs a probe") && short.contains("… Use when"))
+        #expect(SkillAdvertisement.shortened(text, to: 50) == "Use when adopting a belief about a toolchain.")
+        #expect(SkillAdvertisement.shortened("No clause here, only a long sentence.", to: 12) == "No clause h…")
+        #expect(SkillAdvertisement.useClause(in: "Use when first.") == nil, "a clause at the start is the whole text")
+        #expect(SkillAdvertisement.useClause(in: "Tools for X; use with care. Y") == "use with care. Y")
+        #expect(SkillAdvertisement.useClause(in: "Do not use when tired.") == nil, "only at a sentence's start")
+    }
+
+    @Test func `twenty-one skills of the owner's lengths fit the default budget whole`() throws {
+        let scratch = try SkillScratch()
+        for index in 0 ..< 21 {
+            let description = String(repeating: "w", count: 220 + index * 4)
+            try scratch.skill("skill-\(index)", in: ".agents/skills", description: description)
         }
-        #expect(!block.contains("- quiet:"))
+        let block = try #require(SkillAdvertisement.block(for: scratch.discover()))
+        #expect(!block.contains("…"))
     }
 
     @Test func `nothing to advertise is no block at all`() throws {
         let scratch = try SkillScratch()
-        #expect(SkillAdvertisement.block(for: scratch.discover(), limit: 32) == nil)
+        #expect(SkillAdvertisement.block(for: scratch.discover()) == nil)
         try scratch.skill("only-quiet", in: ".agents/skills", extra: "disable-model-invocation: true\n")
-        #expect(SkillAdvertisement.block(for: scratch.discover(), limit: 32) == nil)
+        #expect(SkillAdvertisement.block(for: scratch.discover()) == nil)
     }
 
-    @Test func `a long description is cut in the line and whole in the skill`() throws {
+    @Test func `a long description is cut at the spec's limit in the line and whole in the skill`() throws {
         let scratch = try SkillScratch()
         try scratch.skill("long", in: ".agents/skills", description: String(repeating: "word ", count: 400))
-        let block = try #require(SkillAdvertisement.block(for: scratch.discover(), limit: 32))
-        let expected = String(String(repeating: "word ", count: 16).prefix(79)) + "…"
-        #expect(block.contains("- long: \(expected) ("))
-        #expect(block.contains("…") && block.count < 1_800)
+        let block = try #require(SkillAdvertisement.block(for: scratch.discover()))
+        let expected = String(String(repeating: "word ", count: 205).prefix(Skill.listedTextLimit - 1)) + "…"
+        #expect(block.hasSuffix("- long: \(expected)"))
     }
 }

@@ -65,10 +65,7 @@ public struct SkillTool: ArgumentTool {
                 return ToolOutput("No skill matches. Try other words or an empty query to browse.")
             }
             let lines = found.map { skill in
-                let description =
-                    skill.description.count > Skill.advertisedDescriptionLimit
-                    ? String(skill.description.prefix(Skill.advertisedDescriptionLimit - 1)) + "…" : skill.description
-                return "- \(skill.name): \(description) (\(skill.source), \(skill.scope.rawValue))"
+                SkillAdvertisement.line(for: skill) + " (\(skill.source), \(skill.scope.rawValue))"
             }
             let note =
                 selection.unknown.isEmpty ? "" : "\nIgnored in from: \(selection.unknown.joined(separator: ", "))"

@@ -285,7 +285,8 @@ See [Skills and MCP servers](skills-and-mcp.md).
 | Key | Default | What it does |
 |---|---|---|
 | `enabled` | `true` | Whether skills are offered at all. |
-| `maxListed` | `32` | How many skills are listed to the model; the rest can still be found and loaded by name. Your own file only. |
+| `maxListed` | every skill | How many skills are listed to the model; the rest can still be found and loaded by name. Your own file only. |
+| `listBudget` | `8000` | The most characters the list of skills takes in the model's instructions, about a quarter as many tokens. Every listed skill is named whatever it is; descriptions are shortened, all to the same length, keeping their "Use when…" part. Your own file only. |
 | `sources` | every harness | Where to look, by harness: `agents`, `ask`, `claude`, `codex`, `pi`, `opencode`, `vibe`, `copilot`, and `user`, `project` or `bundled`. Your own file only. |
 
 ### `mcp`

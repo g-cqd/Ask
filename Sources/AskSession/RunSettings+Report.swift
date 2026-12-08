@@ -10,7 +10,8 @@ extension RunSettings {
         let ui = effectiveUI
         let skills = SkillsSection(
             enabled: c.skills.value.enabled ?? true,
-            maxAdvertised: c.skills.value.maxAdvertised ?? SkillsSection.defaultMaxAdvertised,
+            maxAdvertised: c.skills.value.maxAdvertised,
+            listBudget: c.skills.value.listBudget ?? SkillAdvertisement.defaultBudget,
             sources: c.skills.value.sources
         )
         func pad(_ text: String, _ width: Int) -> String {
@@ -41,7 +42,10 @@ extension RunSettings {
             pad("mcp", 10) + c.mcp.value.description
             + (c.mcp.value.servers.isEmpty ? "" : "  [\(c.mcp.source)]")
         return rows("ui", UISection.keys) { ui.value(forKey: $0) ?? "" }
-            + rows("skills", SkillsSection.keys) { skills.value(forKey: $0) ?? "every harness" } + hooks + [mcp]
+            + rows("skills", SkillsSection.keys) {
+                skills.value(forKey: $0) ?? ($0 == "maxListed" ? "every skill" : "every harness")
+            }
+            + hooks + [mcp]
     }
 
     /// The `ui` section as the screen uses it: each key a file set, and the screen's own default for the rest.

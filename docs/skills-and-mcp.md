@@ -7,7 +7,9 @@ use, so the ones you wrote for Claude Code, Codex, pi, opencode, Mistral Vibe or
 `.agents/skills` and `.ask/skills`.
 
 - `ask skills` lists what was found, and anything odd about a skill.
-- The model sees a list of up to 32 skills; with more than 16 to offer, it gets a search instead and finds them by name or topic.
+- The model sees every skill's name and what it is for, within `skills.listBudget` characters (8,000, about 2,000 tokens): over it,
+  descriptions are shortened, all to one length, keeping their "Use when…" part, and names are never dropped. A `when_to_use`
+  key, as Claude Code writes it, is listed after the description. The `skill` tool also searches them by name or topic.
 - `/skill:NAME request` asks for one yourself, and `/` lists them. A `/skill:NAME` later in a message attaches that skill too, drawn
   like a link so you can see it will be: type `/` at the start of any word to pick one. Each skill named is attached once; a name ask
   does not know stays text.

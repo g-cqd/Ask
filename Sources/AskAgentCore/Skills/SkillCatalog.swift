@@ -34,6 +34,6 @@ public struct SkillCatalog: Sendable, Equatable {
 
     /// A rough count of what advertising every skill costs, in tokens: characters divided by four. An estimate, not a tokenizer's number.
     public var estimatedAdvertisementTokens: Int {
-        skills.filter(\.modelInvocable).reduce(0) { $0 + $1.advertisement.count + 1 } / 4
+        skills.filter(\.modelInvocable).reduce(0) { $0 + SkillAdvertisement.line(for: $1).count + 1 } / 4
     }
 }

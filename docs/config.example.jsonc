@@ -267,8 +267,11 @@
     // Whether skills are offered; a project's file may only turn them off. Default: true.
     "enabled": true,
 
-    // How many skills are listed to the model. Default: 32. Your own file only.
+    // How many skills are listed to the model. Default: every skill. Your own file only.
     "maxListed": 32,
+
+    // The most characters the list of skills takes; it shortens descriptions, never names. Default: 8000. Your own file only.
+    "listBudget": 4000,
 
     // Where to look, by harness. Default: every harness. Your own file only.
     "sources": ["agents", "user"]

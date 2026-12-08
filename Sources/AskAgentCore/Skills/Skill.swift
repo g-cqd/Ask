@@ -2,6 +2,8 @@
 public struct Skill: Sendable, Equatable {
     public let name: String
     public let description: String
+    /// More on when to use it (`when_to_use`, Claude Code's key), listed after the description; nil when the head has none.
+    public let whenToUse: String?
     /// The skill file where it was found (possibly through a symlink).
     public let file: String
     /// The skill file with every symlink resolved: what two paths to one skill have in common.
@@ -24,14 +26,12 @@ public struct Skill: Sendable, Equatable {
     /// The SHA-256 of the file's bytes, so two copies of one skill are one.
     public let digest: String
 
-    /// The most characters of a description the model is told in initial prompt advertisement.
-    public static let advertisedDescriptionLimit = 80
+    /// The most characters of a skill's text a listing or a search result shows: the Agent Skills spec's longest description.
+    public static let listedTextLimit = 1_024
 
-    /// What the system prompt says about it: its name, what it is for, and where it is.
-    public var advertisement: String {
-        let text =
-            description.count > Self.advertisedDescriptionLimit
-            ? String(description.prefix(Self.advertisedDescriptionLimit - 1)) + "…" : description
-        return "- \(name): \(text) (\(file))"
+    /// What a listing says the skill is for: its description, then its `when_to_use`.
+    public var listedText: String {
+        guard let whenToUse, !whenToUse.isEmpty else { return description }
+        return description + " " + whenToUse
     }
 }

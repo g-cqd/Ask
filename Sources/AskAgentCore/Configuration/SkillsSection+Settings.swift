@@ -23,11 +23,22 @@ extension SkillsSection: DeclaredSection {
                     "skills.maxListed",
                     .integer,
                     "32",
-                    "32",
+                    "every skill",
                     user: true,
                     "How many skills are listed to the model."
                 ),
                 \.maxAdvertised
+            ),
+            .number(
+                SettingCatalog.row(
+                    "skills.listBudget",
+                    .integer,
+                    "4000",
+                    "8000",
+                    user: true,
+                    "The most characters the list of skills takes; it shortens descriptions, never names."
+                ),
+                \.listBudget
             ),
             .list(
                 SettingCatalog.row(
