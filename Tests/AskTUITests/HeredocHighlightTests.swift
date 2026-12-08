@@ -128,4 +128,53 @@ struct HeredocHighlightTests {
         let forRow = try #require(lines.first { $0.text.contains("for x") })
         #expect(style(of: "for", in: forRow) == Self.keywordStyle)
     }
+
+    /// The columns of `line` accented with `style`.
+    private func columns(styled style: Style?, in line: ScreenComposer.Line) -> Set<Int> {
+        Set(line.accents.filter { $0.style == style }.flatMap { Array($0.columns) })
+    }
+
+    /// The columns `needles` take in `line`'s text, each found after the previous one.
+    private func columns(of needles: [String], in line: ScreenComposer.Line) -> Set<Int> {
+        var result = Set<Int>()
+        var from = line.text.startIndex
+        for needle in needles {
+            guard let range = line.text.range(of: needle, range: from ..< line.text.endIndex) else { continue }
+            let start = line.text.distance(from: line.text.startIndex, to: range.lowerBound)
+            result.formUnion(start ..< start + needle.count)
+            from = range.upperBound
+        }
+        return result
+    }
+
+    @Test func `a variable in an unknown heredoc runs to the end of its name or brace, and nothing else is`() throws {
+        // A name of letters, digits and underscores ends at `-` or `~`; `${` runs to its `}` or the line's end; an escaped
+        // `$`, `$9` and `$[` are not expansions.
+        let line = #"a $Ab_9z-x $x~ ${HOME}! \$ESC $9 $[ ${open"#
+        let lines = rows("cat <<EOF\n\(line)\nEOF")
+        let body = try #require(lines.first { $0.text.contains("$Ab_9z") })
+        #expect(
+            columns(styled: Self.attributeStyle, in: body)
+                == columns(of: ["$Ab_9z", "$x", "${HOME}", "${open"], in: body)
+        )
+    }
+
+    @Test func `the first row's command is accented whole, between and after its tokens, the lead not`() throws {
+        let lines = rows(#"echo hi "there" ok"#)
+        let first = try #require(lines.first { $0.text.contains(#"echo hi "there" ok"#) })
+        let command = columns(of: [#"echo hi "there" ok"#], in: first)
+        let accented = Set(first.accents.flatMap { Array($0.columns) })
+        #expect(command.isSubset(of: accented), "every column of the command has an accent")
+        // ` hi ` lies between two tokens, ` ok` after the last.
+        let plain = columns(styled: ScreenComposer.commandStyle, in: first)
+        #expect(columns(of: [" hi ", " ok"], in: first).isSubset(of: plain))
+        #expect(columns(of: [#""there""#], in: first) == columns(styled: Self.stringStyle, in: first))
+        #expect(accented.allSatisfy { command.contains($0) }, "the lead keeps its own dim style")
+    }
+
+    @Test func `a tab in the command is lexed as the spaces it is shown as`() throws {
+        let lines = rows("echo\t\"quoted\"")
+        let row = try #require(lines.first { $0.text.contains("\"quoted\"") })
+        #expect(columns(styled: Self.stringStyle, in: row) == columns(of: ["\"quoted\""], in: row))
+    }
 }
