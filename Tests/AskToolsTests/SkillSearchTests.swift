@@ -43,17 +43,41 @@ struct SkillSearchTests {
         await tool.run(try JSONObject(validating: Array(json.utf8)), in: ToolContext(workingDirectory: home))
     }
 
-    @Test func `empty arguments browse a bounded stable list without loading any body`() async throws {
+    @Test func `empty arguments list every name, in order, without loading any body`() async throws {
         for number in (1 ... 12).reversed() { try make(String(format: "skill%02d", number)) }
         let tool = tool()
         try FileManager.default.removeItem(atPath: home + "/.agents")
         let output = try await run(tool, "{}")
         #expect(!output.isError)
-        #expect(output.content.components(separatedBy: "- skill").count - 1 == 8)
-        #expect(output.content.contains("skill01") && output.content.contains("skill08"))
-        #expect(!output.content.contains("skill09") && !output.content.contains("PRIVATE BODY"))
-        #expect(!output.content.contains(home))
+        let names: [String] = output.content.split(separator: "\n").filter { $0.hasPrefix("- ") }.map(String.init)
+        let expected: [String] = (1 ... 12).map { "- " + String(format: "skill%02d", $0) }
+        #expect(names == expected)
+        #expect(output.content.hasPrefix("12 skills:") && !output.content.contains("PRIVATE BODY"))
+        #expect(!output.content.contains(home) && !output.content.contains("description"))
         #expect(try await run(tool, #"{"query":""}"#) == output)
+    }
+
+    @Test func `common words and words inside others do not outrank the words of the task`() async throws {
+        // As in a real catalog, most descriptions hold "a" and "on"; the right skill's name holds no word of the task.
+        try make("repair-builds", description: "Repairs failing CI runs.")
+        try make(
+            "web-conventions",
+            description: "A prefix and a latest convention, specific to an app on a team, for a web app on a server."
+        )
+        for name in ["notes", "release", "translate", "review"] {
+            try make(name, description: "A tool for a team on a project, with a guide on a page.")
+        }
+        let output = try await run(tool(), #"{"query":"fix a failing CI test on macOS"}"#)
+        let first = output.content.split(separator: "\n").first.map(String.init) ?? ""
+        #expect(first.hasPrefix("- repair-builds:"), "\(output.content)")
+    }
+
+    @Test func `past the eight best a search says how many more match`() async throws {
+        for number in 1 ... 11 { try make("deploy-\(number)", description: "Deploys the service.") }
+        let output = try await run(tool(), #"{"query":"deploy"}"#)
+        let shown: Int = output.content.split(separator: "\n").filter { $0.hasPrefix("- deploy-") }.count
+        #expect(shown == 8)
+        #expect(output.content.contains("3 more match"))
     }
 
     @Test func `search uses full descriptions and ranks name matches before description matches`() async throws {
@@ -94,12 +118,13 @@ struct SkillSearchTests {
         try make("other", root: ".other/skills")
         let tool = tool()
         let normal = try await run(tool, #"{"query":""}"#)
-        #expect(normal.content.contains("- shown:") && normal.content.contains("- other:"))
-        for hidden in ["quiet", "builtin", "untrusted"] { #expect(!normal.content.contains("- \(hidden):")) }
+        let names = { (output: ToolOutput) in Set(output.content.split(separator: "\n").filter { $0.hasPrefix("- ") }) }
+        #expect(names(normal) == ["- shown", "- other"])
         let narrowed = try await run(tool, #"{"query":"","from":"other"}"#)
-        #expect(narrowed.content.contains("- other:") && !narrowed.content.contains("- shown:"))
+        #expect(names(narrowed) == ["- other"])
         let bundled = try await run(tool, #"{"query":"","from":"bundled"}"#)
-        #expect(bundled.content.contains("- builtin:") && !bundled.content.contains("- shown:"))
+        #expect(names(bundled) == ["- builtin"])
+        #expect(try await run(tool, #"{"query":"quiet"}"#).content.contains("No skill matches"))
     }
 
     @Test func `name loading stays distinct from query and mixed modes are refused`() async throws {

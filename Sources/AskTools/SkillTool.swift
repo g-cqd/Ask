@@ -32,15 +32,19 @@ public struct SkillTool: ArgumentTool {
         name: "skill",
         description: """
             Load a skill's instructions by name, or search the skills with query.
-            A search shows at most 8, each with its name, what it is for and where it comes from.
+            A search shows the 8 best, each with its name, what it is for and where it comes from; an empty one lists every name.
             """
     ) {
         // @dl:accept -- a tool declares its arguments and what each says through one builder: the lists are data
         ToolProperty.string("name", minLength: 1).described("The skill to load. Not with query.").optional
-        ToolProperty.string("query").described("Words to search names and descriptions for; empty browses.").optional
+        ToolProperty.string("query")
+            .described("Words from the task to search names and descriptions for; empty lists every name.").optional
         ToolProperty.string("from")
             .described("Only these sources or scopes, space-separated.").optional
     }
+
+    /// The most matches a search shows.
+    static let shownMatches = 8
 
     private let shelf: SkillShelf
 
@@ -60,18 +64,29 @@ public struct SkillTool: ArgumentTool {
         let catalog = shelf.catalog
         let selection = SkillSelection(tokens: arguments.from?.list ?? [], knownSources: shelf.knownSources)
         guard let name = arguments.name else {
-            let found = catalog.search(arguments.query ?? "", selection: selection)
-            guard !found.isEmpty else {
-                return ToolOutput("No skill matches. Try other words or an empty query to browse.")
-            }
-            let lines = found.map { skill in
-                SkillAdvertisement.line(for: skill) + " (\(skill.source), \(skill.scope.rawValue))"
-            }
+            let query = arguments.query ?? ""
+            let found = catalog.search(query, selection: selection)
             let note =
                 selection.unknown.isEmpty ? "" : "\nIgnored in from: \(selection.unknown.joined(separator: ", "))"
+            guard !found.isEmpty else {
+                return ToolOutput("No skill matches. Try other words or an empty query to browse." + note)
+            }
+            guard query.contains(where: { $0.isLetter || $0.isNumber }) else {
+                // Every name: a few tokens each, and the words to search with.
+                return ToolOutput(
+                    "\(found.count) skill\(found.count == 1 ? "" : "s"):\n"
+                        + found.map { "- \($0.name)" }.joined(separator: "\n")
+                        + "\nSearch with words from a task, or load one with skill(name: …)." + note
+                )
+            }
+            let shown = found.prefix(Self.shownMatches)
+            let lines = shown.map { skill in
+                SkillAdvertisement.line(for: skill) + " (\(skill.source), \(skill.scope.rawValue))"
+            }
+            let more = found.count - shown.count
+            let rest = more > 0 ? "\n\(more) more match; add words to narrow." : ""
             return ToolOutput(
-                lines.joined(separator: "\n")
-                    + "\nLoad full instructions with skill(name: …); narrow query for other matches." + note
+                lines.joined(separator: "\n") + rest + "\nLoad full instructions with skill(name: …)." + note
             )
         }
         guard arguments.query == nil else { return .error("Supply name to load or query to search, not both.") }

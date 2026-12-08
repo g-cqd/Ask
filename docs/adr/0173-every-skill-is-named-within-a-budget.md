@@ -30,6 +30,15 @@ tokens), descriptions cut at 80 2,144, paths 1,388 more.
 - **`when_to_use`** (Claude Code's key) is read and listed after the description.
 - **No path in the lines**: the `skill` tool says where a skill's files are when it loads it (ADR-0095). It saves about 65
   characters a skill.
+- **The `skill` tool searches with AemiSearch**, as `search_session` does: BM25 over each skill's name and what it is for, a name
+  split at its dashes and counting three times, a word also finding the words it is part of and its typos (one or two edits,
+  anywhere in the word, AemiSearch 0.1.1). A word in most skills ("a", "on") counts for little, where a substring match counted
+  it as much as the task's own words. A search shows the 8 best with their whole text and says how many more match; an empty
+  query lists every name.
+- **A loaded skill stays loaded.** Light compaction (roadmap 0032) leaves the results of `skill` calls whole when it clears the
+  outputs around them; a full compaction ends its summary with the names of the skills loaded before it and tells the model to
+  load them again before relying on them: a line, not the bodies, most of which the rest of the work does not need. A second load
+  of the same skill is not refused: the tool does not see the conversation, and after a compaction it is what is wanted.
 - The order stays by name and the bytes stay the same for the same skills on disk, so the block is a cached prefix after the first
   request. The skill files are never changed: this is what ask shows of them.
 
