@@ -12,6 +12,15 @@ public enum AgyOAuth {
     public static let tokenURL = "https://oauth2.googleapis.com/token"
     /// A hosted page that shows the authorization code for the user to paste back.
     public static let redirectURI = "https://antigravity.google/oauth-callback"
+    /// Scope required by `agy` (`sign-out-missing-aicode-scope: true`).
+    public static let aicodeScope = "https://www.googleapis.com/auth/aicode"
+
+    /// Whether a recorded OAuth scope string carries ``aicodeScope`` (nil means the provider omitted `scope` and is not rejected).
+    public static func hasAICodeScope(_ scopeString: String?) -> Bool {
+        guard let scopeString else { return true }
+        return scopeString.split(whereSeparator: \.isWhitespace).contains(Substring(aicodeScope))
+    }
+
     public static let scopes = [
         "https://www.googleapis.com/auth/cloud-platform", "https://www.googleapis.com/auth/userinfo.email",
         "https://www.googleapis.com/auth/userinfo.profile", "https://www.googleapis.com/auth/cclog",

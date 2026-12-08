@@ -2,36 +2,50 @@ internal import AemiJSON
 
 /// Encodes a ``ModelRequest`` as a Cloud Code streaming request: the `v1internal` envelope around a Gemini `generateContent` body.
 ///
-/// - ask's instructions travel as one `systemInstruction`;
-/// - a user turn is its tool results, each a `functionResponse` carrying the call's id and name, then its text; an assistant turn is
-///   its text and calls in the order the model wrote them. Every call and every result carries the call's id, which Claude and GPT-OSS
-///   refuse a result without (ADR-0080);
-/// - reasoning is never sent, with one exception: the signature a Gemini 3 call was issued, which goes back on that call (ADR-0090).
+/// Matches the wire format observed from `agy 1.5.26`:
+/// - envelope `userAgent` is `"antigravity"`, `requestType` is `"agent"`, and `userPromptId` is omitted;
+/// - `systemInstruction` carries `role: "user"` and ask's instructions as one text part;
+/// - tool declarations use Gemini `parameters` schemas (``AgyToolSchema``) with no `toolConfig`;
+/// - `generationConfig.thinkingConfig` carries `includeThoughts: true` and `thinkingLevel` (`MINIMAL`/`LOW`/`MEDIUM`/`HIGH`)
+///   when known from the effort or model variant suffix;
+/// - Gemini 2.5+ and orchestrator calls replay their genuine `thoughtSignature` (or the documented sentinel when unavailable).
 public enum AgyRequestEncoder {
-    /// The request body.
-    /// - Parameters:
-    ///   - request: what to ask.
-    ///   - project: the account's Cloud Code project.
-    ///   - requestID: an id for this request.
-    ///   - promptID: an id for the prompt it belongs to.
-    ///   - version: the `agy` version the identity names (``AgyVersions``).
-    /// - Returns: the JSON body.
-    /// - Throws: ``ThinkingError/unsupportedProtocol(_:)`` when the request asks for a thinking control other than an effort, which this
-    ///   protocol has no way to carry. An effort names the model's variant at that effort, `<model>-<effort>`, the only way the server
-    ///   takes one (``AgyModelListing/families(_:variants:order:standard:)``).
+    /// Short application identifier sent in the JSON envelope's `userAgent` field (`agy 1.5.26`).
+    static let envelopeUserAgent = "antigravity"
+
+    /// Encodes `request` for a conversation `turn`.
     public static func encode(
         _ request: ModelRequest,
         project: String,
+        turn: AgyConversation.Turn
+    ) throws(ThinkingError) -> [UInt8] {
+        try encodeBody(request, project: project, requestID: turn.requestID, turn: turn)
+    }
+
+    /// Encodes `request` with an explicit `requestID` and no conversation metadata (for isolated encoder tests).
+    public static func encode(
+        _ request: ModelRequest,
+        project: String,
+        requestID: String
+    ) throws(ThinkingError) -> [UInt8] {
+        try encodeBody(request, project: project, requestID: requestID, turn: nil)
+    }
+
+    private static func encodeBody(
+        _ request: ModelRequest,
+        project: String,
         requestID: String,
-        promptID: String,
-        version: String = AgyVersions.known
+        turn: AgyConversation.Turn?
     ) throws(ThinkingError) -> [UInt8] {
         let model: String
+        let effort: ThinkingLevel?
         switch request.thinking {
             case nil:
                 model = request.model
+                effort = Self.effortSuffix(of: request.model)
             case .effort(let level):
                 model = "\(Self.familyBase(of: request.model))-\(level.rawValue)"
+                effort = level
             case .disabled, .betweenTools, .budget, .adaptive:
                 throw .unsupportedProtocol("Antigravity")
         }
@@ -41,9 +55,8 @@ public enum AgyRequestEncoder {
             writer.field("project", project)
             writer.field("requestId", requestID)
             writer.field("model", model)
-            writer.field("userAgent", AgyCloud.userAgent(version: version))
+            writer.field("userAgent", Self.envelopeUserAgent)
             writer.field("requestType", "agent")
-            writer.field("userPromptId", promptID)
             writer.key("request")
             writer.object { writer in
                 writer.key("contents")
@@ -51,6 +64,7 @@ public enum AgyRequestEncoder {
                 if !request.systemPrompt.isEmpty {
                     writer.key("systemInstruction")
                     writer.object { writer in
+                        writer.field("role", "user")
                         writer.key("parts")
                         writer.array { $0.object { $0.field("text", request.systemPrompt.joined(separator: "\n\n")) } }
                     }
@@ -60,16 +74,23 @@ public enum AgyRequestEncoder {
                 writer.object { writer in
                     writer.field("maxOutputTokens", request.maxTokens)
                     writer.key("thinkingConfig")
-                    writer.object { $0.field("includeThoughts", true) }
+                    writer.object { config in
+                        config.field("includeThoughts", true)
+                        if let wireLevel = effort.flatMap(Self.wireThinkingLevel) {
+                            config.field("thinkingLevel", wireLevel)
+                        }
+                    }
+                }
+                if let turn {
+                    writer.field("sessionId", turn.sessionID)
+                    writeLabels(turn, into: &writer)
                 }
             }
         }
         return writer.finish()
     }
 
-    /// Strips a trailing effort suffix (`-low`, `-medium`, `-high`, `-xhigh`, `-max`, `-minimal`) when present so switching effort
-    /// on a variant id (such as `claude-opus-5-5-high` or `gemini-4-neon-high`) yields `claude-opus-5-5-medium` instead of doubling
-    /// the suffix.
+    /// Strips a trailing effort suffix (`-low`, `-medium`, `-high`, `-xhigh`, `-max`, `-minimal`) when present.
     public static func familyBase(of model: String) -> String {
         for level in ThinkingLevel.allCases where level.isEffort {
             let suffix = "-\(level.rawValue)"
@@ -78,6 +99,25 @@ public enum AgyRequestEncoder {
             }
         }
         return model
+    }
+
+    private static func effortSuffix(of model: String) -> ThinkingLevel? {
+        for level in ThinkingLevel.allCases where level.isEffort {
+            let suffix = "-\(level.rawValue)"
+            if model.hasSuffix(suffix), model.count > suffix.count { return level }
+        }
+        return nil
+    }
+
+    /// Only the four enum names observed in `agy 1.5.26` configs and traces (`xhigh` / `max` are carried by the variant id alone).
+    private static func wireThinkingLevel(_ level: ThinkingLevel) -> String? {
+        switch level {
+            case .minimal: "MINIMAL"
+            case .low: "LOW"
+            case .medium: "MEDIUM"
+            case .high: "HIGH"
+            case .xhigh, .max, .off, .providerDefault: nil
+        }
     }
 
     private static func writeTools(_ tools: [ToolDefinition], into writer: inout JSONStreamWriter) {
@@ -90,17 +130,28 @@ public enum AgyRequestEncoder {
                         writer.object { writer in
                             writer.field("name", tool.name)
                             writer.field("description", tool.description)
-                            writer.key("parametersJsonSchema")
-                            writer.raw(tool.inputSchema.bytes)
+                            writer.key("parameters")
+                            AgyToolSchema.write(tool.inputSchema, into: &writer)
                         }
                     }
                 }
             }
         }
-        writer.key("toolConfig")
-        writer.object { writer in
-            writer.key("functionCallingConfig")
-            writer.object { $0.field("mode", "AUTO") }
+    }
+
+    private static func writeLabels(_ turn: AgyConversation.Turn, into writer: inout JSONStreamWriter) {
+        writer.key("labels")
+        writer.object { labels in
+            labels.field("cascade_id", turn.cascadeID)
+            labels.field("last_step_index", String(turn.stepIndex))
+            if let modelEnum = turn.modelEnum { labels.field("model_enum", modelEnum) }
+            labels.field("request_id", turn.labelRequestID)
+            labels.field("root_cascade_id", turn.cascadeID)
+            labels.field("trajectory_id", turn.trajectoryID)
+            labels.field("trajectory_source", "CORTEX_TRAJECTORY_SOURCE_CLI")
+            labels.field("used_claude", turn.usedClaude ? "true" : "false")
+            labels.field("used_claude_conservative", turn.usedClaude ? "true" : "false")
+            labels.field("used_non_gemini_model", turn.usedNonGemini ? "true" : "false")
         }
     }
 }

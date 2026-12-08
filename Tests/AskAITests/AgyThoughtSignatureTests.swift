@@ -103,7 +103,9 @@ struct AgyThoughtSignatureTests {
             "gemini-3-flash", "gemini-3.8-flash-tiered", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3",
             "Gemini-3-Pro", "gemini-live-3-flash", "gemini-10-x", "gemini-03-x", "gemini-2.5-flash",
             "gemini-2.5-flash-lite", "gemini-2.5-flash-thinking",
-            "gemini-2.5-pro", "gemini-2.6-x"
+            "gemini-2.5-pro", "gemini-2.6-x", "gemini-4-neon-high", "gemini-4-carbon-medium",
+            "gemini-pro-orchestrator", "gemini-pro-orchestrator-neon", "gemini-pro-orchestrator-argon",
+            "gemini-flash-worker-agy"
         ]
         // @dl:accept -- a list of model ids is data
         let no = [

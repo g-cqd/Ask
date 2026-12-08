@@ -31,7 +31,7 @@ enum AgyEncoderFixtures {
     }
 
     static func encode(_ request: ModelRequest) throws -> JSON {
-        let bytes = try AgyRequestEncoder.encode(request, project: "proj-1", requestID: "req-1", promptID: "prompt-1")
+        let bytes = try AgyRequestEncoder.encode(request, project: "proj-1", requestID: "req-1")
         return try AemiJSON.parse(bytes).root
     }
 

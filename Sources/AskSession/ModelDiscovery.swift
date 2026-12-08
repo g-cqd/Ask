@@ -23,7 +23,7 @@ package enum ModelDiscovery {
         connection: ConnectionRecord? = nil
     ) -> AgyModelCatalog {
         let credentials = NamedConnections.file(for: connection, environment: environment)
-        let transport = URLSessionTransport()
+        let transport = AemiHTTPTransport()
         return AgyModelCatalog(
             credentials: credentials,
             cache: ModelCatalogFile(

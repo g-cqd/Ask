@@ -20,11 +20,10 @@ public struct AgyCloudClient: Sendable {
     /// - Throws: ``AgyCloudError`` or the transport's error.
     public func account(accessToken: String) async throws -> AgyAccount {
         struct Metadata: Encodable {
-            let ideName = "ask", ideVersion = "0", pluginVersion = "0", platform = AgyCloud.platform
+            let ideType = "ANTIGRAVITY"
         }
         struct Body: Encodable {
             let metadata = Metadata()
-            let mode = "FULL_ELIGIBILITY_CHECK"
         }
         let reply = try await post("/v1internal:loadCodeAssist", Body(), accessToken: accessToken, limit: 1 << 20)
         guard (200 ..< 300).contains(reply.status) else { throw Self.refusal(reply) }
@@ -63,16 +62,35 @@ public struct AgyCloudClient: Sendable {
         return try AgyModelListing.parse(reply.body)
     }
 
+    /// Registers trajectory ACLs before the first agent turn, matching `agy 1.5.26`.
+    public func writeTrajectoryACLs(accessToken: String, trajectoryID: String) async throws {
+        struct Body: Encodable { let trajectoryId: String }
+        _ = try await post(
+            "/v1internal:writeTrajectoryAcls",
+            Body(trajectoryId: trajectoryID),
+            accessToken: accessToken,
+            limit: 64 << 10
+        )
+    }
+
     private func post<Body: Encodable>(_ path: String, _ body: Body, accessToken: String, limit: Int) async throws
         -> (status: Int, body: [UInt8])
     {
         let bytes = try Array(AemiJSON.JSONEncoder().encode(body))
-        var request = HTTPRequest.account("POST", URL.constant(baseURL.absoluteString + path), body: bytes)
-        request.headers = request.headers.filter { $0.name != "user-agent" }
         let version = await versions?.current(now: Date().timeIntervalSince1970) ?? AgyVersions.known
-        request.headers += [
-            ("authorization", "Bearer " + accessToken), ("user-agent", AgyCloud.userAgent(version: version))
+        let headers: [(name: String, value: String)] = [
+            ("user-agent", AgyCloud.userAgent(version: version)),
+            ("authorization", "Bearer " + accessToken),
+            ("content-type", "application/json"),
+            ("accept-encoding", "gzip")
         ]
+        let request = HTTPRequest(
+            url: URL.constant(baseURL.absoluteString + path),
+            method: "POST",
+            headers: headers,
+            body: bytes,
+            allowsRedirects: false
+        )
         return try await transport.collecting(request, limit: limit)
     }
 

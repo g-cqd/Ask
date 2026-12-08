@@ -27,6 +27,7 @@ struct AgyClientSecretVerifierTests {
         _ = try await AgyClientSecret.verified(candidates(1), transport: transport)
         let request = try #require(transport.sent.first)
         #expect(request.url.absoluteString == "https://oauth2.googleapis.com/token" && request.method == "POST")
+        #expect(request.headers.filter { $0.name == "user-agent" }.map(\.value) == [AgyIdentityFixture.goClient])
         let body = request.bodyText
         #expect(body.contains("client_id=\(AgyOAuth.clientID)") && body.contains("client_secret=\(candidates(1)[0])"))
         #expect(body.contains("grant_type=authorization_code") && body.contains("code=not-a-real-code"))

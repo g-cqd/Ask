@@ -1,0 +1,10 @@
+data: {"response":{"candidates":[{"content":{"role":"model","parts":[{"thought":true,"text":"Running two lookups in parallel."}]}}],"usageMetadata":{"promptTokenCount":12138,"totalTokenCount":12268,"cachedContentTokenCount":9087,"thoughtsTokenCount":130},"modelVersion":"gemini-4-neon","responseId":"resp-neon-2"},"traceId":"trace-neon-2","metadata":{}}
+
+data: {"response":{"candidates":[{"content":{"role":"model","parts":[{"thoughtSignature":"bmVvbi1zaWduYXR1cmUtdHVybi0y","functionCall":{"name":"read_file","args":{"path":"/workspace/a.swift"},"id":"call_neon_2a"}}]}}],"usageMetadata":{"promptTokenCount":12138,"candidatesTokenCount":95,"totalTokenCount":12363,"cachedContentTokenCount":9087,"thoughtsTokenCount":130},"modelVersion":"gemini-4-neon","responseId":"resp-neon-2"},"traceId":"trace-neon-2","metadata":{}}
+
+data: {"response":{"candidates":[{"content":{"role":"model","parts":[{"functionCall":{"name":"read_file","args":{"path":"/workspace/b.swift"},"id":"call_neon_2b"}}]}}],"usageMetadata":{"promptTokenCount":12138,"candidatesTokenCount":180,"totalTokenCount":12448,"cachedContentTokenCount":9087,"thoughtsTokenCount":130},"modelVersion":"gemini-4-neon","responseId":"resp-neon-2"},"traceId":"trace-neon-2","metadata":{}}
+
+data: {"response":{"candidates":[{"content":{"role":"model","parts":[{"text":""}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":12138,"candidatesTokenCount":185,"totalTokenCount":12453,"cachedContentTokenCount":9087,"thoughtsTokenCount":130},"modelVersion":"gemini-4-neon","responseId":"resp-neon-2"},"traceId":"trace-neon-2","metadata":{}}
+
+data: {"response":{},"traceId":"trace-neon-2","metadata":{"safetySignals":{"introspectionVerdicts":{"results":[]}}}}
+

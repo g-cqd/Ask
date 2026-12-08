@@ -1,48 +1,42 @@
-public import Foundation
-
-/// Streams responses from Cloud Code for an Antigravity account.
-///
-/// Everything but the protocol is shared with the other clients (``ProviderStream``): framing, error statuses, retry advice and
-/// delivery. ``AgyRequestEncoder`` and ``AgyStreamDecoder`` are the only parts that know this protocol, and the identity sent is
-/// ask's own (ADR-0080).
+/// Streams responses from Cloud Code for an Antigravity account through ``AgyExchange`` and ``ProviderStream``.
 public struct AgyClient: Sendable {
-    /// Where streaming requests go; the query is part of the address, which is why this is not a path under a base.
-    private static let address = URL.constant(
-        AgyCloud.baseURL.absoluteString + "/v1internal:streamGenerateContent?alt=sse"
-    )
     private let transport: any HTTPTransport
-    private let newID: @Sendable () -> String
+    private let conversation: AgyConversation
+    private let versions: AgyVersions?
 
-    /// A client sending through `transport`, naming each request and prompt with `newID`.
-    public init(transport: any HTTPTransport, newID: @escaping @Sendable () -> String = { UUID().uuidString }) {
+    /// A client sending through `transport`, tracking per-conversation trajectory state in `conversation`.
+    public init(
+        transport: any HTTPTransport,
+        conversation: AgyConversation = AgyConversation(),
+        versions: AgyVersions? = nil
+    ) {
         self.transport = transport
-        self.newID = newID
+        self.conversation = conversation
+        self.versions = versions
     }
 
-    /// Sends `request` under `session` and streams the response's events. The stream throws a ``ProviderStreamError``, or the
-    /// ``ThinkingError`` of a request for an explicit thinking control, before anything is sent. `version` is the `agy` version the
-    /// identity names (``AgyVersions``).
+    /// Sends `request` under `session` and streams the response's events.
     public func stream(
         _ request: ModelRequest,
         session: AgySession,
-        version: String = AgyVersions.known
+        version: String = AgyVersions.known,
+        modelEnum: String? = nil
     ) -> AsyncThrowingStream<ModelEvent, any Error> {
-        let body: [UInt8]
-        do {
-            body = try AgyRequestEncoder.encode(
-                request,
-                project: session.projectID,
-                requestID: "ask-" + newID(),
-                promptID: newID(),
-                version: version
-            )
-        } catch { return error.failedStream }
-        let endpoint = ProviderEndpoint(
-            transport: transport,
-            url: Self.address,
-            apiKey: session.accessToken,
-            headers: ["user-agent": AgyCloud.userAgent(version: version)]
-        )
-        return endpoint.stream(body, decoder: AgyStreamDecoder.self)
+        let turn = conversation.nextTurn(model: request.model, modelEnum: modelEnum)
+        let exchange = AgyExchange(session: session, turn: turn, version: version)
+        guard let trajectoryID = conversation.claimACL() else {
+            return ProviderStream.events(request, using: exchange, over: transport)
+        }
+        let transport = transport
+        let versions = versions
+        return .producing { yield in
+            // Best-effort trajectory ACL registration before the first turn; a non-fatal ACL refusal never blocks inference.
+            try? await AgyCloudClient(transport: transport, versions: versions)
+                .writeTrajectoryACLs(accessToken: session.accessToken, trajectoryID: trajectoryID)
+            try Task.checkCancellation()
+            for try await event in ProviderStream.events(request, using: exchange, over: transport) {
+                yield(event)
+            }
+        }
     }
 }

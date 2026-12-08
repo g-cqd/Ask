@@ -1,5 +1,4 @@
 internal import AemiJSON
-internal import AskCore
 internal import Foundation
 internal import Testing
 
@@ -10,14 +9,11 @@ internal import Testing
 /// The Cloud Code request. The envelope and the `contents` shapes are the ones the live probes sent and the server accepted
 /// (ADR-0080); where a field was not probed, the test says so. Signatures are in `AgyThoughtSignatureTests`.
 struct AgyRequestEncoderTests {
-    @Test func `the envelope carries the project, the ids, the model and ask's own identity`() throws {
+    @Test func `the envelope carries the project, the requestId, the model and antigravity userAgent`() throws {
         let root = try AgyEncoderFixtures.encode(AgyEncoderFixtures.request([AgyEncoderFixtures.user("hi")]))
         #expect(root["project"].string == "proj-1" && root["requestId"].string == "req-1")
-        #expect(root["model"].string == "gemini-3-flash" && root["userPromptId"].string == "prompt-1")
-        #expect(
-            root["userAgent"].string
-                == "antigravity/cli/1.5.6 ask/\(AskVersion.current) (Antigravity subscription connector)"
-        )
+        #expect(root["model"].string == "gemini-3-flash" && !root["userPromptId"].exists)
+        #expect(root["userAgent"].string == "antigravity")
         #expect(root["requestType"].string == "agent")
     }
 
@@ -25,15 +21,13 @@ struct AgyRequestEncoderTests {
         let bytes = try AgyRequestEncoder.encode(
             AgyEncoderFixtures.request([AgyEncoderFixtures.user("x")]),
             project: "p\",\"x\":\"y",
-            requestID: "r\n\u{1}",
-            promptID: "a\\b"
+            requestID: "r\n\u{1}"
         )
         let root = try AemiJSON.parse(bytes).root
         #expect(
             root["project"].string == "p\",\"x\":\"y" && root["requestId"].string == "r\n\u{1}"
                 && root["x"].string == nil
         )
-        #expect(root["userPromptId"].string == "a\\b")
     }
 
     @Test func `the output limit is the request's, and thoughts are asked for`() throws {
@@ -65,6 +59,7 @@ struct AgyRequestEncoderTests {
             )
         )
         #expect(effort["model"].string == "claude-opus-5-5-high")
+        #expect(effort["request"]["generationConfig"]["thinkingConfig"]["thinkingLevel"].string == "HIGH")
         let variantEffort = try AgyEncoderFixtures.encode(
             AgyEncoderFixtures.request(
                 [AgyEncoderFixtures.user("hi")],
@@ -73,6 +68,7 @@ struct AgyRequestEncoderTests {
             )
         )
         #expect(variantEffort["model"].string == "claude-opus-5-5-medium")
+        #expect(variantEffort["request"]["generationConfig"]["thinkingConfig"]["thinkingLevel"].string == "MEDIUM")
         let geminiVariantEffort = try AgyEncoderFixtures.encode(
             AgyEncoderFixtures.request(
                 [AgyEncoderFixtures.user("hi")],
@@ -81,16 +77,19 @@ struct AgyRequestEncoderTests {
             )
         )
         #expect(geminiVariantEffort["model"].string == "gemini-4-neon-xhigh")
+        #expect(!geminiVariantEffort["request"]["generationConfig"]["thinkingConfig"]["thinkingLevel"].exists)
         let plain = try AgyEncoderFixtures.encode(
             AgyEncoderFixtures.request([AgyEncoderFixtures.user("hi")], model: "gemini-4-neon-low")
         )
         #expect(plain["model"].string == "gemini-4-neon-low")
+        #expect(plain["request"]["generationConfig"]["thinkingConfig"]["thinkingLevel"].string == "LOW")
     }
 
-    @Test func `instructions travel as one system instruction, or not at all`() throws {
+    @Test func `instructions travel as one user-role system instruction, or not at all`() throws {
         let some = try AgyEncoderFixtures.encode(
             AgyEncoderFixtures.request([AgyEncoderFixtures.user("hi")], system: ["one", "two"])
         )
+        #expect(some["request"]["systemInstruction"]["role"].string == "user")
         #expect(some["request"]["systemInstruction"]["parts"].array?.first?["text"].string == "one\n\ntwo")
         let none = try AgyEncoderFixtures.encode(AgyEncoderFixtures.request([AgyEncoderFixtures.user("hi")]))
         #expect(!none["request"]["systemInstruction"].exists)
@@ -98,7 +97,7 @@ struct AgyRequestEncoderTests {
 
     // MARK: - Tools
 
-    @Test func `tools are one group of declarations with their schemas spliced in, and the mode is automatic`() throws {
+    @Test func `tools are one group of declarations with Gemini parameters schemas and no toolConfig`() throws {
         let tools = [
             ToolDefinition(
                 name: "calc",
@@ -115,8 +114,10 @@ struct AgyRequestEncoderTests {
         let declarations = groups.first?["functionDeclarations"].array ?? []
         #expect(declarations.map { $0["name"].string } == ["calc", "other"])
         #expect(declarations.first?["description"].string == "Multiply.")
-        #expect(declarations.first?["parametersJsonSchema"]["properties"]["a"]["type"].string == "integer")
-        #expect(root["request"]["toolConfig"]["functionCallingConfig"]["mode"].string == "AUTO")
+        #expect(declarations.first?["parameters"]["type"].string == "OBJECT")
+        #expect(declarations.first?["parameters"]["properties"]["a"]["type"].string == "INTEGER")
+        #expect(declarations.last?["parameters"]["type"].string == "OBJECT")
+        #expect(!root["request"]["toolConfig"].exists)
     }
 
     @Test func `with no tools there is neither a tool list nor a mode`() throws {
@@ -210,8 +211,7 @@ struct AgyRequestEncoderTests {
                 decoding: try AgyRequestEncoder.encode(
                     AgyEncoderFixtures.request([ModelMessage(role: .assistant, blocks: blocks)], model: model),
                     project: "p",
-                    requestID: "r",
-                    promptID: "q"
+                    requestID: "r"
                 ),
                 as: UTF8.self
             )

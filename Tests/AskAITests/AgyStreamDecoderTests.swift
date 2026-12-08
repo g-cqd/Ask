@@ -40,7 +40,7 @@ struct AgyStreamDecoderTests {
 
     @Test
     func
-        `a Gemini text answer is one text block, and the empty thought and the signature on its last part make nothing`()
+        `a Gemini text answer keeps its trailing thoughtSignature in a text-carrier block after the text`()
         throws
     {
         let events = try AgyStreamFixtures.decode(fixture: "stream-gemini-text")
@@ -48,11 +48,11 @@ struct AgyStreamDecoderTests {
         #expect(events.dropFirst().first == .blockStarted(index: 0, .text))
         let text = events.compactMap { if case .textDelta(0, let piece) = $0 { piece } else { nil } }.joined()
         #expect(text.hasPrefix("The ") || !text.isEmpty)
-        #expect(!events.contains { if case .signatureDelta = $0 { true } else { false } })
-        #expect(!events.contains { if case .blockStarted(_, .thinking) = $0 { true } else { false } })
+        let sigs = events.compactMap { if case .signatureDelta(1, let sig) = $0 { sig } else { nil } }
+        #expect(sigs.count == 1 && sigs[0].hasPrefix("ask-foreign:gemini/gemini-3-flash/text:"))
         #expect(
             events.suffix(3) == [
-                .blockStopped(index: 0), .messageDelta(stopReason: .endTurn, usage: TokenUsage(input: 9, output: 22)),
+                .blockStopped(index: 1), .messageDelta(stopReason: .endTurn, usage: TokenUsage(input: 9, output: 22)),
                 .messageStopped
             ]
         )

@@ -14,6 +14,8 @@ public enum AgyAccessError: Error, Sendable, Equatable, CustomStringConvertible 
     case onboarding(AgyCloudError)
     /// The sign-in was replaced while a refresh was waiting for Google, and the replacement itself needs refreshing.
     case changedDuringRefresh
+    /// The stored sign-in predates the required `aicode` scope (`sign-out-missing-aicode-scope`).
+    case missingScope
 
     // @dl:accept -- describing an error enum case by case is the shape of every one; the sentences are its own
     public var description: String {
@@ -28,6 +30,8 @@ public enum AgyAccessError: Error, Sendable, Equatable, CustomStringConvertible 
             case .onboarding(let error): "\(error)"
             case .changedDuringRefresh:
                 "the Antigravity sign-in changed while it was being refreshed; run the command again"
+            case .missingScope:
+                "the Antigravity sign-in is missing the required aicode scope: run `ask login agy`"
         }
     }
 }

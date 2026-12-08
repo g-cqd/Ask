@@ -1,0 +1,8 @@
+data: {"response":{"candidates":[{"content":{"role":"model","parts":[{"thought":true,"text":"Summarizing the findings."}]}}],"usageMetadata":{"promptTokenCount":13200,"totalTokenCount":13290,"cachedContentTokenCount":10100,"thoughtsTokenCount":90},"modelVersion":"gemini-4-neon","responseId":"resp-neon-3"},"traceId":"trace-neon-3","metadata":{}}
+
+data: {"response":{"candidates":[{"content":{"role":"model","parts":[{"text":"All checks are green."}]}}],"usageMetadata":{"promptTokenCount":13200,"candidatesTokenCount":12,"totalTokenCount":13302,"cachedContentTokenCount":10100,"thoughtsTokenCount":90},"modelVersion":"gemini-4-neon","responseId":"resp-neon-3"},"traceId":"trace-neon-3","metadata":{}}
+
+data: {"response":{"candidates":[{"content":{"role":"model","parts":[{"thoughtSignature":"bmVvbi10ZXh0LXNpZ25hdHVyZS0z","text":""}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":13200,"candidatesTokenCount":14,"totalTokenCount":13304,"cachedContentTokenCount":10100,"thoughtsTokenCount":90},"modelVersion":"gemini-4-neon","responseId":"resp-neon-3"},"traceId":"trace-neon-3","metadata":{}}
+
+data: {"response":{},"traceId":"trace-neon-3","metadata":{"safetySignals":{"introspectionVerdicts":{"results":[]}}}}
+

@@ -1,5 +1,3 @@
-internal import AemiJSON
-internal import AskCore
 internal import Foundation
 internal import Testing
 
@@ -31,22 +29,21 @@ struct AgyCloudClientTests {
         #expect(found.paidTierID == "g1-pro-tier")
     }
 
-    @Test func `onboarding sends the honest identity and the access token to the one probed address`() async throws {
+    @Test func `onboarding sends agy's identity, ANTIGRAVITY metadata, exact headers and the access token`()
+        async throws
+    {
         let (_, sent) = try await account(Self.fixture("load-code-assist.json"))
         let request = try #require(sent.first)
         #expect(request.method == "POST")
         #expect(request.url.absoluteString == "https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist")
-        func header(_ name: String) -> String? { request.headers.first { $0.name == name }?.value }
-        #expect(header("authorization") == "Bearer access-test")
-        #expect(
-            header("user-agent")
-                == "antigravity/cli/1.5.6 ask/\(AskVersion.current) (Antigravity subscription connector)"
-        )
-        let body = try AemiJSON.parse(request.body).root
-        #expect(body["mode"].string == "FULL_ELIGIBILITY_CHECK")
-        #expect(body["metadata"]["ideName"].string == "ask")
-        #expect(body["metadata"]["platform"].string?.hasPrefix("DARWIN_") == true)
-        #expect(!String(decoding: request.body, as: UTF8.self).contains("antigravity/cli"), "no first-party identity")
+        func values(_ name: String) -> [String] {
+            request.headers.filter { $0.name.lowercased() == name }.map(\.value)
+        }
+        #expect(values("authorization") == ["Bearer access-test"])
+        #expect(values("user-agent") == [AgyIdentityFixture.cloudCode()])
+        #expect(values("accept-encoding") == ["gzip"])
+        #expect(values("accept").isEmpty, "Go net/http sends no Accept header")
+        #expect(request.bodyText == #"{"metadata":{"ideType":"ANTIGRAVITY"}}"#, "matches agy 1.5.26")
     }
 
     @Test func `a tier is optional, the project is not`() async throws {

@@ -13,8 +13,11 @@ public struct AgyVersions: Sendable {
     let transport: any HTTPTransport
     let timeout: Double
 
-    /// The newest `agy` when ask was built (the update service's stable version, 2026-11-12), used until a check succeeds.
-    public static let known = "1.5.6"
+    /// The newest `agy` when ask was built (2026-12-08), used until a check succeeds.
+    public static let known = "1.5.26"
+
+    /// The changelist `known` was built at, verified against the installed binary and HAR trace.
+    static let knownChangelist = 1_038_183_979
 
     /// The update service `agy` checks.
     static let service = URL.constant("https://antigravity-cli-auto-updater-974169037036.us-central1.run.app")
@@ -47,7 +50,7 @@ public struct AgyVersions: Sendable {
             let request = HTTPRequest(
                 url: Self.service,
                 method: "GET",
-                headers: [("accept", "text/html")],
+                headers: [("accept", "text/html"), ("user-agent", AgyCloud.goClientUserAgent)],
                 body: [],
                 allowsRedirects: false
             )

@@ -20,7 +20,7 @@ struct AgyProvider: ModelProvider {
 
 /// Access to the stored Antigravity sign-in, which looks in the installed `agy` for a secret Google accepts when the stored one is not.
 func makeAgyAccess(
-    transport: URLSessionTransport,
+    transport: any HTTPTransport,
     connection: ConnectionRecord? = nil,
     environment: [String: String] = LaunchEnvironment.values
 ) -> AgyAccess {

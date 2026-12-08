@@ -5,7 +5,23 @@ extension AgyStreamDecoder {
         if part["functionCall"].isObject {
             call(part, into: &events)
         } else if let text = part["text"].string {
-            append(text, run: part["thought"].bool == true ? .thinking : .text, into: &events)
+            let isThought = part["thought"].bool == true
+            append(text, run: isThought ? .thinking : .text, into: &events)
+            if !isThought, let signature = part["thoughtSignature"].string, !signature.isEmpty {
+                closeOpen(into: &events)
+                held = nil
+                let carrier = begin(.thinking, into: &events)
+                events.append(
+                    .signatureDelta(
+                        index: carrier,
+                        ReasoningProvenance.mark(
+                            scheme: AgyThoughtSignature.textScheme(model: model),
+                            payload: signature
+                        )
+                    )
+                )
+                events.append(.blockStopped(index: carrier))
+            }
         } else {
             var unknown: String?
             part.forEachMember { name, _ in
@@ -48,7 +64,7 @@ extension AgyStreamDecoder {
             events.append(
                 .signatureDelta(
                     index: carrier,
-                    ReasoningProvenance.mark(scheme: Self.schemePrefix + model, payload: signature)
+                    ReasoningProvenance.mark(scheme: AgyThoughtSignature.scheme(model: model), payload: signature)
                 )
             )
             events.append(.blockStopped(index: carrier))

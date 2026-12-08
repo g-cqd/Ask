@@ -30,7 +30,7 @@ struct AgyStreamCallTests {
         #expect(inputs == ["{}", "{}", "{}"])
     }
 
-    @Test func `an empty signature, or one on text, is not kept`() throws {
+    @Test func `an empty signature is ignored, while a signature on text is preserved as a text carrier`() throws {
         let events = try AgyStreamFixtures.decode(lines: [
             AgyStreamFixtures.chunk(
                 parts:
@@ -38,7 +38,8 @@ struct AgyStreamCallTests {
             ),
             AgyStreamFixtures.stop
         ])
-        #expect(!events.contains { if case .signatureDelta = $0 { true } else { false } })
+        let signatures = events.compactMap { if case .signatureDelta(_, let sig) = $0 { sig } else { nil } }
+        #expect(signatures == [ReasoningProvenance.mark(scheme: "gemini/gemini-3-flash/text", payload: "abc")])
     }
 
     @Test func `a signature is bound to the model the stream names, and to none when it names none`() throws {

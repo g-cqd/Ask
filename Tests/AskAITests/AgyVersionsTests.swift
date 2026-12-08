@@ -1,4 +1,3 @@
-import AskCore
 import Foundation
 import Testing
 
@@ -23,6 +22,8 @@ struct AgyVersionsTests {
         #expect(await versions.current(now: 10_000 + 3_599) == "1.9.2")
         #expect(transport.requests.count == 1)
         #expect(transport.requests.first?.url == AgyVersions.service)
+        let agents = transport.requests.first?.headers.filter { $0.name == "user-agent" }.map(\.value)
+        #expect(agents == [AgyIdentityFixture.goClient])
         _ = await versions.current(now: 10_000 + 3_600)
         #expect(transport.requests.count == 2)
     }
@@ -91,11 +92,11 @@ struct AgyVersionsTests {
         let (versions, _) = source(transport)
         _ = try await AgyCloudClient(transport: transport, versions: versions).account(accessToken: "t")
         let sent = transport.requests.first { $0.url.path.hasSuffix("loadCodeAssist") }
-        let agent = sent?.headers.first { $0.name == "user-agent" }?.value
-        #expect(agent == "antigravity/cli/1.9.2 ask/\(AskVersion.current) (Antigravity subscription connector)")
+        let agent = sent?.headers.first { $0.name.lowercased() == "user-agent" }?.value
+        #expect(agent == AgyIdentityFixture.cloudCode(version: "1.9.2"), "the changelist stays the pinned one")
     }
 
-    @Test func `a request names the version in the header and the envelope`() async throws {
+    @Test func `a request names the version in the header and antigravity in the envelope`() async throws {
         let transport = CopilotTestTransport { _ in CopilotTestTransport.reply("") }
         let request = ModelRequest(
             model: "m",
@@ -109,9 +110,10 @@ struct AgyVersionsTests {
         // An empty reply is a protocol error; the request is what is under test.
         do { for try await _ in stream {} } catch {}
         let sent = try #require(transport.requests.first)
-        #expect(sent.headers.first { $0.name == "user-agent" }?.value.hasPrefix("antigravity/cli/1.9.2 ") == true)
         #expect(
-            String(decoding: sent.body, as: UTF8.self).contains("antigravity/cli/1.9.2 ask/\(AskVersion.current)")
+            sent.headers.first { $0.name.lowercased() == "user-agent" }?.value
+                == AgyIdentityFixture.cloudCode(version: "1.9.2")
         )
+        #expect(String(decoding: sent.body, as: UTF8.self).contains(#""userAgent":"antigravity""#))
     }
 }

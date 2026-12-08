@@ -42,6 +42,7 @@ struct AgyAuthClientTests {
         let credentials = try await client.complete(pending, pasted: Self.code, secret: Self.secret, now: 1_000)
         let request = try #require(transport.sent.first)
         #expect(request.url.absoluteString == "https://oauth2.googleapis.com/token" && request.method == "POST")
+        #expect(request.headers.filter { $0.name == "user-agent" }.map(\.value) == [AgyIdentityFixture.goClient])
         #expect(
             request.headers.contains {
                 $0.name.lowercased() == "content-type" && $0.value == "application/x-www-form-urlencoded"
@@ -94,6 +95,8 @@ struct AgyAuthClientTests {
         )
         let (client, transport) = client([.json(200, Self.tokens(access: "fake-token.new", refresh: nil, extra: ""))])
         let renewed = try await client.refresh(old, secret: Self.secret, now: 2_000)
+        let agents = try #require(transport.sent.first).headers.filter { $0.name == "user-agent" }.map(\.value)
+        #expect(agents == [AgyIdentityFixture.goClient])
         #expect(
             try #require(transport.sent.first).bodyText
                 == "grant_type=refresh_token&client_id=\(AgyOAuth.clientID)&client_secret=\(Self.secret)&refresh_token=1%2F%2Fkeep"

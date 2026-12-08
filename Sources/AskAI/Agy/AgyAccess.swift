@@ -44,6 +44,7 @@ public struct AgyAccess: Sendable {
     public func session(now: Double) async throws(AgyAccessError) -> AgySession {
         settleUnsaved()
         guard var current = try held() else { throw .signedOut }
+        guard AgyOAuth.hasAICodeScope(current.scopes) else { throw .missingScope }
         if now >= current.expiresAt { current = try await refreshed(current, now: now) }
         if current.projectID == nil { current = try await onboarded(current) }
         guard let project = current.projectID else { throw .signedOut }

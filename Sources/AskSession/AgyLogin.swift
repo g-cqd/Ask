@@ -2,7 +2,7 @@ internal import AskAI
 internal import Foundation
 
 /// The verified secret of the `agy` this machine has.
-func installedClientSecret(transport: URLSessionTransport) async throws -> String {
+func installedClientSecret(transport: any HTTPTransport) async throws -> String {
     let path = AgyBinary.locate(environment: LaunchEnvironment.values, home: NSHomeDirectory()) {
         candidate in
         var isDirectory: ObjCBool = false

@@ -1,0 +1,28 @@
+{
+  "currentTier": {
+    "id": "free-tier",
+    "name": "Antigravity",
+    "description": "Gemini-powered code suggestions and chat in multiple IDEs"
+  },
+  "allowedTiers": [
+    {
+      "id": "free-tier",
+      "name": "Antigravity",
+      "isDefault": true
+    },
+    {
+      "id": "standard-tier",
+      "name": "Antigravity",
+      "userDefinedCloudaicompanionProject": true,
+      "usesGcpTos": true
+    }
+  ],
+  "cloudaicompanionProject": "aicode-consumers",
+  "gcpManaged": false,
+  "paidTier": {
+    "id": "g1-ultra-tier",
+    "name": "Google AI Ultra",
+    "description": "Google AI Ultra"
+  },
+  "isWorkspaceUser": false
+}

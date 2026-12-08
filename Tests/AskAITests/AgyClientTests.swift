@@ -1,5 +1,4 @@
 internal import AemiJSON
-internal import AskCore
 internal import Foundation
 internal import Testing
 
@@ -27,13 +26,22 @@ struct AgyClientTests {
         _ request: ModelRequest = request
     ) async throws -> [ModelEvent] {
         var events: [ModelEvent] = []
-        for try await event in AgyClient(transport: transport, newID: { "id-1" }).stream(request, session: session) {
+        let conversation = AgyConversation(
+            cascadeID: "cas-1",
+            trajectoryID: "traj-1",
+            sessionID: "-42",
+            writesACL: false,
+            nowMillis: { 1_700_000_000_000 }
+        )
+        for try await event in AgyClient(transport: transport, conversation: conversation)
+            .stream(request, session: session)
+        {
             events.append(event)
         }
         return events
     }
 
-    @Test func `the request goes to the one probed address, with a token and ask's own identity, once each`()
+    @Test func `the request goes to the one probed address, with a token and agy's identity, once each`()
         async throws
     {
         let transport = SequencedTransport([.json(200, try Self.fixture("stream-claude-call"))])
@@ -44,13 +52,11 @@ struct AgyClientTests {
             sent.url.absoluteString
                 == "https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse"
         )
-        func values(_ name: String) -> [String] { sent.headers.filter { $0.name == name }.map(\.value) }
+        func values(_ name: String) -> [String] { sent.headers.filter { $0.name.lowercased() == name }.map(\.value) }
         #expect(values("authorization") == ["Bearer at-1"])
-        #expect(
-            values("user-agent")
-                == ["antigravity/cli/1.5.6 ask/\(AskVersion.current) (Antigravity subscription connector)"]
-        )
-        #expect(values("accept") == ["text/event-stream"] && values("content-type") == ["application/json"])
+        #expect(values("user-agent") == [AgyIdentityFixture.cloudCode()])
+        #expect(values("content-type") == ["application/json"] && values("accept-encoding") == ["gzip"])
+        #expect(values("accept").isEmpty, "agy sends no Accept header on SSE requests")
     }
 
     @Test func `the body is the encoder's, under the session's project`() async throws {
@@ -58,7 +64,10 @@ struct AgyClientTests {
         _ = try await Self.events(transport)
         let body = try AemiJSON.parse(try #require(transport.sent.first).body).root
         #expect(body["project"].string == "proj-1" && body["model"].string == "claude-sonnet-5-5-low")
-        #expect(body["requestId"].string == "ask-id-1" && body["userPromptId"].string == "id-1")
+        #expect(body["requestId"].string == "agent/cas-1/1700000000000/traj-1/1")
+        #expect(body["userAgent"].string == "antigravity" && !body["userPromptId"].exists)
+        #expect(body["request"]["sessionId"].string == "-42")
+        #expect(body["request"]["labels"]["used_claude"].string == "true")
         #expect(body["request"]["contents"].array?.first?["parts"].array?.first?["text"].string == "hi")
     }
 
@@ -67,7 +76,7 @@ struct AgyClientTests {
         let client = AgyClient(transport: transport)
         for _ in 0 ..< 2 { for try await _ in client.stream(Self.request, session: Self.session) {} }
         let ids = try transport.sent.map { try AemiJSON.parse($0.body).root["requestId"].string }
-        #expect(ids.count == 2 && ids[0] != ids[1] && ids.allSatisfy { $0?.hasPrefix("ask-") == true })
+        #expect(ids.count == 2 && ids[0] != ids[1] && ids.allSatisfy { $0?.hasPrefix("agent/") == true })
     }
 
     @Test func `the events are the decoder's, whole`() async throws {

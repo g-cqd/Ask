@@ -11,7 +11,8 @@ final class AgyAccessWorld: Sendable {
     init() { file = CredentialFile(url: folder.appending(path: "ask/credentials.json"), lockWait: .milliseconds(50)) }
 
     deinit { try? FileManager.default.removeItem(at: folder) }
-    static let refreshed = #"{"access_token":"at-2","expires_in":3599,"token_type":"Bearer","scope":"s"}"#
+    static let refreshed =
+        #"{"access_token":"at-2","expires_in":3599,"token_type":"Bearer","scope":"https://www.googleapis.com/auth/aicode"}"#
     static let rotated = #"{"access_token":"at-2","refresh_token":"rt-2","expires_in":3599,"token_type":"Bearer"}"#
     static let onboarding =
         #"{"cloudaicompanionProject":"proj-1","currentTier":{"id":"free-tier"},"paidTier":{"id":"g1-pro-tier"}}"#

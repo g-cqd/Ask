@@ -3,7 +3,7 @@ internal import AemiJSON
 extension AgyRequestEncoder {
     /// One part of a turn.
     enum Part {
-        case text(String)
+        case text(String, signature: String?)
         case call(id: String, name: String, args: JSONObject, signature: String?)
         case result(id: String, name: String, content: String, isError: Bool, nested: [ImagePart])
         case inline(ImagePart)
@@ -22,11 +22,12 @@ extension AgyRequestEncoder {
             }
             let signs = AgyThoughtSignature.requiresSignature(model: request.model)
             let scheme = AgyThoughtSignature.scheme(model: request.model)
+            let textScheme = AgyThoughtSignature.textScheme(model: request.model)
             return request.messages.compactMap { message in
                 let parts =
                     message.role == .user
                     ? userParts(message.blocks, names: names, model: request.model)
-                    : assistantParts(message.blocks, signs: signs, scheme: scheme)
+                    : assistantParts(message.blocks, signs: signs, scheme: scheme, textScheme: textScheme)
                 return parts.isEmpty ? nil : Content(role: message.role == .user ? "user" : "model", parts: parts)
             }
         }
@@ -51,7 +52,7 @@ extension AgyRequestEncoder {
                             )
                         )
                         if !nested { pictures += images.map(Part.inline) }
-                    case .text(let value) where !value.isEmpty: text.append(.text(value))
+                    case .text(let value) where !value.isEmpty: text.append(.text(value, signature: nil))
                     // A picture the person pasted follows the text it was pasted with (roadmap 0224).
                     case .image(let image): text.append(.inline(image))
                     default: break
@@ -62,7 +63,12 @@ extension AgyRequestEncoder {
 
         /// Text and calls in the order the model wrote them. A signature this model issued rides on the call it preceded; a Gemini 3
         /// turn's first call with none gets the sentinel; reasoning of any other kind is not sent.
-        private static func assistantParts(_ blocks: [RequestBlock], signs: Bool, scheme: String) -> [Part] {
+        private static func assistantParts(
+            _ blocks: [RequestBlock],
+            signs: Bool,
+            scheme: String,
+            textScheme: String
+        ) -> [Part] {
             var parts: [Part] = []
             var pending: String?
             var firstCallSeen = false
@@ -70,10 +76,14 @@ extension AgyRequestEncoder {
                 switch block {
                     case .text(let value):
                         pending = nil
-                        if !value.isEmpty { parts.append(.text(value)) }
+                        if !value.isEmpty { parts.append(.text(value, signature: nil)) }
                     case .thinking(_, let signature):
                         if signs, let issued = ReasoningProvenance.payload(of: signature, scheme: scheme) {
                             pending = issued
+                        } else if signs, let issued = ReasoningProvenance.payload(of: signature, scheme: textScheme),
+                            case .text(let value, nil) = parts.last
+                        {
+                            parts[parts.count - 1] = .text(value, signature: issued)
                         }
                     case .toolCall(let id, let name, let input):
                         let signature = pending ?? (signs && !firstCallSeen ? AgyThoughtSignature.sentinel : nil)
@@ -100,7 +110,9 @@ extension AgyRequestEncoder.Part {
     fileprivate func write(into writer: inout JSONStreamWriter) {
         writer.object { writer in
             switch self {
-                case .text(let value): writer.field("text", value)
+                case .text(let value, let signature):
+                    writer.field("text", value)
+                    if let signature { writer.field("thoughtSignature", signature) }
                 case .call(let id, let name, let args, let signature):
                     Self.writeInvocation("functionCall", id: id, name: name, payload: "args", into: &writer) {
                         $0.raw(args.bytes)

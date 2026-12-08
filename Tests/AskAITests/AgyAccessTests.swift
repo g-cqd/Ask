@@ -166,4 +166,15 @@ struct AgyAccessTests {
         }
         Issue.record("a failed transport was not reported")
     }
+
+    @Test func `stored credentials missing the aicode scope are rejected without network traffic`() async throws {
+        var missingScope = world.valid
+        missingScope.scopes = "https://www.googleapis.com/auth/cloud-platform openid"
+        try world.file.saveAgy(missingScope)
+        let transport = SequencedTransport([.json(500, "no")])
+        await #expect(throws: AgyAccessError.missingScope) {
+            _ = try await world.access(transport).session(now: 5_000)
+        }
+        #expect(transport.sent.isEmpty)
+    }
 }

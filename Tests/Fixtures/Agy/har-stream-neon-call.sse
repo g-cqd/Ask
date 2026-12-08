@@ -1,0 +1,8 @@
+data: {"response":{"candidates":[{"content":{"role":"model","parts":[{"thought":true,"text":"Inspecting the workspace."}]}}],"usageMetadata":{"promptTokenCount":11099,"totalTokenCount":11269,"cachedContentTokenCount":8192,"thoughtsTokenCount":170},"modelVersion":"gemini-4-neon","responseId":"resp-neon-1"},"traceId":"trace-neon-1","metadata":{}}
+
+data: {"response":{"candidates":[{"content":{"role":"model","parts":[{"thoughtSignature":"bmVvbi1zaWduYXR1cmUtdHVybi0x","functionCall":{"name":"read_file","args":{"path":"/workspace/README.md"},"id":"call_neon_1"}}]}}],"usageMetadata":{"promptTokenCount":11099,"candidatesTokenCount":100,"totalTokenCount":11501,"cachedContentTokenCount":8192,"thoughtsTokenCount":302},"modelVersion":"gemini-4-neon","responseId":"resp-neon-1"},"traceId":"trace-neon-1","metadata":{}}
+
+data: {"response":{"candidates":[{"content":{"role":"model","parts":[{"text":""}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":11099,"candidatesTokenCount":103,"totalTokenCount":11504,"cachedContentTokenCount":8192,"thoughtsTokenCount":302},"modelVersion":"gemini-4-neon","responseId":"resp-neon-1"},"traceId":"trace-neon-1","metadata":{}}
+
+data: {"response":{},"traceId":"trace-neon-1","metadata":{"safetySignals":{"introspectionVerdicts":{"results":[]}}}}
+

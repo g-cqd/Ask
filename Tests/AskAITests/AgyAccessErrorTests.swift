@@ -7,6 +7,7 @@ internal import Testing
 struct AgyAccessErrorTests {
     @Test func `a signed-out account is told the command that signs in`() {
         #expect(AgyAccessError.signedOut.description.contains("ask login agy"))
+        #expect(AgyAccessError.missingScope.description.contains("ask login agy"))
     }
 
     @Test

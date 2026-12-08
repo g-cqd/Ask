@@ -59,8 +59,7 @@ struct UserImageWireTests {
             decoding: try AgyRequestEncoder.encode(
                 request(messages, model: "gemini-3-flash"),
                 project: "p",
-                requestID: "r",
-                promptID: "q"
+                requestID: "r"
             ),
             as: UTF8.self
         )

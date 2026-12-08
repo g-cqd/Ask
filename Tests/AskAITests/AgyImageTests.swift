@@ -24,17 +24,20 @@ struct AgyImageTests {
         )
         let request = ModelRequest(model: model, maxTokens: 1, systemPrompt: [], messages: [call, result], tools: [])
         return String(
-            decoding: try AgyRequestEncoder.encode(request, project: "p", requestID: "r", promptID: "q"),
+            decoding: try AgyRequestEncoder.encode(request, project: "p", requestID: "r"),
             as: UTF8.self
         )
     }
 
     private let inline = #"{"inlineData":{"mimeType":"image/png","data":"AQIDBA=="}}"#
 
-    @Test func `Gemini 3 nests the picture in the function response`() throws {
-        let sent = try body(model: "gemini-3-flash")
-        #expect(sent.contains(#""parts":[\#(inline)]"#))
-        #expect(!sent.contains("attached in the next message"))
+    @Test func `Gemini 3 and Gemini 4 nest the picture in the function response`() throws {
+        for model in ["gemini-3-flash", "gemini-4-neon-high", "gemini-4-carbon-medium", "gemini-pro-orchestrator-neon"]
+        {
+            let sent = try body(model: model)
+            #expect(sent.contains(#""parts":[\#(inline)]"#), "\(model)")
+            #expect(!sent.contains("attached in the next message"), "\(model)")
+        }
     }
 
     @Test func `other models get the picture as a part after the results, and the result says so`() throws {

@@ -61,7 +61,8 @@ public struct AgyAuthClient: Sendable {
             "POST",
             URL.constant(AgyOAuth.tokenURL),
             contentType: "application/x-www-form-urlencoded",
-            body: Array(FormEncoding.query(fields).utf8)
+            body: Array(FormEncoding.query(fields).utf8),
+            userAgent: AgyCloud.goClientUserAgent
         )
         let reply = try await transport.collecting(request)
         guard (200 ..< 300).contains(reply.status) else {
