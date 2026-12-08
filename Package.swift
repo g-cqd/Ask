@@ -49,6 +49,7 @@ let package = Package(
         .package(url: "https://github.com/g-cqd/AemiHTML.git", from: "0.1.0"),
         .package(url: "https://github.com/g-cqd/AemiSearch.git", from: "0.1.1"),
         .package(url: "https://github.com/g-cqd/Aemi.git", from: "0.1.0"),
+        .package(url: "https://github.com/g-cqd/AemiHTTP.git", revision: "4e28d79ef388265c64f48ab75ded8d266c712167"),
         .package(url: "https://github.com/swiftlang/swift-subprocess.git", .upToNextMinor(from: "1.0.2")),
         .package(url: "https://github.com/apple/swift-argument-parser.git", .upToNextMinor(from: "1.8.2"))
     ],
@@ -82,6 +83,10 @@ let package = Package(
             dependencies: [
                 "AskCore", .product(name: "AemiJSON", package: "AemiJSON"),
                 .product(name: "AemiMCP", package: "AemiMCP"),
+                .product(name: "HTTPClient", package: "AemiHTTP"),
+                .product(name: "HTTPCore", package: "AemiHTTP"),
+                .product(name: "HTTPDeflate", package: "AemiHTTP"),
+                .product(name: "HTTPTransport", package: "AemiHTTP"),
                 .product(name: "AemiRegex", package: "AemiRegex"), .product(name: "AemiRuntime", package: "Aemi")
             ],
             path: "Sources/AskAI",
@@ -216,7 +221,12 @@ let package = Package(
         ),
         .testTarget(
             name: "AskAITests",
-            dependencies: ["AskAI", "AskCore", .product(name: "AemiJSON", package: "AemiJSON")],
+            dependencies: [
+                "AskAI", "AskCore", .product(name: "AemiJSON", package: "AemiJSON"),
+                .product(name: "HTTPClient", package: "AemiHTTP"),
+                .product(name: "HTTPDeflate", package: "AemiHTTP"),
+                .product(name: "HTTPTransport", package: "AemiHTTP")
+            ],
             path: "Tests/AskAITests",
             swiftSettings: packageSettings
         ),
