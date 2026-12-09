@@ -36,8 +36,8 @@ struct LaunchRequestParityTests {
         return found
     }
 
-    @Test(.enabled(if: filesAsCommitted))
-    func `every parsed option defaults to not given`() throws {
+    @Test func `every parsed option defaults to not given`() throws {
+        guard Self.filesAsCommitted else { return }
         let options = try Self.properties(in: "Sources/ask/Ask.swift", attributed: true)
         #expect(options.count >= 15, "the scan must actually find the options: \(options.count)")
         for option in options {
@@ -50,14 +50,19 @@ struct LaunchRequestParityTests {
 
     /// Whether both files are as committed: litmus rewrites a file it mutates in place, its schema around each declaration, and
     /// this scan of the declarations then failed the suite with no mutant active, every verdict of the file suspect (the
-    /// mutation run of 2026-12-07, 12 mutants of `LaunchRequest.swift`). The files as committed are checked by every other run.
-    static let filesAsCommitted = ["Sources/ask/Ask.swift", "Sources/AskSession/LaunchRequest.swift"]
-        .allSatisfy {
-            !SourceStandards.isMutationRewrite(SourceStandards.repositoryRoot.appending(path: $0))
-        }
+    /// mutation run of 2026-12-07, 12 mutants of `LaunchRequest.swift`). The tests return early rather than using `.enabled(if:)`:
+    /// skipping them in Swift Testing makes the inactive schema's test list differ from the unmutated baseline, turning every
+    /// mutant of the file into `infrastructureError` (mutation run `48061023468`). The files as committed are checked by every
+    /// other run.
+    static var filesAsCommitted: Bool {
+        ["Sources/ask/Ask.swift", "Sources/AskSession/LaunchRequest.swift"]
+            .allSatisfy {
+                !SourceStandards.isMutationRewrite(SourceStandards.repositoryRoot.appending(path: $0))
+            }
+    }
 
-    @Test(.enabled(if: filesAsCommitted))
-    func `the launch request declares every option with the same default`() throws {
+    @Test func `the launch request declares every option with the same default`() throws {
+        guard Self.filesAsCommitted else { return }
         let options = try Self.properties(in: "Sources/ask/Ask.swift", attributed: true)
         let request = try Self.properties(in: "Sources/AskSession/LaunchRequest.swift", attributed: false)
         #expect(Set(options.map(\.name)) == Set(request.map(\.name)))
