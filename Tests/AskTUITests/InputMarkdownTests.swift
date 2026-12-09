@@ -140,4 +140,89 @@ struct InputMarkdownTests {
         let row = (0 ..< rig.buffer.rows).first { rig.text(row: $0) == "ask> say **hi**" }
         #expect(row.map { !rig.buffer[$0, 11].style.bold && !rig.buffer[$0, 9].style.dim } == true)
     }
+
+    @Test func `a window skips earlier blocks, even after whitespace-only blank lines, and finishes its last line`() {
+        let padding = Array(repeating: "Some **early** line.\n  \t\n", count: 420).joined()
+        let tail = "Tail **visible** end"
+        let text = padding + tail
+        #expect(text.utf8.count > InputMarkdown.wholeParseBytes)
+        // End the visible range mid-word inside `**visible**`: the window must still extend to the end of that line.
+        let tailStart = padding.count
+        let visible = tailStart ..< (tailStart + 10)
+        let spans = InputMarkdown.spans(of: text, visible: visible)
+        #expect(
+            spans.allSatisfy { $0.characters.lowerBound > padding.count - 50 },
+            "earlier blocks must not be re-parsed"
+        )
+        let boldOffset = tailStart + 7  // `v` in `**visible**`
+        #expect(spans.contains { $0.characters.contains(boldOffset) && $0.style.bold })
+    }
+
+    @Test func `the window handles all-multibyte, all-CR, and out-of-bounds visible offsets`() {
+        // Every byte before the window is >= 0x80, so a broken ASCII fast-path would index by bytes instead of characters.
+        let nonASCIIPrefix = String(repeating: "é", count: 4_500) + "\n\n"
+        let nonASCIIText = nonASCIIPrefix + "**ok**"
+        #expect(nonASCIIText.utf8.count > InputMarkdown.wholeParseBytes)
+        let nonASCIIStart = nonASCIIPrefix.count
+        let nonASCIISpans = InputMarkdown.spans(of: nonASCIIText, visible: nonASCIIStart ..< nonASCIIText.count)
+        #expect(nonASCIISpans.contains { $0.characters.contains(nonASCIIStart + 2) && $0.style.bold })
+
+        // Every byte before `\n` is `\r` (0x0D), and the final `\r\n` is one grapheme cluster (2 bytes, 1 character).
+        let crPrefix = String(repeating: "\r", count: 8_200) + "\n"
+        let crText = crPrefix + "**ok**"
+        #expect(crText.utf8.count > InputMarkdown.wholeParseBytes)
+        let crStart = crPrefix.count  // 8_200 characters, 8_201 UTF-8 bytes
+        let crSpans = InputMarkdown.spans(of: crText, visible: crStart ..< crText.count)
+        #expect(crSpans.contains { $0.characters.contains(crStart + 2) && $0.style.bold })
+
+        // A visible range past the end of a pure-ASCII draft must not crash (guards `offset <= bytes.count`).
+        let asciiText = String(repeating: "plain line\n", count: 800)
+        #expect(asciiText.utf8.count > InputMarkdown.wholeParseBytes)
+        let pastEnd = (asciiText.count + 20) ..< (asciiText.count + 30)
+        _ = InputMarkdown.spans(of: asciiText, visible: pastEnd)
+    }
+
+    @Test func `indented fences and mismatched or trailing-text closing lines keep the fence open across the window`()
+        throws
+    {
+        let padding = String(repeating: "plain line\n\n", count: 750)
+        // Each case has a non-indented line (`inside`) after a blank line and BEFORE `**not bold**`, so if the fence
+        // failed to open or closed too early, `restart` would jump to `inside` and parse `**not bold**` as bold.
+        let cases: [(name: String, block: String)] = [
+            ("indented fence", "  ```\ncode\n\ninside\n**not bold**\n  ```"),
+            ("tilde inside backtick fence", "```\n~~~\n\ninside\n**not bold**\n```"),
+            ("shorter closing fence", "````\n```\n\ninside\n**not bold**\n````"),
+            ("closing fence with trailing text", "```\n``` swift\n\ninside\n**not bold**\n```")
+        ]
+        for (name, block) in cases {
+            let text = padding + block
+            #expect(text.utf8.count > InputMarkdown.wholeParseBytes)
+            let target = try #require(text.firstRange(of: "**not bold**"))
+            let offset = text.distance(from: text.startIndex, to: target.lowerBound)
+            let visible = offset ..< (offset + 12)
+            let spans = InputMarkdown.spans(of: text, visible: visible)
+            #expect(
+                !spans.contains { $0.characters.contains(offset + 2) && $0.style.bold },
+                "\(name): **not bold** is inside a fence and must stay code, not bold"
+            )
+            #expect(
+                spans.contains { $0.characters.contains(offset + 2) && $0.style == Self.theme.code },
+                "\(name): **not bold** must be styled as code"
+            )
+        }
+    }
+
+    @Test func `a closing fence with trailing spaces and tabs closes the fence so later blocks can restart`() throws {
+        let padding = String(repeating: "Some **early** line.\n\n", count: 400)
+        let fenced = "```\ncode\n``` \t\n\nafter\n**bold**"
+        let text = padding + fenced
+        #expect(text.utf8.count > InputMarkdown.wholeParseBytes)
+        let afterRange = try #require(text.firstRange(of: "after\n"))
+        let afterOffset = text.distance(from: text.startIndex, to: afterRange.lowerBound)
+        let boldRange = try #require(text.firstRange(of: "**bold**"))
+        let boldOffset = text.distance(from: text.startIndex, to: boldRange.lowerBound)
+        let spans = InputMarkdown.spans(of: text, visible: boldOffset ..< text.count)
+        #expect(spans.allSatisfy { $0.characters.lowerBound >= afterOffset }, "must restart after the closed fence")
+        #expect(spans.contains { $0.characters.contains(boldOffset + 2) && $0.style.bold })
+    }
 }
