@@ -21,7 +21,7 @@ struct ToolReferenceTests {
         )
         let references = ToolReference.parse(file.value("tools"))
         #expect(references.map(\.token) == ["send_message", "view_file", "grep_search", "run_command"])
-        #expect(references.map(\.ask) == [nil, "read", "grep", "bash"])
+        #expect(references.map(\.ask) == ["message", "read", "grep", "bash"])
     }
 
     @Test func `parentheses keep their spaces, and the part inside is a qualifier`() {
@@ -32,8 +32,8 @@ struct ToolReferenceTests {
     }
 
     @Test func `unknown names, wildcards and namespaced names are kept and map to nothing`() {
-        let references = ToolReference.parse(.text("LSP, mcp__apple-docs, apple-docs/*, WebFetch, read"))
-        #expect(references.map(\.token) == ["LSP", "mcp__apple-docs", "apple-docs/*", "WebFetch", "read"])
+        let references = ToolReference.parse(.text("LSP, mcp__apple-docs, apple-docs/*, WebSearch, read"))
+        #expect(references.map(\.token) == ["LSP", "mcp__apple-docs", "apple-docs/*", "WebSearch", "read"])
         #expect(references.map(\.ask) == [nil, nil, nil, nil, "read"])
     }
 
@@ -76,12 +76,11 @@ struct ToolReferenceTests {
     @Test func `every spelling seen in the owner's harness files is mapped or deliberately not`() {
         let mapped = [
             "write_to_file": "write", "replace_file_content": "write", "multi_replace_file_content": "write",
-            "invoke_subagent": "agent"
+            "invoke_subagent": "agent", "WebFetch": "fetch", "web": "fetch", "read_url_content": "fetch",
+            "TodoWrite": "tasks", "send_message": "message"
         ]
         for (spelling, tool) in mapped { #expect(ToolAliasTable.standard.lookup(spelling) == tool, "\(spelling)") }
-        for spelling in [
-            "LSP", "WebFetch", "WebSearch", "web", "TodoWrite", "send_message", "call_mcp_tool", "read_url_content"
-        ] {
+        for spelling in ["LSP", "WebSearch", "call_mcp_tool"] {
             #expect(ToolAliasTable.standard.lookup(spelling) == nil, "ask has no such tool: \(spelling)")
         }
     }

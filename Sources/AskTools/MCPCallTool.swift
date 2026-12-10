@@ -14,6 +14,8 @@ struct MCPCallTool: Tool {
         name: "dispatch_call",
         description: """
             Call a tool of an MCP server that search_catalog found.
+            Pass the exact server and tool names returned by search_catalog and a JSON object matching its schema. \
+            Refused when the session sandbox is narrowed.
             """
     ) {
         ToolProperty.string("server").described("The server, as the search named it.")

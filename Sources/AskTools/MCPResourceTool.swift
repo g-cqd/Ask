@@ -10,6 +10,8 @@ struct MCPResourceTool: Tool {
         name: "server_resource",
         description: """
             Read what an MCP server offers as resources: list them, or read one.
+            Omit uri to list available resources and URI templates for the server; pass a URI to read its text or images. \
+            Refused when the session sandbox is narrowed.
             """
     ) {
         ToolProperty.string("server").described("The server's name.")

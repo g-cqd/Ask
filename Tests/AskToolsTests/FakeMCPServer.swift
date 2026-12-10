@@ -20,6 +20,7 @@ final class FakeMCPServer: MCPTransport {
         }
         var listings = 0
         var initializeWaiters: [CheckedContinuation<Void, Never>] = []
+        var heldInitializeID: String?
         var initializes = 0
         var progress: [String] = []
         var progressAsked = 0
@@ -63,6 +64,15 @@ final class FakeMCPServer: MCPTransport {
     func setTools(_ names: [String]) { state.withLock { $0.tools = names } }
     /// The server never answers `initialize`: it is still starting.
     func holdInitialize() { state.withLock { $0.holdsInitialize = true } }
+
+    func releaseInitialize() {
+        let id = state.withLock { state -> String? in
+            state.holdsInitialize = false
+            defer { state.heldInitializeID = nil }
+            return state.heldInitializeID
+        }
+        if let id { replyInitialize(id: id) }
+    }
     /// What the transport says about why it failed, as a real one does.
     func diagnose(_ text: String) { state.withLock { $0.diagnosis = text } }
     var diagnostic: String? { state.withLock { $0.diagnosis } }
@@ -104,6 +114,22 @@ final class FakeMCPServer: MCPTransport {
 
     private func push(_ line: String) { continuation.yield(Array(line.utf8)) }
 
+    private func replyInitialize(id: String) {
+        if state.withLock({ $0.refusesInitialize || $0.signIn != nil }) {
+            push(#"{"jsonrpc":"2.0","id":\#(id),"error":{"code":-32000,"message":"no thanks"}}"#)
+        } else {
+            let resources = state.withLock { $0.resources }
+            let more =
+                resources == nil
+                ? ""
+                : resources?.subscribable == true
+                    ? #","resources":{"subscribe":true,"listChanged":true}"# : #","resources":{}"#
+            push(
+                #"{"jsonrpc":"2.0","id":\#(id),"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{"listChanged":true}\#(more)},"serverInfo":{"name":"fake","version":"1"}}}"#
+            )
+        }
+    }
+
     func send(_ message: [UInt8]) async throws {
         let text = String(decoding: message, as: UTF8.self)
         guard let id = capture(#""id":(\d+)"#, in: text),
@@ -117,20 +143,14 @@ final class FakeMCPServer: MCPTransport {
                     return state.initializeWaiters
                 }
                 for waiter in waiting { waiter.resume() }
-                if state.withLock({ $0.holdsInitialize }) { return }
-                if state.withLock({ $0.refusesInitialize || $0.signIn != nil }) {
-                    push(#"{"jsonrpc":"2.0","id":\#(id),"error":{"code":-32000,"message":"no thanks"}}"#)
-                } else {
-                    let resources = state.withLock { $0.resources }
-                    let more =
-                        resources == nil
-                        ? ""
-                        : resources?.subscribable == true
-                            ? #","resources":{"subscribe":true,"listChanged":true}"# : #","resources":{}"#
-                    push(
-                        #"{"jsonrpc":"2.0","id":\#(id),"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{"listChanged":true}\#(more)},"serverInfo":{"name":"fake","version":"1"}}}"#
-                    )
+                if state.withLock({ state -> Bool in
+                    guard state.holdsInitialize else { return false }
+                    state.heldInitializeID = id
+                    return true
+                }) {
+                    return
                 }
+                replyInitialize(id: id)
             case "tools/list":
                 let names = state.withLock { state -> [String] in
                     state.listings += 1

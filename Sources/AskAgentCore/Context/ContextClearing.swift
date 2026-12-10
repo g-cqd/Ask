@@ -37,23 +37,38 @@ enum ContextClearing {
             + "Run the tool again if it is needed.]"
     }
 
-    /// The index in `context` before which output and reasoning are cleared, or nil when nothing is: the cut of the kept tail
-    /// (`keep` bytes) at the last response whose size reached `trigger` and whose clearing freed enough, or after which a clearing
-    /// shows in the sizes.
+    /// Where a clearing cuts: outputs before `outputsBefore` become stubs, and reasoning before `reasoningBefore` is
+    /// dropped so no turn signed against the pre-clearing prefix replays a mismatched thinking block.
+    struct Clearing: Equatable, Sendable {
+        let outputsBefore: Int
+        let reasoningBefore: Int
+    }
+
+    /// The index in `context` before which output is cleared, or nil when nothing is.
+    static func reach(in context: [SessionEntry], at trigger: Int, keepingRecentBytes keep: Int) -> Int? {
+        clearing(in: context, at: trigger, keepingRecentBytes: keep)?.outputsBefore
+    }
+
+    /// The clearing cut in `context`: `outputsBefore` is the kept tail's cut at the last response whose size reached
+    /// `trigger` and whose clearing freed enough (or after which a clearing shows in the sizes), and `reasoningBefore`
+    /// reaches past that response so no turn signed before the clearing replays a thinking block whose prefix changed.
     ///
     /// The trigger is the current model's, and a clearing may have been made under a lower one, before a change of model or of
     /// `compactAt`. Measured (ADR-0155): 14 clearings at 408,945 tokens, then a model whose trigger was 463,200; no response had
     /// reached it, so nothing was cleared and a 240,000-token request became one of 3,330,961. A context only grows, so a response
     /// much smaller than the one before it, to the same model and as ask built it, is a clearing that was made: it is kept.
-    static func reach(in context: [SessionEntry], at trigger: Int, keepingRecentBytes keep: Int) -> Int? {
-        var reach: Int?
+    static func clearing(in context: [SessionEntry], at trigger: Int, keepingRecentBytes keep: Int) -> Clearing? {
+        var outputsBefore: Int?
+        var reasoningBefore = 0
         var before: (index: Int, size: Int, model: String)?
         /// Moves the reach to the kept tail's cut at the response at `index`, when that clears at least `least` bytes more.
         func clear(at index: Int, freeing least: Int) {
-            guard let cut = Compaction.cut(context[...index], keepingRecentBytes: keep), cut > (reach ?? 0) else {
-                return
+            guard let cut = Compaction.cut(context[...index], keepingRecentBytes: keep), cut > (outputsBefore ?? 0)
+            else { return }
+            if freed(context[(outputsBefore ?? 0) ..< cut]) >= Swift.max(minimumBytes, least) {
+                outputsBefore = cut
+                reasoningBefore = Swift.max(reasoningBefore, index + 1)
             }
-            if freed(context[(reach ?? 0) ..< cut]) >= Swift.max(minimumBytes, least) { reach = cut }
         }
         for index in firstNew(in: context) ..< context.count {
             switch context[index].payload {
@@ -71,7 +86,7 @@ enum ContextClearing {
                 default: continue
             }
         }
-        return reach
+        return outputsBefore.map { Clearing(outputsBefore: $0, reasoningBefore: reasoningBefore) }
     }
 
     /// Whether a response of `size` tokens after one of `earlier` shows a clearing between them: smaller by an eighth, and by what the
@@ -97,8 +112,16 @@ enum ContextClearing {
         }
     }
 
-    /// Where the entries written since the last compaction start: the kept ones before them report sizes from before it.
-    private static func firstNew(in context: [SessionEntry]) -> Int {
+    /// `payload` with its reasoning blocks removed, keeping text and tool outputs whole.
+    static func strippingReasoning(_ payload: SessionPayload) -> SessionPayload {
+        guard case .response(var response, let rewrite) = payload else { return payload }
+        response.blocks.removeAll(where: isReasoning)
+        return .response(response, rewrite: rewrite)
+    }
+
+    /// Where the entries written since the last compaction start: the kept ones before them report sizes from before it
+    /// and carry thinking blocks signed against the pre-compaction prefix.
+    static func firstNew(in context: [SessionEntry]) -> Int {
         guard let first = context.first, case .compaction = first.payload else { return 0 }
         return context.firstIndex { $0.parentID == first.id } ?? context.count
     }

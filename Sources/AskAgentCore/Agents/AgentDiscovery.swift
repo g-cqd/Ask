@@ -20,23 +20,32 @@ public enum AgentDiscovery {
         return (trusted, all.filter { trust.standing(of: $0.realFile, digest: $0.digest) != .trusted })
     }
 
-    /// Every definition file directly in `root`, in name order, with its real path and digest.
+    /// Every definition file directly in `root` (`*.md`, `*.toml`) or one folder down as `<name>/agent.md` (Antigravity),
+    /// in name order, with its real path and digest.
     private static func read(_ root: String) -> [AgentDefinition] {
         guard let entries = try? FileManager.default.contentsOfDirectory(atPath: root) else { return [] }
-        return entries.sorted()
-            .filter {
-                ($0.lowercased().hasSuffix(".md") || $0.lowercased().hasSuffix(".toml"))
-                    && $0.lowercased() != "readme.md"
+        let files: [String] = entries.sorted()
+            .compactMap { entry in
+                let path = root + "/" + entry
+                if (entry.lowercased().hasSuffix(".md") || entry.lowercased().hasSuffix(".toml"))
+                    && entry.lowercased() != "readme.md"
+                {
+                    return path
+                }
+                if SkillDiscovery.isDirectory(path) {
+                    let nested = path + "/agent.md"
+                    if FileManager.default.fileExists(atPath: nested) { return nested }
+                }
+                return nil
             }
-            .compactMap { entry -> AgentDefinition? in
-                let file = root + "/" + entry
-                guard let data = FileManager.default.contents(atPath: file), data.count <= SkillDiscovery.maximumBytes,
-                    !data.contains(0),
-                    var definition = AgentDefinition.read(file: file, text: String(decoding: data, as: UTF8.self))
-                else { return nil }
-                definition.realFile = URL(fileURLWithPath: file).resolvingSymlinksInPath().path
-                definition.digest = ProjectTrust.digest([UInt8](data))
-                return definition
-            }
+        return files.compactMap { file -> AgentDefinition? in
+            guard let data = FileManager.default.contents(atPath: file), data.count <= SkillDiscovery.maximumBytes,
+                !data.contains(0),
+                var definition = AgentDefinition.read(file: file, text: String(decoding: data, as: UTF8.self))
+            else { return nil }
+            definition.realFile = URL(fileURLWithPath: file).resolvingSymlinksInPath().path
+            definition.digest = ProjectTrust.digest([UInt8](data))
+            return definition
+        }
     }
 }

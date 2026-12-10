@@ -92,6 +92,11 @@ public final class MCPHost: Sendable {
 
     /// Begins connecting every enabled server, and returns at once.
     public func start() {
+        // Reserve each enabled server's slot in deterministic name order before concurrent connections race,
+        // so the tool list stays identical across runs and resumes (prompt-cache & preserved-thinking stability).
+        for name in servers.filter(\.enabled).map(\.name).sorted() { live.replace(group: name, with: []) }
+        live.replace(group: Self.searchGroup, with: [])
+        live.replace(group: Self.resourceGroup, with: [])
         let tasks = servers.filter(\.enabled).map { server in Task { await self.connect(server) } }
         // One block for the whole startup, said when the last server has connected or failed, never while one is pending.
         let summary = Task {

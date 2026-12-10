@@ -97,8 +97,11 @@ extension AgentConversation {
         settings.configuration.maxTurns.source = .flag("agents.maxTurns")
         mcp.apply(settings.configuration.mcp.value.servers)
         var hooks = loopHooks(settings, subagents: false)
-        // A definition that names tools keeps only those; a name ask does not know grants nothing.
-        if let definition, !definition.tools.isEmpty { hooks.keepTools = Set(definition.tools.compactMap(\.ask)) }
+        // A definition that names tools keeps only those; any denied tools are always removed; an unknown name grants nothing.
+        if let definition {
+            if !definition.tools.isEmpty { hooks.keepTools = Set(definition.tools.compactMap(\.ask)) }
+            hooks.dropTools = Set(definition.disallowedTools.compactMap(\.ask))
+        }
         let created = (loop: try makeLoop(settings, hooks), model: settings.model)
         return current.withLock { current in
             if current.subagentLoops[key] == nil { current.subagentLoops[key] = created }

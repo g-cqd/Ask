@@ -7,7 +7,12 @@ internal import Foundation
 package enum ProjectAgentTrust {
     /// Other harnesses' folders of definitions (`agents.otherHarnesses`): under the home, and in a project.
     static let harnessFolders: [(user: String, project: String)] = [
-        (".claude/agents", ".claude/agents"), (".codex/agents", ".codex/agents"), (".copilot/agents", ".github/agents")
+        (".claude/agents", ".claude/agents"),
+        (".codex/agents", ".codex/agents"),
+        (".copilot/agents", ".github/agents"),
+        (".vibe/agents", ".vibe/agents"),
+        (".gemini/config/agents", ".gemini/agents"),
+        (".config/opencode/agents", ".opencode/agents")
     ]
 
     /// Where a project keeps its agent definitions: ask's own folder, then the other harnesses' when they are read.

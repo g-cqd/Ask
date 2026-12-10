@@ -75,22 +75,37 @@ struct ContextClearingTests {
         )
     }
 
-    @Test func `at the trigger, old output becomes a line and old reasoning leaves; the tail is whole`() throws {
-        let entries = try context(rounds: 8, tokens: 95_000)
-        let reach = try #require(ContextClearing.reach(in: entries, at: 90_000, keepingRecentBytes: 100_000))
-        #expect(reach > 1 && reach < entries.count - 2)
-        let messages = RequestContext(entries, clearingBefore: reach).messages
+    @Test
+    func
+        `at the trigger, old output becomes a line and reasoning before the clearing leaves while later turns keep theirs`()
+        throws
+    {
+        let entries = try context(sizes: Self.cleared)
+        let cleared = try #require(ContextClearing.clearing(in: entries, at: 90_000, keepingRecentBytes: 100_000))
+        #expect(cleared.outputsBefore > 1 && cleared.outputsBefore < entries.count - 2)
+        #expect(cleared.reasoningBefore > cleared.outputsBefore && cleared.reasoningBefore < entries.count)
+        let messages = RequestContext(
+            entries,
+            clearingBefore: cleared.outputsBefore,
+            strippingReasoningBefore: cleared.reasoningBefore
+        )
+        .messages
         let results = messages.flatMap(\.blocks)
             .compactMap { block -> String? in
                 if case .toolResult(_, let content, _, _) = block { return content }
                 return nil
             }
-        #expect(results.count == 8)
+        #expect(results.count == Self.cleared.count)
         #expect(results.first?.hasPrefix("[ask left this output out") == true)
         #expect(results.last == Self.big, "the kept tail's output is whole")
-        let thinking = messages.flatMap(\.blocks).filter { if case .thinking = $0 { true } else { false } }
-        #expect(thinking.count < 8 && !thinking.isEmpty, "earlier reasoning leaves, the latest stays")
-        #expect(RequestContext(entries).messages != messages, "without a reach the request is as before")
+        let thinking = messages.flatMap(\.blocks)
+            .compactMap { block -> String? in
+                if case .thinking(let text, _) = block { return text }
+                return nil
+            }
+        // Rounds 0..7 were recorded before the clearing changed the prefix; only post-clearing rounds 8..9 keep thinking.
+        #expect(thinking == ["why 8", "why 9"])
+        #expect(RequestContext(entries).messages != messages, "without a clearing the request is as before")
     }
 
     @Test func `a skill's instructions are kept whole when the outputs around them are cleared`() throws {

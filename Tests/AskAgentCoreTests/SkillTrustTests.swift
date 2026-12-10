@@ -145,4 +145,15 @@ struct SkillTrustTests {
         #expect(lines.contains { $0.contains("planted") && $0.contains("never trusted") })
         #expect(ProjectTrust().standing(of: "/x", digest: "abc") == .unknown)
     }
+
+    @Test func `a skill larger than maximumBytes is loaded with a visible truncation notice`() throws {
+        let scratch = try SkillScratch()
+        let file = try scratch.skill("huge", in: ".agents/skills", description: "Large.")
+        let existing = try String(contentsOfFile: file, encoding: .utf8)
+        let body = String(repeating: "é", count: (SkillDiscovery.maximumBytes / 2) + 200)
+        try (existing + "\n" + body).write(toFile: file, atomically: true, encoding: .utf8)
+        let skill = try #require(scratch.discover().skills.first)
+        let loaded = try SkillContents.load(skill)
+        #expect(loaded.contains("[ask: this skill was truncated at \(SkillDiscovery.maximumBytes / 1024) KiB]"))
+    }
 }

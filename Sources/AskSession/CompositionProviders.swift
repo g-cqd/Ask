@@ -119,6 +119,7 @@ func makeLoop(
     startSubagent: SubagentTask.Starter? = nil,
     messenger: Messenger? = nil,
     keepTools: Set<String>? = nil,
+    dropTools: Set<String> = [],
     currentSession: (@Sendable () -> SessionRecorder?)? = nil,
     extraHooks: [any AgentHook] = [],
     reportEvent: (@Sendable (AgentEvent) -> Void)? = nil,
@@ -158,9 +159,9 @@ func makeLoop(
         ] + (currentSession.map { [SessionSearchTool(currentSession: $0)] } ?? []) + (skillTool.map { [$0] } ?? [])
         + (askPerson == nil ? [] : [QuestionTool()]) + codemodeTools(run.configuration)
         + (startSubagent == nil ? [] : [AgentTool(definitions: definitions)])
-    // A definition's subagent keeps only the tools it names, and no server's unless named; every run may write to the others, which
-    // grants nothing (ADR-0172).
-    let kept = keepTools.map { keep in offered.filter { keep.contains($0.definition.name) } } ?? offered
+    // A definition's subagent keeps only the tools it names (minus any it denies), and no server's unless named; every
+    // run may write to the others, which grants nothing (ADR-0172).
+    let kept = filterTools(offered, keeping: keepTools, dropping: dropTools)
     let tools = try ToolRegistry(
         kept + (messenger == nil ? [] : [MessageTool()]),
         live: keepTools == nil ? live : nil,
@@ -191,6 +192,14 @@ func makeLoop(
         // Offline, a failed request waits for the network instead of spending its retries (roadmap 0141).
         network: SystemNetworkPath()
     )
+}
+
+/// Filters `offered` by a definition's optional allowlist and explicit deny list.
+private func filterTools(_ offered: [any Tool], keeping keep: Set<String>?, dropping drop: Set<String>) -> [any Tool] {
+    offered.filter { tool in
+        let name = tool.definition.name
+        return (keep?.contains(name) ?? true) && !drop.contains(name)
+    }
 }
 
 /// The agent definitions a call may name: the person's own, then (with `agents.otherHarnesses`) Claude's, Codex's and Copilot's, then

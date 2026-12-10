@@ -146,6 +146,7 @@ func conversationLoop(
             startSubagent: hooks.startSubagent,
             messenger: hooks.messenger,
             keepTools: hooks.keepTools,
+            dropTools: hooks.dropTools,
             currentSession: hooks.currentSession,
             extraHooks: hooks.extraHooks,
             reportEvent: hooks.reportEvent,

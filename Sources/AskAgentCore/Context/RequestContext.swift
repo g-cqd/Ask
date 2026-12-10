@@ -31,10 +31,28 @@ public struct RequestContext: Sendable, Equatable {
     /// - Parameters:
     ///   - context: the entries, root first.
     ///   - reach: entries before it have their output and reasoning cleared (``ContextClearing``, roadmap 0032).
-    public init(_ context: [SessionEntry], clearingBefore reach: Int? = nil) {
+    ///   - reasoningBefore: entries before it have their reasoning stripped while keeping their text and tool outputs
+    ///     whole; defaults to `reach` when omitted. Retained entries before a compaction boundary always strip their
+    ///     pre-compaction reasoning so strict preserved-thinking prefix checks do not reject them.
+    public init(
+        _ context: [SessionEntry],
+        clearingBefore reach: Int? = nil,
+        strippingReasoningBefore reasoningBefore: Int? = nil
+    ) {
         let kept = reach == nil ? [] : ContextClearing.keptCalls(in: context)
+        let outputsCut = reach ?? 0
+        let reasoningCut = Swift.max(
+            ContextClearing.firstNew(in: context),
+            Swift.max(outputsCut, reasoningBefore ?? 0)
+        )
         for (index, entry) in context.enumerated() {
-            add(index < (reach ?? 0) ? ContextClearing.cleared(entry.payload, keeping: kept) : entry.payload)
+            if index < outputsCut {
+                add(ContextClearing.cleared(entry.payload, keeping: kept))
+            } else if index < reasoningCut {
+                add(ContextClearing.strippingReasoning(entry.payload))
+            } else {
+                add(entry.payload)
+            }
         }
         answerOutstanding()
     }

@@ -3,13 +3,13 @@ internal import AskAI
 extension AgentLoop {
     /// The request for `context`, reporting any repair it needed.
     func request(for context: [SessionEntry], events: (AgentEvent) -> Void) -> ModelRequest {
-        request(for: context, clearingBefore: clearingReach(in: context), events: events)
+        request(for: context, clearing: clearing(in: context), events: events)
     }
 
     /// How far old output and reasoning leave the request for `context` once it nears compaction (roadmap 0032), or nil.
-    func clearingReach(in context: [SessionEntry]) -> Int? {
+    func clearing(in context: [SessionEntry]) -> ContextClearing.Clearing? {
         budget.compactAtTokens.flatMap { threshold in
-            ContextClearing.reach(
+            ContextClearing.clearing(
                 in: context,
                 at: Int(Double(threshold) * ContextClearing.share),
                 keepingRecentBytes: budget.keepRecentBytes
@@ -17,10 +17,15 @@ extension AgentLoop {
         }
     }
 
-    /// The request for `context` with the entries before `reach` cleared, reporting any repair it needed.
-    func request(for context: [SessionEntry], clearingBefore reach: Int?, events: (AgentEvent) -> Void) -> ModelRequest
+    /// The request for `context` with `clearing` applied, reporting any repair it needed.
+    func request(for context: [SessionEntry], clearing: ContextClearing.Clearing?, events: (AgentEvent) -> Void)
+        -> ModelRequest
     {
-        let built = RequestContext(context, clearingBefore: reach)
+        let built = RequestContext(
+            context,
+            clearingBefore: clearing?.outputsBefore,
+            strippingReasoningBefore: clearing?.reasoningBefore
+        )
         let fresh = reportedRepairs.unreported(built.repairs)
         if !fresh.isEmpty { events(.repaired(fresh)) }
         return ModelRequest(

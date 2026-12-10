@@ -96,4 +96,80 @@ struct AgentDefinitionTests {
             .write(toFile: root + "/t.toml", atomically: true, encoding: .utf8)
         #expect(AgentDiscovery.definitions(in: [root]).map(\.name) == ["t"])
     }
+
+    @Test func `Copilot, Claude, Vibe, OpenCode and Antigravity fields and layouts are understood`() throws {
+        let copilot = try #require(
+            AgentDefinition.read(
+                file: "/h/.copilot/agents/reviewer.agent.md",
+                text: """
+                    ---
+                    name: reviewer
+                    description: Reviews changes.
+                    model: ["Claude Opus 5.5", "GPT-6.2 Astra"]
+                    reasoning-effort: high
+                    tools: ["*"]
+                    skills: ["code-review", "swift"]
+                    disable-model-invocation: true
+                    ---
+                    Review carefully.
+                    """
+            )
+        )
+        #expect(copilot.tools.isEmpty && copilot.diagnostics.isEmpty, "* means all tools without diagnostics")
+        #expect(copilot.effort == "high" && copilot.skills == ["code-review", "swift"] && !copilot.modelInvocable)
+        #expect(copilot.models.tokens == ["Claude Opus 5.5", "GPT-6.2 Astra"])
+
+        let vibe = try #require(
+            AgentDefinition.read(
+                file: "/h/.vibe/agents/scout.toml",
+                text: #"""
+                    display_name = "Scout"
+                    description = "Searches the repo."
+                    enabled_tools = ["read_file", "grep", "web_fetch", "todo"]
+                    disabled_tools = ["edit", "write_file"]
+                    instructions = '''
+                    Search only.
+                    '''
+                    """#
+            )
+        )
+        #expect(vibe.tools.compactMap(\.ask) == ["read", "grep", "fetch", "tasks"])
+        #expect(vibe.disallowedTools.compactMap(\.ask) == ["write", "write"])
+
+        let opencode = try #require(
+            AgentDefinition.read(
+                file: "/h/.config/opencode/agents/auditor.md",
+                text: """
+                    ---
+                    description: Audits code.
+                    permission:
+                      "*": deny
+                      read: allow
+                      webfetch: allow
+                      edit: deny
+                    ---
+                    Audit only.
+                    """
+            )
+        )
+        #expect(opencode.tools.compactMap(\.ask) == ["read", "fetch"])
+        #expect(opencode.disallowedTools.compactMap(\.ask) == ["write"])
+
+        let agyRoot = FileManager.default.temporaryDirectory.appending(path: "agy-agents-\(UUID().uuidString)").path
+        try FileManager.default.createDirectory(atPath: agyRoot + "/scout", withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(atPath: agyRoot) }
+        try """
+        ---
+        description: Explores.
+        tools:
+          - send_message
+          - view_file
+          - read_url_content
+        ---
+        Explore.
+        """
+        .write(toFile: agyRoot + "/scout/agent.md", atomically: true, encoding: .utf8)
+        let agy = try #require(AgentDiscovery.definitions(in: [agyRoot]).first)
+        #expect(agy.name == "scout" && agy.tools.compactMap(\.ask) == ["message", "read", "fetch"])
+    }
 }

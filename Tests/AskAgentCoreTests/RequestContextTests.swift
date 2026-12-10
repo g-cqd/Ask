@@ -197,4 +197,39 @@ struct RequestContextTests {
             ]
         )
     }
+
+    @Test
+    func `a compaction strips pre-compaction reasoning from retained entries while keeping post-compaction reasoning`()
+        throws
+    {
+        var tree = SessionTree()
+        _ = try tree.append(.user("old"))
+        try tree.append(.assistant("old reply"))
+        let kept = try tree.append(.user("recent"))
+        try tree.append(
+            response([
+                .thinking(text: "stale", signature: "sig-old"),
+                .redactedThinking(data: "opaque"),
+                .text("kept reply")
+            ])
+        )
+        try tree.append(.compaction(summary: "We discussed X.", firstKept: kept))
+        try tree.append(.user("next"))
+        try tree.append(
+            response([
+                .thinking(text: "fresh", signature: "sig-new"),
+                .text("new reply")
+            ])
+        )
+        let messages = RequestContext(tree.context()).messages
+        let thinking = messages.flatMap(\.blocks)
+            .compactMap { block -> String? in
+                if case .thinking(let text, _) = block { return text }
+                return nil
+            }
+        let redacted = messages.flatMap(\.blocks)
+            .filter { if case .redactedThinking = $0 { true } else { false } }
+        #expect(thinking == ["fresh"])
+        #expect(redacted.isEmpty)
+    }
 }

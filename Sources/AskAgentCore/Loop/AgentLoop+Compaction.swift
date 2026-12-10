@@ -119,9 +119,9 @@ extension AgentLoop {
                 ?? (contextFull ? Compaction.cut(context, keepingAtMost: tail) : nil)
         else { throw .provider("nothing before the recent messages to summarise") }
         let instruction = ([Compaction.instruction] + extraInstructions).joined(separator: "\n\n")
-        let reach = clearingReach(in: context)
+        let cleared = clearing(in: context)
         do {
-            let whole = request(for: context, clearingBefore: reach) { _ in }
+            let whole = request(for: context, clearing: cleared) { _ in }
             let response = try await summaryResponse(to: whole, instruction: instruction, events: events)
             let text = Self.text(of: response)
             // No summary from the model, as a reasoning model out of reply budget does: record the part instead.
@@ -129,15 +129,20 @@ extension AgentLoop {
             return (Self.noting(context[..<cut], after: summary), response.usage, context[cut].id)
         } catch .contextOverflow {
             let kept = ContextClearing.keptCalls(in: context[..<cut])
+            let outputsBefore = cleared?.outputsBefore ?? 0
             let sent = context[..<cut].enumerated()
                 .map { index, entry in
-                    index < (reach ?? 0)
+                    index < outputsBefore
                         ? SessionEntry(
                             id: entry.id,
                             parentID: entry.parentID,
                             payload: ContextClearing.cleared(entry.payload, keeping: kept)
                         )
-                        : entry
+                        : SessionEntry(
+                            id: entry.id,
+                            parentID: entry.parentID,
+                            payload: ContextClearing.strippingReasoning(entry.payload)
+                        )
                 }
             let older = Compaction.clippingResults(sent, toBytes: Self.clippedResultBytes)
             let made = try await summariseInParts(older, instruction: instruction, events: events)

@@ -171,4 +171,21 @@ struct MCPHostTests {
         await host.stop()
         #expect(slow.isClosed && world.offered.isEmpty)
     }
+
+    @Test func `servers connecting out of order still expose their tools in sorted server-name order`() async throws {
+        let alpha = FakeMCPServer(tools: ["first"])
+        let zeta = FakeMCPServer(tools: ["last"])
+        alpha.holdInitialize()
+        let host = world.host(
+            [world.setting("zeta"), world.setting("alpha")],
+            ["zeta": zeta, "alpha": alpha]
+        )
+        host.start()
+        await alpha.waitForInitialize()
+        await host.waitUntilListed("zeta", times: 1)
+        alpha.releaseInitialize()
+        await host.waitUntilSettled()
+        #expect(world.offered == ["mcp__alpha__first", "mcp__zeta__last"])
+        await host.stop()
+    }
 }

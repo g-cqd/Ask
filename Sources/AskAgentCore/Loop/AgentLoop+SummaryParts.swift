@@ -39,7 +39,7 @@ extension AgentLoop {
             let whole = start == older.startIndex && end == older.endIndex
             do {
                 let response = try await summaryResponse(
-                    to: request(for: Self.opened(part, with: carried), clearingBefore: nil) { _ in },
+                    to: request(for: Self.opened(part, with: carried), clearing: nil) { _ in },
                     instruction: whole ? instruction : instruction + "\n\n" + Self.partNote,
                     events: events
                 )

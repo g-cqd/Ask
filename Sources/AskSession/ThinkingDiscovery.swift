@@ -203,15 +203,14 @@ enum ThinkingDiscovery {
         } catch { return (nil, ["Thinking catalog not used: \(error)"]) }
     }
 
-    /// A Claude model with the limits `descriptor` states. Retain the user's alias limits field by field; a newly
-    /// learned output maximum may lower, but never raise, the existing reply budget.
+    /// A Claude model with the limits `descriptor` states. Retain the user's alias limits field by field; thinking-always-on
+    /// models share `max_tokens` between thinking and visible output, so honor the model's full catalog limit (bounded by the
+    /// context window in ``ContextBudget``) instead of clamping to 16 KiB.
     static func withNativeLimits(_ model: ResolvedModel, descriptor: CatalogModel?) -> ResolvedModel {
         guard model.provider == .anthropic, let descriptor else { return model }
         var chosen = model
         chosen.contextWindow = model.contextWindow ?? descriptor.contextWindow
-        if model.maxOutputTokens == nil, let maximum = descriptor.maxOutputTokens {
-            chosen.maxOutputTokens = min(maximum, ContextBudget.defaultMaximumTokens)
-        }
+        chosen.maxOutputTokens = model.maxOutputTokens ?? descriptor.maxOutputTokens
         return chosen
     }
 }

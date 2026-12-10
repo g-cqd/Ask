@@ -18,6 +18,8 @@ struct LoopHooks: Sendable {
     var messenger: Messenger?
     /// The tools a definition's subagent keeps (roadmap 0063 phase 3); nil keeps them all.
     var keepTools: Set<String>?
+    /// Tools explicitly denied by a definition (`disallowedTools`, `disabled_tools`, OpenCode `permission` denials).
+    var dropTools: Set<String> = []
     var reportEvent: (@Sendable (AgentEvent) -> Void)?
     /// The current session's file, which `search_session` searches (t209); nil offers no search.
     var currentSession: (@Sendable () -> SessionRecorder?)?

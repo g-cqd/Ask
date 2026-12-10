@@ -115,4 +115,17 @@ struct AgentToolTests {
             .run(try input(#"{"task": "t", "context": "c", "done": "d", "agent": "x"}"#), in: context)
         #expect(unknown.isError && unknown.content.contains("reviewer"))
     }
+
+    @Test func `a definition with disable-model-invocation is not offered to the model`() throws {
+        let manualOnly = try #require(
+            AgentDefinition.read(
+                file: "/u/agents/manual.md",
+                text: "---\ndescription: Manual only.\ndisable-model-invocation: true\n---\nOnly when picked."
+            )
+        )
+        let reviewer = try #require(Self.reviewer)
+        let tool = AgentTool(definitions: [manualOnly, reviewer])
+        #expect(!tool.definition.description.contains("manual:"))
+        #expect(tool.definition.description.contains("reviewer:"))
+    }
 }

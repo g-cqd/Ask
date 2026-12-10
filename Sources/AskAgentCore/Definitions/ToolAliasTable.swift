@@ -53,6 +53,9 @@ public struct ToolAliasTable: Sendable, Equatable {
         "grep": ["search", "grep_search", "ripgrep", "rg", "code_search", "search_files"],
         "find": ["glob", "find_by_name", "file_search", "list_files"],
         "ls": ["list", "list_dir", "list_directory"],
+        "fetch": ["web_fetch", "webfetch", "web", "read_url_content", "fetch_url"],
+        "tasks": ["todo", "todowrite", "todo_write", "manage_task"],
+        "message": ["send_message"],
         "skill": ["skills", "use_skill"],
         "agent": [
             "task", "subagent", "dispatch_agent", "spawn_agent", "invoke_subagent", "manage_subagents",

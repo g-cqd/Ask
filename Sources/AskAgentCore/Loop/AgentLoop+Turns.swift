@@ -165,7 +165,11 @@ extension AgentLoop {
         in session: SessionRecorder,
         events: (AgentEvent) -> Void
     ) async throws(AgentError) {
-        try record(.response(response, rewrite: rewrite), in: session)
+        // An empty or thinking-only `end_turn` reply carries neither visible text nor a tool call; skipping the
+        // session record keeps the transcript clean while still emitting `.responded` for usage accounting.
+        if response.stopReason != .endTurn || Self.hasVisibleContent(response) {
+            try record(.response(response, rewrite: rewrite), in: session)
+        }
         // Once a run: every rewritten request costs the provider's prompt cache, and saying it each time would only repeat it.
         if let rewrite, !saidRewrite {
             saidRewrite = true
@@ -180,6 +184,17 @@ extension AgentLoop {
         for hook in hooks {
             await HookDeadline.ask(hook, at: "response.after", clock: clock, orElse: (), timedOut: events) {
                 await hook.responseAfter(response)
+            }
+        }
+    }
+
+    /// Whether `response` carries a tool call or any non-whitespace visible text.
+    static func hasVisibleContent(_ response: AssembledResponse) -> Bool {
+        response.blocks.contains { block in
+            switch block {
+                case .toolCall: true
+                case .text(let text): !text.allSatisfy(\.isWhitespace)
+                case .thinking, .redactedThinking, .unrecognized: false
             }
         }
     }
