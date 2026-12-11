@@ -14,6 +14,20 @@ struct OutputBuffer: Sendable {
 
     var isEmpty: Bool { head.isEmpty && omitted == 0 }
 
+    /// Advances the ring-buffer cursor within `0 ..< keeping` without overflow or division-by-zero.
+    ///
+    /// @fc:proof realizes smt2:nextRingIndex
+    /// @fc:spec requires: keeping >= 1
+    /// @fc:spec requires: keeping <= 1_000_000_000
+    /// @fc:spec requires: current >= 0
+    /// @fc:spec requires: current < keeping
+    /// @fc:spec ensures: result >= 0
+    /// @fc:spec ensures: result < keeping
+    static func nextRingIndex(current: Int, keeping: Int) -> Int {
+        let next = current + 1
+        return next == keeping ? 0 : next
+    }
+
     mutating func append(_ bytes: [UInt8]) {
         // Keeping nothing keeps nothing: everything is counted as omitted, and the ring below is never indexed.
         guard keeping > 0 else {
@@ -31,7 +45,7 @@ struct OutputBuffer: Sendable {
                 tail.append(byte)
             } else {
                 tail[tailStart] = byte
-                tailStart = (tailStart + 1) % keeping
+                tailStart = Self.nextRingIndex(current: tailStart, keeping: keeping)
                 omitted += 1
             }
         }

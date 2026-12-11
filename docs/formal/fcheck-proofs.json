@@ -1,0 +1,22 @@
+{
+  "proofs": {
+    "tla": {
+      "paths": ["."],
+      "checker": "aemiformal",
+      "verify": true,
+      "workers": 4,
+      "noDeadlock": true
+    },
+    "smt2": {
+      "paths": ["smt"],
+      "solver": "z3",
+      "verify": true
+    },
+    "require": [
+      "tla:CredentialRefresh!StoredTokenUsable",
+      "tla:CredentialRefresh!OneRefresher",
+      "tla:CredentialRefresh!NoDoubleSpend",
+      "smt2:nextRingIndex"
+    ]
+  }
+}

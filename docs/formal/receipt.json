@@ -1,0 +1,69 @@
+{
+  "allowedAxioms" : [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "citations" : [
+    {
+      "codeFingerprint" : "687d835d208820eb42e0c40d08d8900bd712a46611371fe61af24553ea53777c",
+      "declaration" : "OutputBuffer.nextRingIndex(current:keeping:)",
+      "line" : 19,
+      "path" : "Sources/AskTools/OutputBuffer.swift",
+      "reference" : "smt2:nextRingIndex",
+      "role" : "realizes",
+      "statementFingerprint" : "2e84b2e722f282630deb37bbdafd73ae8ef00032aa52eb2042b04093712efe8c"
+    },
+    {
+      "codeFingerprint" : "41968425acc5ceb077958ee78ae4cf1d2f3d66a57d34db480bd55ecd0558c87b",
+      "declaration" : "ClaudeAccess",
+      "line" : 9,
+      "path" : "Sources/AskAI/Claude/ClaudeAccess.swift",
+      "reference" : "tla:CredentialRefresh!StoredTokenUsable",
+      "role" : "realizes"
+    },
+    {
+      "codeFingerprint" : "41968425acc5ceb077958ee78ae4cf1d2f3d66a57d34db480bd55ecd0558c87b",
+      "declaration" : "ClaudeAccess",
+      "line" : 10,
+      "path" : "Sources/AskAI/Claude/ClaudeAccess.swift",
+      "reference" : "tla:CredentialRefresh!OneRefresher",
+      "role" : "realizes"
+    },
+    {
+      "codeFingerprint" : "41968425acc5ceb077958ee78ae4cf1d2f3d66a57d34db480bd55ecd0558c87b",
+      "declaration" : "ClaudeAccess",
+      "line" : 11,
+      "path" : "Sources/AskAI/Claude/ClaudeAccess.swift",
+      "reference" : "tla:CredentialRefresh!NoDoubleSpend",
+      "role" : "realizes"
+    }
+  ],
+  "findings" : [],
+  "provers" : [
+    {
+      "mode" : "solver",
+      "prover" : "smt2",
+      "solverChecksPassed" : 1,
+      "statementsChecked" : 3,
+      "toolchain" : "z3"
+    },
+    {
+      "mode" : "model-checker",
+      "prover" : "tla",
+      "solverChecksPassed" : 2,
+      "statementsChecked" : 17,
+      "toolchain" : "aemiformal"
+    }
+  ],
+  "schemaVersion" : 1,
+  "status" : "verified",
+  "tcbAssumptions" : [
+    "Swift compiler (swiftc) and target platform semantics",
+    "SwiftSyntax source parser and AST token fingerprinting",
+    "tla explicit-state model checker (aemiformal)",
+    "smt2 SMT solver (z3)"
+  ],
+  "tool" : "fcheck",
+  "version" : "0.8.0"
+}
