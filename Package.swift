@@ -69,11 +69,10 @@ let package = Package(
                 .product(name: "AemiRegex", package: "AemiRegex"),
                 .product(name: "AemiDiff", package: "Aemi"),
                 .product(name: "AemiKernels", package: "Aemi"),
-                .product(name: "AemiArgon2", package: "Aemi"),
-                .product(name: "AemiSearch", package: "AemiSearch"),
+                .product(name: "AemiArgon2", package: "Aemi"), .product(name: "AemiSearch", package: "AemiSearch"),
+                .product(name: "AemiVector", package: "AemiSearch"),
                 .product(name: "AemiFrontMatter", package: "AemiHMMML"),
-                .product(name: "AemiHMMMLCore", package: "AemiHMMML"),
-                .product(name: "AemiTOML", package: "AemiHMMML"),
+                .product(name: "AemiHMMMLCore", package: "AemiHMMML"), .product(name: "AemiTOML", package: "AemiHMMML"),
                 .product(name: "AemiYAML", package: "AemiHMMML")
             ],
             path: "Sources/AskAgentCore",
@@ -269,7 +268,8 @@ let package = Package(
             dependencies: [
                 "AskSession", "AskAgentCore", "AskAI", "AskGateway", "AskTools", "AskTUI",
                 .product(name: "TerminalKitIO", package: "TerminalKit"),
-                .product(name: "AemiSearch", package: "AemiSearch"), .product(name: "AemiTestKit", package: "Aemi")
+                .product(name: "AemiSearch", package: "AemiSearch"),
+                .product(name: "AemiVector", package: "AemiSearch"), .product(name: "AemiTestKit", package: "Aemi")
             ],
             path: "Tests/AskSessionTests",
             swiftSettings: packageSettings
