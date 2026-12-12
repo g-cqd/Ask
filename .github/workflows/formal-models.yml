@@ -1,0 +1,69 @@
+name: Formal Models
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/formal/**"
+      - ".github/workflows/formal-models.yml"
+  pull_request:
+    paths:
+      - "docs/formal/**"
+      - ".github/workflows/formal-models.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: formal-models-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tla-check:
+    name: TLA+ · CredentialRefresh (AemiFormal v1.0.0)
+    runs-on: ubuntu-latest
+    container:
+      image: swift:6.4.1-noble
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build pinned AemiFormal v1.0.0 (aformal)
+        shell: bash
+        run: |
+          git clone --depth 1 --branch v1.0.0 https://github.com/g-cqd/AemiFormal.git /tmp/AemiFormal
+          swift build --package-path /tmp/AemiFormal -c release --product aformal
+
+      - name: Model-check docs/formal/CredentialRefresh.tla
+        shell: bash
+        run: |
+          /tmp/AemiFormal/.build/release/aformal tlc \
+            docs/formal/CredentialRefresh.tla \
+            docs/formal/CredentialRefresh.cfg \
+            --no-deadlock --workers 4
+
+  lean-check:
+    name: Lean 4 · OutputBuffer.lean
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Lean 4.21.0 (pinned elan)
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL --retry 3 -o elan-init.sh \
+            https://raw.githubusercontent.com/leanprover/elan/227caca133724d5516bee25c2aeb3e609478f2d8/elan-init.sh
+          echo "a620ff1641616222c8d37c54845492004bb84d6877cdbc944dd65c1aa685bf53  elan-init.sh" | sha256sum -c -
+          sh elan-init.sh -y --default-toolchain leanprover/lean4:v4.21.0 --no-modify-path
+          rm -f elan-init.sh
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Verify docs/formal/lean/OutputBuffer.lean
+        run: lean docs/formal/lean/OutputBuffer.lean
