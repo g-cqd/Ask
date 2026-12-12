@@ -1,0 +1,5 @@
+name = "AskSpec"
+defaultTargets = ["AskSpec"]
+
+[[lean_lib]]
+name = "AskSpec"

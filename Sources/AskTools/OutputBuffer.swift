@@ -1,4 +1,5 @@
 internal import AskAgentCore
+internal import Contracts
 
 /// The first and the last `keeping` bytes of a stream, with a count of what fell between, so memory stays
 /// bounded however much a command prints.
@@ -15,17 +16,24 @@ struct OutputBuffer: Sendable {
     var isEmpty: Bool { head.isEmpty && omitted == 0 }
 
     /// Advances the ring-buffer cursor within `0 ..< keeping` without overflow or division-by-zero.
-    ///
-    /// @fc:proof realizes smt2:nextRingIndex
-    /// @fc:spec requires: keeping >= 1
-    /// @fc:spec requires: keeping <= 1_000_000_000
-    /// @fc:spec requires: current >= 0
-    /// @fc:spec requires: current < keeping
-    /// @fc:spec ensures: result >= 0
-    /// @fc:spec ensures: result < keeping
+    @Proof(.realizes, .smt2("nextRingIndex"))
+    @Spec(
+        requires: ["keeping >= 1", "keeping <= 1_000_000_000", "current >= 0", "current < keeping"],
+        ensures: ["result >= 0", "result < keeping"]
+    )
     static func nextRingIndex(current: Int, keeping: Int) -> Int {
         let next = current + 1
         return next == keeping ? 0 : next
+    }
+
+    /// Computes how many bytes fit into `head` before reaching `keeping`.
+    @Proof(.realizes, .smt2("headRemainingCapacity"))
+    @Spec(
+        requires: ["keeping >= 0", "headCount >= 0", "headCount <= keeping"],
+        ensures: ["result >= 0", "result <= keeping", "headCount + result == keeping"]
+    )
+    static func headRemainingCapacity(headCount: Int, keeping: Int) -> Int {
+        keeping - headCount
     }
 
     mutating func append(_ bytes: [UInt8]) {

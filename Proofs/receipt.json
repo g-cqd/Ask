@@ -1,0 +1,76 @@
+{
+  "allowedAxioms" : [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "citations" : [
+    {
+      "codeFingerprint" : "41968425acc5ceb077958ee78ae4cf1d2f3d66a57d34db480bd55ecd0558c87b",
+      "declaration" : "ClaudeAccess",
+      "line" : 11,
+      "path" : "Sources/AskAI/Claude/ClaudeAccess.swift",
+      "reference" : "tla:CredentialRefresh!StoredTokenUsable",
+      "role" : "realizes"
+    },
+    {
+      "codeFingerprint" : "41968425acc5ceb077958ee78ae4cf1d2f3d66a57d34db480bd55ecd0558c87b",
+      "declaration" : "ClaudeAccess",
+      "line" : 12,
+      "path" : "Sources/AskAI/Claude/ClaudeAccess.swift",
+      "reference" : "tla:CredentialRefresh!OneRefresher",
+      "role" : "realizes"
+    },
+    {
+      "codeFingerprint" : "41968425acc5ceb077958ee78ae4cf1d2f3d66a57d34db480bd55ecd0558c87b",
+      "declaration" : "ClaudeAccess",
+      "line" : 13,
+      "path" : "Sources/AskAI/Claude/ClaudeAccess.swift",
+      "reference" : "tla:CredentialRefresh!NoDoubleSpend",
+      "role" : "realizes"
+    },
+    {
+      "codeFingerprint" : "159c1ce410bb68e9cf19e633018484830c8b99dbc90176b6b76aa638d774a034",
+      "declaration" : "OutputBuffer.nextRingIndex(current:keeping:)",
+      "line" : 19,
+      "path" : "Sources/AskTools/OutputBuffer.swift",
+      "reference" : "smt2:nextRingIndex",
+      "role" : "realizes",
+      "statementFingerprint" : "2e84b2e722f282630deb37bbdafd73ae8ef00032aa52eb2042b04093712efe8c"
+    },
+    {
+      "codeFingerprint" : "1397c7bd9c205c2a4d84d40a532c1130ac56f46e325a44322e19bb3031af6fed",
+      "declaration" : "OutputBuffer.headRemainingCapacity(headCount:keeping:)",
+      "line" : 30,
+      "path" : "Sources/AskTools/OutputBuffer.swift",
+      "reference" : "smt2:headRemainingCapacity",
+      "role" : "realizes",
+      "statementFingerprint" : "2fa2e919487fc3898f54bfb9472d0801e95a1d77517721893bdac74a066c07f1"
+    }
+  ],
+  "findings" : [],
+  "provers" : [
+    {
+      "mode" : "solver",
+      "prover" : "smt2",
+      "solverChecksPassed" : 2,
+      "statementsChecked" : 6,
+      "toolchain" : "aemiformal"
+    },
+    {
+      "mode" : "syntax",
+      "prover" : "tla",
+      "statementsChecked" : 17
+    }
+  ],
+  "schemaVersion" : 1,
+  "status" : "tainted",
+  "tcbAssumptions" : [
+    "Swift compiler (swiftc) and target platform semantics",
+    "SwiftSyntax source parser and AST token fingerprinting",
+    "tla checked in syntax-only mode (external model/prover execution not verified by fcheck)",
+    "smt2 SMT solver (aemiformal)"
+  ],
+  "tool" : "fcheck",
+  "version" : "0.11.0"
+}

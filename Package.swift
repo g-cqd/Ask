@@ -31,6 +31,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/g-cqd/TerminalKit.git", from: "0.1.1"),
         .package(url: "https://github.com/g-cqd/AemiJSON.git", from: "0.2.5"),
+        .package(url: "https://github.com/g-cqd/Contracts.git", from: "0.1.0"),
         .package(
             url: "https://github.com/g-cqd/AemiMCP.git",
             from: "0.1.1",
@@ -81,10 +82,9 @@ let package = Package(
         .target(
             name: "AskAI",
             dependencies: [
-                "AskCore", .product(name: "AemiJSON", package: "AemiJSON"),
-                .product(name: "AemiMCP", package: "AemiMCP"),
-                .product(name: "HTTPClient", package: "AemiHTTP"),
-                .product(name: "HTTPCore", package: "AemiHTTP"),
+                "AskCore", .product(name: "Contracts", package: "Contracts"),
+                .product(name: "AemiJSON", package: "AemiJSON"), .product(name: "AemiMCP", package: "AemiMCP"),
+                .product(name: "HTTPClient", package: "AemiHTTP"), .product(name: "HTTPCore", package: "AemiHTTP"),
                 .product(name: "HTTPDeflate", package: "AemiHTTP"),
                 .product(name: "HTTPTransport", package: "AemiHTTP"),
                 .product(name: "ObfuscationRuntime", package: "Obfuscation"),
@@ -108,10 +108,9 @@ let package = Package(
         .target(
             name: "AskTools",
             dependencies: [
-                "AskAgentCore", "AskAI", "AskCodemode", "AskCore", "AskMCP",
-                .product(name: "AemiMCP", package: "AemiMCP"),
-                .product(name: "AemiKernel", package: "Aemi"),
-                .product(name: "AemiJSON", package: "AemiJSON"),
+                "AskAgentCore", .product(name: "Contracts", package: "Contracts"), "AskAI", "AskCodemode", "AskCore",
+                "AskMCP", .product(name: "AemiMCP", package: "AemiMCP"),
+                .product(name: "AemiKernel", package: "Aemi"), .product(name: "AemiJSON", package: "AemiJSON"),
                 .product(name: "AemiJSONRPC", package: "AemiJSON"), .product(name: "AemiSearch", package: "AemiSearch"),
                 .product(name: "AemiHTML", package: "AemiHTML"),
                 .product(name: "AemiIO", package: "Aemi"), .product(name: "AemiRuntime", package: "Aemi"),

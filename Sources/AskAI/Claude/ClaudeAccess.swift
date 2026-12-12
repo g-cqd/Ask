@@ -1,3 +1,5 @@
+internal import Contracts
+
 /// Request auth from stored Claude credentials, refreshing and saving them when they expire.
 ///
 /// The refresh token rotates and is single use (probed live, ADR-0074): the spent token is refused with `invalid_grant`, and of
@@ -6,9 +8,9 @@
 /// then refresh and save the whole replacement, only if what is stored is still what was refreshed. A failed refresh leaves what
 /// was stored as it was and is not retried, because the server may already have spent the token. A refresh the server accepted but
 /// whose save failed is kept in memory and saved on the next call, so a transient failure does not sign the user out (ADR-0082).
-/// @fc:proof realizes tla:CredentialRefresh!StoredTokenUsable
-/// @fc:proof realizes tla:CredentialRefresh!OneRefresher
-/// @fc:proof realizes tla:CredentialRefresh!NoDoubleSpend
+@Proof(.realizes, .tla("CredentialRefresh!StoredTokenUsable"))
+@Proof(.realizes, .tla("CredentialRefresh!OneRefresher"))
+@Proof(.realizes, .tla("CredentialRefresh!NoDoubleSpend"))
 public struct ClaudeAccess: Sendable {
     private let unsaved = UnsavedRotation<ClaudeCredentials>()
     private let file: CredentialFile

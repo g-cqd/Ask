@@ -5,10 +5,18 @@ on:
     branches: [main]
     paths:
       - "docs/formal/**"
+      - "Proofs/**"
+      - "Sources/AskAI/Claude/ClaudeAccess.swift"
+      - "Sources/AskTools/OutputBuffer.swift"
+      - ".fcheck.json"
       - ".github/workflows/formal-models.yml"
   pull_request:
     paths:
       - "docs/formal/**"
+      - "Proofs/**"
+      - "Sources/AskAI/Claude/ClaudeAccess.swift"
+      - "Sources/AskTools/OutputBuffer.swift"
+      - ".fcheck.json"
       - ".github/workflows/formal-models.yml"
   workflow_dispatch:
 
@@ -67,3 +75,30 @@ jobs:
 
       - name: Verify docs/formal/lean/OutputBuffer.lean
         run: lean docs/formal/lean/OutputBuffer.lean
+
+  fcheck-verify:
+    name: Contracts · fcheck v0.11.0 Zero-Z3 Proof Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pinned released fcheck v0.11.0 (zero external Z3)
+        shell: bash
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL --retry 3 -o /tmp/fcheck.tar.gz \
+            https://github.com/g-cqd/fcheck/releases/download/v0.11.0/fcheck-0.11.0-linux-x86_64.tar.gz
+          echo "d0da2c3e24e550a87e1ae4bdf74b9598a12c9586d887594a426ca22ee963b6f8  /tmp/fcheck.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/fcheck.tar.gz -C /tmp
+          rm -f /tmp/fcheck.tar.gz
+
+      - name: Verify @Spec/@Proof contracts, SMT/Lean artifacts, and zero-Z3 proof receipt
+        shell: bash
+        run: |
+          FCHECK=/tmp/fcheck-0.11.0-linux-x86_64/fcheck
+          "$FCHECK" verify Sources --solver aemiformal --emit-smt2 Proofs/smt --emit-lean-project Proofs/AskSpec --module-name AskSpec --check-generated
+          "$FCHECK" proofs Sources --verify-smt --strict --receipt /tmp/ci-receipt.json
+          cat /tmp/ci-receipt.json

@@ -1,0 +1,20 @@
+{
+  "proofs": {
+    "smt2": {
+      "paths": ["Proofs/smt"],
+      "solver": "aemiformal",
+      "verify": true
+    },
+    "tla": {
+      "paths": ["docs/formal"],
+      "verify": false
+    },
+    "require": [
+      "smt2:headRemainingCapacity",
+      "smt2:nextRingIndex",
+      "tla:CredentialRefresh!NoDoubleSpend",
+      "tla:CredentialRefresh!OneRefresher",
+      "tla:CredentialRefresh!StoredTokenUsable"
+    ]
+  }
+}

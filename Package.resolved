@@ -1,5 +1,5 @@
 {
-  "originHash" : "2455a6a5a63b755bc1eb10cb28f8ecccc6db9d6310862673d62d8390e8e7a9ae",
+  "originHash" : "e02a329c5271b0ba0982744f10dc78ede76afb0148682a23a64a90f9bed9c1cd",
   "pins" : [
     {
       "identity" : "aemi",
@@ -97,6 +97,15 @@
       "location" : "https://github.com/g-cqd/AemiTextUI.git",
       "state" : {
         "revision" : "aebc2c6341367ee06f6fdc4a91fe81d41a12deee",
+        "version" : "0.1.0"
+      }
+    },
+    {
+      "identity" : "contracts",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/g-cqd/Contracts.git",
+      "state" : {
+        "revision" : "54d26c99a96c6f09325065b3da31a3121e70c81f",
         "version" : "0.1.0"
       }
     },
