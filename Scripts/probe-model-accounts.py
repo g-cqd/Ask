@@ -6,7 +6,7 @@ and the account chosen is remembered for it.
 
 Synthetic credentials and cached model lists in a temporary directory: nothing is sent to Codex, no real sign-in is touched.
 """
-import importlib.util, json, os, sys, time, uuid
+import importlib.util, json, os, pathlib, re, sys, time, uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("picker_probe", os.path.join(HERE, "probe-picker.py"))
@@ -14,7 +14,18 @@ picker = importlib.util.module_from_spec(spec)
 saved, sys.argv = sys.argv, [sys.argv[0]]
 spec.loader.exec_module(picker)
 sys.argv = saved
-ENDPOINT = {'relative': 'https://chatgpt.com/backend-api/codex/models?client_version=0.163.0'}
+
+
+def _codex_models_endpoint():
+    src = pathlib.Path(HERE).parent / 'Sources' / 'AskAI' / 'Codex' / 'CodexVersions.swift'
+    if src.exists():
+        m = re.search(r'https://chatgpt\.com/backend-api/codex/models\?client_version=[0-9.]+', src.read_text())
+        if m:
+            return m.group(0)
+    return 'https://chatgpt.com/backend-api/codex/models?client_version=0.174.0'
+
+
+ENDPOINT = {'relative': _codex_models_endpoint()}
 
 
 def codex(account, name):

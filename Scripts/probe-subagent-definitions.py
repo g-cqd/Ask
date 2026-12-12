@@ -66,7 +66,10 @@ def main():
         child = json.dumps(server.requests[1]["body"])
         check("the subagent is told the definition's instructions before its task",
               "REVIEWER-INSTRUCTIONS" in child and child.index("REVIEWER-INSTRUCTIONS") < child.index("Look at the change"))
-        check(f"and keeps only the tools the definition names: {tools(server.requests[1])}", tools(server.requests[1]) == ["read"])
+        check(
+            f"and keeps only the tools the definition names (plus message for ADR-0172): {tools(server.requests[1])}",
+            set(tools(server.requests[1])) == {"read", "message"},
+        )
         models = [request["body"].get("model") for request in server.requests]
         check(f"its model is the one its definition names, as the connection lists it: {models}",
               models[1] == "claude-probe-child" and models[0] != "claude-probe-child")

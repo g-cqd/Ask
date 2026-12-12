@@ -66,7 +66,7 @@ done, requests = run({"sources": ["ask"]}, [call(name="demo"), finish],
                      setup=lambda config, project: skill(config, "demo"))
 check("the run succeeds", done.returncode == 0, done.stderr)
 text = first_text(requests)
-check("the instructions list the skill with its description and path", "- demo: Does the demo. (" in text and "/ask/skills/demo/SKILL.md)" in text, text[-400:])
+check("the instructions list the skill with its description (ADR-0173 omits file path)", "- demo: Does the demo." in text, text[-400:])
 check("the instruction says to load by name and that a skill grants nothing", "load it with the skill tool" in text and "grants a permission" in text)
 check("the skill tool is offered", "skill" in tool_names(requests), tool_names(requests))
 result = tool_result(requests)
@@ -200,8 +200,8 @@ done, requests = run({"sources": ["ask"]},
                      [call(query="deplyment"), agent.turn([("call", "t2", "skill", {"name": "deployment"})], "tool_use"), finish],
                      setup=large_catalog)
 text = first_text(requests)
-check("above sixteen skills the prompt gives search instructions instead of a catalog",
-      done.returncode == 0 and "17 skills are available" in text and "- deployment:" not in text, text[-500:])
+check("above sixteen skills ADR-0173 keeps every skill named within the character budget",
+      done.returncode == 0 and "- deployment: Release software safely." in text and text.count("\n- ") == 17, text[-500:])
 check("the real skill tool finds a misspelled name without loading its body",
       "- deployment:" in tool_result(requests)["content"] and "DEPLOYMENT INSTRUCTIONS" not in tool_result(requests)["content"])
 check("a discovered skill still loads full instructions by name",

@@ -145,7 +145,8 @@ def probe_round_trip():
                              offered))
         last = second["messages"][-1]["content"][0]
         results.append(check("tool result sent back", last["type"] == "tool_result" and "probe-ok" in last["content"], last))
-        results.append(check("user-agent is ask", server.requests[0]["headers"].get("user-agent") == "ask"))
+        ua = server.requests[0]["headers"].get("user-agent", "")
+        results.append(check("user-agent identifies Claude CLI client", ua.startswith("claude-cli/"), ua))
     files = sessions(state)
     if check("one session file", len(files) == 1, files):
         kinds = entry_kinds(files[0])

@@ -23,6 +23,19 @@ for key in ['ASK_PROVIDER', 'ASK_MODEL', 'ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TO
 SECRETS = ['fixture-access-', 'fixture-refresh-']
 
 
+def codex_models_endpoint():
+    import re
+    src = pathlib.Path(__file__).resolve().parent.parent / 'Sources' / 'AskAI' / 'Codex' / 'CodexVersions.swift'
+    if src.exists():
+        m = re.search(r'https://chatgpt\.com/backend-api/codex/models\?client_version=[0-9.]+', src.read_text())
+        if m:
+            return m.group(0)
+    return 'https://chatgpt.com/backend-api/codex/models?client_version=0.174.0'
+
+
+CODEX_MODELS_ENDPOINT = codex_models_endpoint()
+
+
 def profile(name, account, provider='codex', signed_in=True):
     record = {'id': str(uuid.uuid4()), 'name': name, 'provider': provider, 'authorizationID': str(uuid.uuid4()),
               'accountIdentity': account, 'removed': False, 'authenticatedBefore': True, 'schemaVersion': 1}
@@ -36,7 +49,7 @@ def profile(name, account, provider='codex', signed_in=True):
     path.write_text(json.dumps(value))
     path.chmod(0o600)
     scope = {'provider': 'codex', 'accountID': account, 'connectionID': record['id'], 'endpoint': {
-        'relative': 'https://chatgpt.com/backend-api/codex/models?client_version=0.163.0'}}
+        'relative': CODEX_MODELS_ENDPOINT}}
     (directory / 'models-codex.json').write_text(json.dumps({'version': 1, 'scope': scope, 'fetchedAt': time.time(),
         'models': [{'id': 'fixture-model', 'contextWindow': 8192, 'maxOutputTokens': 1024}]}))
     return record, path, directory
