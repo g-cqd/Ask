@@ -23,7 +23,7 @@ concurrency:
 jobs:
   ci:
     name: Checks
-    uses: g-cqd/swift-ci/.github/workflows/swift-ci.yml@7aa5bb62b57701ff1f02d3c180ed26212d4ef4b1 # v0.1.9
+    uses: g-cqd/swift-ci/.github/workflows/swift-ci.yml@15997031e072b0a9b8888aa6c1c46a4e717b7cae # 1599703 (ProjectKit gates)
     permissions:
       contents: read
       actions: write # a save prunes the caches it replaces
@@ -58,14 +58,14 @@ jobs:
     name: Release
     needs: [ci, verify-agy-secret]
     if: ${{ needs.ci.outputs.publish == 'true' && needs.ci.result == 'success' && (needs.verify-agy-secret.result == 'success' || needs.verify-agy-secret.result == 'skipped') }}
-    uses: g-cqd/swift-ci/.github/workflows/publish.yml@7aa5bb62b57701ff1f02d3c180ed26212d4ef4b1 # v0.1.9
+    uses: g-cqd/swift-ci/.github/workflows/publish.yml@15997031e072b0a9b8888aa6c1c46a4e717b7cae # 1599703 (ProjectKit gates)
     permissions:
       contents: write
   attest:
     name: Attest · Build Provenance
     needs: [ci, publish]
     if: ${{ startsWith(github.ref, 'refs/tags/v') && needs.publish.result == 'success' }}
-    uses: g-cqd/swift-ci/.github/workflows/attest-release.yml@7aa5bb62b57701ff1f02d3c180ed26212d4ef4b1 # v0.1.9
+    uses: g-cqd/swift-ci/.github/workflows/attest-release.yml@15997031e072b0a9b8888aa6c1c46a4e717b7cae # 1599703 (ProjectKit gates)
     permissions:
       contents: read
       id-token: write
@@ -118,7 +118,7 @@ jobs:
 
   scan:
     name: Code Scanning
-    uses: g-cqd/swift-ci/.github/workflows/code-scanning.yml@7aa5bb62b57701ff1f02d3c180ed26212d4ef4b1 # v0.1.9
+    uses: g-cqd/swift-ci/.github/workflows/code-scanning.yml@15997031e072b0a9b8888aa6c1c46a4e717b7cae # 1599703 (ProjectKit gates)
     permissions:
       contents: read
       security-events: write
