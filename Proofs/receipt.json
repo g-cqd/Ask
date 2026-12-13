@@ -93,13 +93,13 @@
       "statementFingerprint" : "2fa2e919487fc3898f54bfb9472d0801e95a1d77517721893bdac74a066c07f1"
     },
     {
-      "codeFingerprint" : "5ae9c7bd9992f4872f674909dd0e5b3cb5fd695cb394db89d3c8c4c093d636b9",
+      "codeFingerprint" : "a39ac31950ae41a3c0212314c346dfed223dee2259a88c0fb14b1c944d1c7270",
       "declaration" : "OutputBuffer.droppedByteCount(omitted:keptCount:shown:)",
       "line" : 79,
       "path" : "Sources/AskTools/OutputBuffer.swift",
       "reference" : "smt2:droppedByteCount",
       "role" : "realizes",
-      "statementFingerprint" : "af84957696a9903001db823ef24c9a3e2bde80667a632d9023c88b4e058e6535"
+      "statementFingerprint" : "7ba631dffb78e9c11fc1ac47e7e10aa5238ad1c21ae232ca6b46a20ba0ed6bee"
     },
     {
       "codeFingerprint" : "c39847bb62a77603a061ceab227682be7c584644d60099691ef2b8a739208bf1",

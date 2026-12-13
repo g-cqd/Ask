@@ -133,7 +133,7 @@ theorem headRemainingCapacity_spec (headCount : Int64) (keeping : Int64) :
 
 /-- Precondition of `OutputBuffer.droppedByteCount(omitted:keptCount:shown:)`. -/
 def droppedByteCount_pre (omitted : Int64) (keptCount : Int64) (shown : Int64) : Prop :=
-  (omitted ≥ 0) ∧ (omitted ≤ 1_000_000_000) ∧ (keptCount ≥ 0) ∧ (keptCount ≤ 1_000_000_000) ∧ (shown ≥ 0) ∧ (shown ≤ keptCount)
+  ((omitted ≥ 0) ∧ (omitted ≤ 1_000_000_000)) ∧ ((keptCount ≥ 0) ∧ (keptCount ≤ 1_000_000_000)) ∧ ((shown ≥ 0) ∧ (shown ≤ keptCount))
 
 /-- Postcondition of `OutputBuffer.droppedByteCount(omitted:keptCount:shown:)`. -/
 def droppedByteCount_post (omitted : Int64) (keptCount : Int64) (shown : Int64) (result : Int64) : Prop :=

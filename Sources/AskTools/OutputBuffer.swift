@@ -77,15 +77,11 @@ struct OutputBuffer: Sendable {
 
     /// Computes the total number of bytes omitted from the rendered text when partial UTF-8 edges are trimmed.
     @Proof(.realizes, .smt2("droppedByteCount"))
-    // @dl:accept -- independent @Spec formal contract whose macro attribute list resembles other three-argument @Spec declarations
     @Spec(
         requires: [
-            "omitted >= 0",
-            "omitted <= 1_000_000_000",
-            "keptCount >= 0",
-            "keptCount <= 1_000_000_000",
-            "shown >= 0",
-            "shown <= keptCount"
+            "omitted >= 0 && omitted <= 1_000_000_000",
+            "keptCount >= 0 && keptCount <= 1_000_000_000",
+            "shown >= 0 && shown <= keptCount"
         ],
         ensures: ["result >= omitted", "result + shown == omitted + keptCount"]
     )
