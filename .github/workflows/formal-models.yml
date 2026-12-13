@@ -136,6 +136,8 @@ jobs:
   fcheck-proofs:
     name: Formal · fcheck Zero-Z3 SMT & Proof Citations
     runs-on: ubuntu-latest
+    container:
+      image: swift:6.4.1-noble
     timeout-minutes: 10
     steps:
       - name: Checkout
