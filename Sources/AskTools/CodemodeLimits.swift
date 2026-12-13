@@ -1,5 +1,6 @@
 internal import AemiJSON
 internal import AskAgentCore
+internal import Contracts
 
 /// What bounds one script (ADR-0156): the limits are the design, and each is a failure that says why, never a silent cut.
 struct CodemodeLimits: Sendable, Equatable {
@@ -17,6 +18,26 @@ struct CodemodeLimits: Sendable, Equatable {
     /// How many of its tool calls run at once; the others wait their turn.
     var callsInFlight = 16
 
+    /// Converts a positive deadline in seconds into milliseconds without overflow.
+    @Proof(.realizes, .smt2("deadlineMilliseconds"))
+    @Spec(
+        requires: ["maxSeconds >= 1", "maxSeconds <= 3600"],
+        ensures: ["result == maxSeconds * 1000", "result >= 1000", "result <= 3_600_000"]
+    )
+    static func deadlineMilliseconds(maxSeconds: Int) -> Int {
+        maxSeconds * 1000
+    }
+
+    /// Validates that a script budget (`timeout_ms` or `max_output_tokens`) lies within `1 ... maximum`.
+    @Proof(.realizes, .smt2("isWithinPositiveBudget"))
+    @Spec(
+        requires: ["maximum >= 1", "maximum <= 3_600_000"],
+        ensures: ["result == (value >= 1 && value <= maximum)"]
+    )
+    static func isWithinPositiveBudget(_ value: Int, maximum: Int) -> Bool {
+        value >= 1 && value <= maximum
+    }
+
     /// The limits for `code`: ask's, with what its first line sets (`// @options: {"timeout_ms": …, "max_output_tokens": …}`, or
     /// the same after `#` in Python).
     static func parse(_ code: String) -> Result<CodemodeLimits, ToolFailure> {
@@ -33,13 +54,14 @@ struct CodemodeLimits: Sendable, Equatable {
         for (name, value) in options {
             switch name {
                 case "timeout_ms":
-                    let most = Int(maximumDeadline.components.seconds) * 1000
-                    guard let milliseconds = value.int, (1 ... most).contains(milliseconds) else {
+                    let most = Self.deadlineMilliseconds(maxSeconds: Int(maximumDeadline.components.seconds))
+                    guard let milliseconds = value.int, Self.isWithinPositiveBudget(milliseconds, maximum: most) else {
                         return .failure(ToolFailure("timeout_ms must be between 1 and \(most)."))
                     }
                     limits.deadline = .milliseconds(milliseconds)
                 case "max_output_tokens":
-                    guard let tokens = value.int, (1 ... maximumOutputTokens).contains(tokens) else {
+                    guard let tokens = value.int, Self.isWithinPositiveBudget(tokens, maximum: maximumOutputTokens)
+                    else {
                         return .failure(ToolFailure("max_output_tokens must be between 1 and \(maximumOutputTokens)."))
                     }
                     limits.outputTokens = tokens

@@ -1,3 +1,4 @@
+internal import Contracts
 internal import Synchronization
 
 /// A number of places that may be held at once (ADR-0156): a script's calls in flight, the scripts running in a process. One
@@ -12,7 +13,16 @@ final class CodemodeLimiter: Sendable {
 
     private let state: Mutex<State>
 
-    init(_ places: Int) { state = Mutex(State(free: max(1, places))) }
+    /// Ensures a limiter always starts with at least one available permit.
+    @Proof(.realizes, .smt2("initialPlaces"))
+    @Spec(
+        ensures: ["result >= 1"]
+    )
+    static func initialPlaces(_ places: Int) -> Int {
+        places < 1 ? 1 : places
+    }
+
+    init(_ places: Int) { state = Mutex(State(free: Self.initialPlaces(places))) }
 
     /// The places nobody holds.
     var free: Int { state.withLock { $0.free } }

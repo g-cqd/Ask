@@ -10,8 +10,17 @@
       "verify": false
     },
     "require": [
+      "smt2:clampedFirstLine",
+      "smt2:clampedImageCount",
+      "smt2:clampedLastLine",
+      "smt2:deadlineMilliseconds",
+      "smt2:droppedByteCount",
+      "smt2:encodedSize",
       "smt2:headRemainingCapacity",
+      "smt2:initialPlaces",
+      "smt2:isWithinPositiveBudget",
       "smt2:nextRingIndex",
+      "smt2:uncachedPromptTokens",
       "tla:CredentialRefresh!NoDoubleSpend",
       "tla:CredentialRefresh!OneRefresher",
       "tla:CredentialRefresh!StoredTokenUsable"

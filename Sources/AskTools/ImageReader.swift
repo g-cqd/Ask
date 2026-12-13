@@ -1,4 +1,5 @@
 internal import AskAI
+internal import Contracts
 internal import CoreGraphics
 internal import Foundation
 internal import ImageIO
@@ -21,8 +22,13 @@ enum ImageReader {
     /// Types a provider accepts as they are, when single-frame and within the limits.
     private static let passThrough: Set<String> = ["image/png", "image/jpeg", "image/webp"]
 
-    /// The base64 size of `count` bytes.
-    static func encodedSize(_ count: Int) -> Int { (count + 2) / 3 * 4 }
+    /// The base64 size of `count` bytes, always a non-negative multiple of 4 at least `count`.
+    @Proof(.realizes, .smt2("encodedSize"))
+    @Spec(
+        requires: ["count >= 0", "count <= 1_000_000_000"],
+        ensures: ["result >= count", "result % 4 == 0", "result >= 0"]
+    )
+    static func encodedSize(_ count: Int) -> Int { ((count + 2) / 3) * 4 }
 
     /// What reading an image gave.
     struct Result: Equatable {

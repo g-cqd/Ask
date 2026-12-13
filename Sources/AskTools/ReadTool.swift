@@ -1,6 +1,7 @@
 internal import AemiKernel
 public import AskAI
 public import AskAgentCore
+internal import Contracts
 internal import Foundation
 
 /// `read`: a file's text or a window of its lines, or an image, pages of a PDF, or frames of a video.
@@ -73,7 +74,7 @@ public struct ReadTool: ArgumentTool {
         let url = try FileTools.authorized(arguments.path, for: [.read], in: context)
         let header = FileTools.header(of: url, in: context)
         let asked = arguments.maxImages ?? arguments.count
-        let maximumImages = min(Self.largestImages, max(1, asked ?? Self.defaultImages))
+        let maximumImages = Self.clampedImageCount(asked ?? Self.defaultImages, maximum: Self.largestImages)
         if VideoReader.looksLikeVideo(header) {
             return try await readVideo(
                 at: url,
@@ -121,11 +122,12 @@ public struct ReadTool: ArgumentTool {
         let text = try FileTools.text(from: bytes, shownAs: arguments.path)
         guard arguments.offset != nil || arguments.limit != nil else { return ToolOutput(text) }
         let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
-        let first = Swift.max(1, arguments.offset ?? 1)
+        let first = Self.clampedFirstLine(arguments.offset ?? 1)
         guard first <= lines.count else {
             return .error("\(arguments.path) has \(lines.count) lines; offset \(first) is past the end.")
         }
-        let last = Swift.min(lines.count, first + Swift.max(1, arguments.limit ?? lines.count) - 1)
+        let requestedLimit = Self.clampedFirstLine(arguments.limit ?? lines.count)
+        let last = Self.clampedLastLine(first: first, limit: min(requestedLimit, lines.count), totalLines: lines.count)
         return ToolOutput(
             lines[(first - 1) ..< last].joined(separator: "\n") + "\n[lines \(first)–\(last) of \(lines.count)]"
         )
@@ -201,5 +203,46 @@ public struct ReadTool: ArgumentTool {
             media.imageLimits = context.imageLimits
             return try await MediaDecodeHost.runSandboxed(media, executable: executable)
         }
+    }
+}
+
+extension ReadTool {
+    /// Clamps a requested image/frame count into `1 ... maximum`.
+    @Proof(.realizes, .smt2("clampedImageCount"))
+    @Spec(
+        requires: ["maximum >= 1", "maximum <= 1_000"],
+        ensures: ["result >= 1", "result <= maximum"]
+    )
+    static func clampedImageCount(_ asked: Int, maximum: Int) -> Int {
+        if asked < 1 { return 1 }
+        if asked > maximum { return maximum }
+        return asked
+    }
+
+    /// Clamps a 1-based line offset to at least `1`.
+    @Proof(.realizes, .smt2("clampedFirstLine"))
+    @Spec(
+        ensures: ["result >= 1"]
+    )
+    static func clampedFirstLine(_ offset: Int) -> Int {
+        offset < 1 ? 1 : offset
+    }
+
+    /// Computes a safe inclusive 1-based ending line index so `lines[(first - 1) ..< last]` is always in bounds.
+    @Proof(.realizes, .smt2("clampedLastLine"))
+    @Spec(
+        requires: [
+            "totalLines >= 1",
+            "totalLines <= 1_000_000_000",
+            "first >= 1",
+            "first <= totalLines",
+            "limit >= 1",
+            "limit <= 1_000_000_000"
+        ],
+        ensures: ["result >= first", "result <= totalLines"]
+    )
+    static func clampedLastLine(first: Int, limit: Int, totalLines: Int) -> Int {
+        let candidate = first + limit - 1
+        return candidate < totalLines ? candidate : totalLines
     }
 }

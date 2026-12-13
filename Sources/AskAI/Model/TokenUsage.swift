@@ -1,3 +1,5 @@
+internal import Contracts
+
 /// Token counts. A field the provider did not report is nil, never zero.
 // @dl:accept -- four optional counts and their initializer; MCPToolAnnotations (four optional hints) resembles it by shape only
 public struct TokenUsage: Sendable, Equatable {
@@ -17,9 +19,24 @@ public struct TokenUsage: Sendable, Equatable {
 }
 
 extension TokenUsage {
+    /// Normalizes total prompt tokens by subtracting cached prompt tokens without underflowing below zero.
+    // @dl:accept -- independent @Spec formal contract whose macro attribute list resembles other two-argument @Spec declarations
+    @Proof(.realizes, .smt2("uncachedPromptTokens"))
+    @Spec(
+        requires: ["prompt >= 0", "prompt <= 1_000_000_000", "cached >= 0", "cached <= 1_000_000_000"],
+        ensures: ["result >= 0", "result <= prompt"]
+    )
+    static func uncachedPromptTokens(prompt: Int, cached: Int) -> Int {
+        prompt > cached ? prompt - cached : 0
+    }
+
     /// Usage as an OpenAI protocol reports it, in neutral terms: `input` counts only the prompt tokens the server did
     /// not read from its cache, as Anthropic reports it, so the two providers' figures mean the same thing.
     init(prompt: Int?, completion: Int?, cached: Int?) {
-        self.init(input: prompt.map { Swift.max(0, $0 - (cached ?? 0)) }, output: completion, cacheRead: cached)
+        self.init(
+            input: prompt.map { Self.uncachedPromptTokens(prompt: $0, cached: cached ?? 0) },
+            output: completion,
+            cacheRead: cached
+        )
     }
 }

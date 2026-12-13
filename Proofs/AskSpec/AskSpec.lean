@@ -5,6 +5,96 @@ set_option linter.unusedVariables false
 
 namespace AskSpec
 
+/-- Precondition of `TokenUsage.uncachedPromptTokens(prompt:cached:)`. -/
+def uncachedPromptTokens_pre (prompt : Int64) (cached : Int64) : Prop :=
+  (prompt ≥ 0) ∧ (prompt ≤ 1_000_000_000) ∧ (cached ≥ 0) ∧ (cached ≤ 1_000_000_000)
+
+/-- Postcondition of `TokenUsage.uncachedPromptTokens(prompt:cached:)`. -/
+def uncachedPromptTokens_post (prompt : Int64) (cached : Int64) (result : Int64) : Prop :=
+  (result ≥ 0) ∧ (result ≤ prompt)
+
+/-- Executable Lean 4 model lifted from `TokenUsage.uncachedPromptTokens(prompt:cached:)`. -/
+def uncachedPromptTokens (prompt : Int64) (cached : Int64) : Int64 :=
+  (if (prompt > cached) then (prompt - cached) else 0)
+
+/-- Kernel-checked functional specification theorem for `TokenUsage.uncachedPromptTokens(prompt:cached:)`. -/
+theorem uncachedPromptTokens_spec (prompt : Int64) (cached : Int64) :
+    uncachedPromptTokens_pre prompt cached → uncachedPromptTokens_post prompt cached (uncachedPromptTokens prompt cached) := by
+  unfold uncachedPromptTokens_pre uncachedPromptTokens_post uncachedPromptTokens
+  bv_decide
+
+/-- Precondition of `CodemodeLimiter.initialPlaces(_:)`. -/
+def initialPlaces_pre (places : Int64) : Prop :=
+  True
+
+/-- Postcondition of `CodemodeLimiter.initialPlaces(_:)`. -/
+def initialPlaces_post (places : Int64) (result : Int64) : Prop :=
+  (result ≥ 1)
+
+/-- Executable Lean 4 model lifted from `CodemodeLimiter.initialPlaces(_:)`. -/
+def initialPlaces (places : Int64) : Int64 :=
+  (if (places < 1) then 1 else places)
+
+/-- Kernel-checked functional specification theorem for `CodemodeLimiter.initialPlaces(_:)`. -/
+theorem initialPlaces_spec (places : Int64) :
+    initialPlaces_pre places → initialPlaces_post places (initialPlaces places) := by
+  unfold initialPlaces_pre initialPlaces_post initialPlaces
+  bv_decide
+
+/-- Precondition of `CodemodeLimits.deadlineMilliseconds(maxSeconds:)`. -/
+def deadlineMilliseconds_pre (maxSeconds : Int64) : Prop :=
+  (maxSeconds ≥ 1) ∧ (maxSeconds ≤ 3600)
+
+/-- Postcondition of `CodemodeLimits.deadlineMilliseconds(maxSeconds:)`. -/
+def deadlineMilliseconds_post (maxSeconds : Int64) (result : Int64) : Prop :=
+  (result = (maxSeconds * 1000)) ∧ (result ≥ 1000) ∧ (result ≤ 3_600_000)
+
+/-- Executable Lean 4 model lifted from `CodemodeLimits.deadlineMilliseconds(maxSeconds:)`. -/
+def deadlineMilliseconds (maxSeconds : Int64) : Int64 :=
+  (maxSeconds * 1000)
+
+/-- Kernel-checked functional specification theorem for `CodemodeLimits.deadlineMilliseconds(maxSeconds:)`. -/
+theorem deadlineMilliseconds_spec (maxSeconds : Int64) :
+    deadlineMilliseconds_pre maxSeconds → deadlineMilliseconds_post maxSeconds (deadlineMilliseconds maxSeconds) := by
+  unfold deadlineMilliseconds_pre deadlineMilliseconds_post deadlineMilliseconds
+  bv_decide
+
+/-- Precondition of `CodemodeLimits.isWithinPositiveBudget(_:maximum:)`. -/
+def isWithinPositiveBudget_pre (value : Int64) (maximum : Int64) : Prop :=
+  (maximum ≥ 1) ∧ (maximum ≤ 3_600_000)
+
+/-- Postcondition of `CodemodeLimits.isWithinPositiveBudget(_:maximum:)`. -/
+def isWithinPositiveBudget_post (value : Int64) (maximum : Int64) (result : Bool) : Prop :=
+  (result = (((decide (value ≥ 1)) && (decide (value ≤ maximum)))))
+
+/-- Executable Lean 4 model lifted from `CodemodeLimits.isWithinPositiveBudget(_:maximum:)`. -/
+def isWithinPositiveBudget (value : Int64) (maximum : Int64) : Bool :=
+  ((decide (value ≥ 1)) && (decide (value ≤ maximum)))
+
+/-- Kernel-checked functional specification theorem for `CodemodeLimits.isWithinPositiveBudget(_:maximum:)`. -/
+theorem isWithinPositiveBudget_spec (value : Int64) (maximum : Int64) :
+    isWithinPositiveBudget_pre value maximum → isWithinPositiveBudget_post value maximum (isWithinPositiveBudget value maximum) := by
+  unfold isWithinPositiveBudget_pre isWithinPositiveBudget_post isWithinPositiveBudget
+  bv_decide
+
+/-- Precondition of `ImageReader.encodedSize(_:)`. -/
+def encodedSize_pre (count : Int64) : Prop :=
+  (count ≥ 0) ∧ (count ≤ 1_000_000_000)
+
+/-- Postcondition of `ImageReader.encodedSize(_:)`. -/
+def encodedSize_post (count : Int64) (result : Int64) : Prop :=
+  (result ≥ count) ∧ ((result % 4) = 0) ∧ (result ≥ 0)
+
+/-- Executable Lean 4 model lifted from `ImageReader.encodedSize(_:)`. -/
+def encodedSize (count : Int64) : Int64 :=
+  (((((count + 2)) / 3)) * 4)
+
+/-- Kernel-checked functional specification theorem for `ImageReader.encodedSize(_:)`. -/
+theorem encodedSize_spec (count : Int64) :
+    encodedSize_pre count → encodedSize_post count (encodedSize count) := by
+  unfold encodedSize_pre encodedSize_post encodedSize
+  bv_decide
+
 /-- Precondition of `OutputBuffer.nextRingIndex(current:keeping:)`. -/
 def nextRingIndex_pre (current : Int64) (keeping : Int64) : Prop :=
   (keeping ≥ 1) ∧ (keeping ≤ 1_000_000_000) ∧ (current ≥ 0) ∧ (current < keeping)
@@ -39,6 +129,78 @@ def headRemainingCapacity (headCount : Int64) (keeping : Int64) : Int64 :=
 theorem headRemainingCapacity_spec (headCount : Int64) (keeping : Int64) :
     headRemainingCapacity_pre headCount keeping → headRemainingCapacity_post headCount keeping (headRemainingCapacity headCount keeping) := by
   unfold headRemainingCapacity_pre headRemainingCapacity_post headRemainingCapacity
+  bv_decide
+
+/-- Precondition of `OutputBuffer.droppedByteCount(omitted:keptCount:shown:)`. -/
+def droppedByteCount_pre (omitted : Int64) (keptCount : Int64) (shown : Int64) : Prop :=
+  (omitted ≥ 0) ∧ (omitted ≤ 1_000_000_000) ∧ (keptCount ≥ 0) ∧ (keptCount ≤ 1_000_000_000) ∧ (shown ≥ 0) ∧ (shown ≤ keptCount)
+
+/-- Postcondition of `OutputBuffer.droppedByteCount(omitted:keptCount:shown:)`. -/
+def droppedByteCount_post (omitted : Int64) (keptCount : Int64) (shown : Int64) (result : Int64) : Prop :=
+  (result ≥ omitted) ∧ ((result + shown) = (omitted + keptCount))
+
+/-- Executable Lean 4 model lifted from `OutputBuffer.droppedByteCount(omitted:keptCount:shown:)`. -/
+def droppedByteCount (omitted : Int64) (keptCount : Int64) (shown : Int64) : Int64 :=
+  (omitted + ((keptCount - shown)))
+
+/-- Kernel-checked functional specification theorem for `OutputBuffer.droppedByteCount(omitted:keptCount:shown:)`. -/
+theorem droppedByteCount_spec (omitted : Int64) (keptCount : Int64) (shown : Int64) :
+    droppedByteCount_pre omitted keptCount shown → droppedByteCount_post omitted keptCount shown (droppedByteCount omitted keptCount shown) := by
+  unfold droppedByteCount_pre droppedByteCount_post droppedByteCount
+  bv_decide
+
+/-- Precondition of `ReadTool.clampedImageCount(_:maximum:)`. -/
+def clampedImageCount_pre (asked : Int64) (maximum : Int64) : Prop :=
+  (maximum ≥ 1) ∧ (maximum ≤ 1_000)
+
+/-- Postcondition of `ReadTool.clampedImageCount(_:maximum:)`. -/
+def clampedImageCount_post (asked : Int64) (maximum : Int64) (result : Int64) : Prop :=
+  (result ≥ 1) ∧ (result ≤ maximum)
+
+/-- Executable Lean 4 model lifted from `ReadTool.clampedImageCount(_:maximum:)`. -/
+def clampedImageCount (asked : Int64) (maximum : Int64) : Int64 :=
+  if (asked < 1) then 1 else if (asked > maximum) then maximum else asked
+
+/-- Kernel-checked functional specification theorem for `ReadTool.clampedImageCount(_:maximum:)`. -/
+theorem clampedImageCount_spec (asked : Int64) (maximum : Int64) :
+    clampedImageCount_pre asked maximum → clampedImageCount_post asked maximum (clampedImageCount asked maximum) := by
+  unfold clampedImageCount_pre clampedImageCount_post clampedImageCount
+  bv_decide
+
+/-- Precondition of `ReadTool.clampedFirstLine(_:)`. -/
+def clampedFirstLine_pre (offset : Int64) : Prop :=
+  True
+
+/-- Postcondition of `ReadTool.clampedFirstLine(_:)`. -/
+def clampedFirstLine_post (offset : Int64) (result : Int64) : Prop :=
+  (result ≥ 1)
+
+/-- Executable Lean 4 model lifted from `ReadTool.clampedFirstLine(_:)`. -/
+def clampedFirstLine (offset : Int64) : Int64 :=
+  (if (offset < 1) then 1 else offset)
+
+/-- Kernel-checked functional specification theorem for `ReadTool.clampedFirstLine(_:)`. -/
+theorem clampedFirstLine_spec (offset : Int64) :
+    clampedFirstLine_pre offset → clampedFirstLine_post offset (clampedFirstLine offset) := by
+  unfold clampedFirstLine_pre clampedFirstLine_post clampedFirstLine
+  bv_decide
+
+/-- Precondition of `ReadTool.clampedLastLine(first:limit:totalLines:)`. -/
+def clampedLastLine_pre (first : Int64) (limit : Int64) (totalLines : Int64) : Prop :=
+  (totalLines ≥ 1) ∧ (totalLines ≤ 1_000_000_000) ∧ (first ≥ 1) ∧ (first ≤ totalLines) ∧ (limit ≥ 1) ∧ (limit ≤ 1_000_000_000)
+
+/-- Postcondition of `ReadTool.clampedLastLine(first:limit:totalLines:)`. -/
+def clampedLastLine_post (first : Int64) (limit : Int64) (totalLines : Int64) (result : Int64) : Prop :=
+  (result ≥ first) ∧ (result ≤ totalLines)
+
+/-- Executable Lean 4 model lifted from `ReadTool.clampedLastLine(first:limit:totalLines:)`. -/
+def clampedLastLine (first : Int64) (limit : Int64) (totalLines : Int64) : Int64 :=
+  let candidate := ((first + limit) - 1); (if (candidate < totalLines) then candidate else totalLines)
+
+/-- Kernel-checked functional specification theorem for `ReadTool.clampedLastLine(first:limit:totalLines:)`. -/
+theorem clampedLastLine_spec (first : Int64) (limit : Int64) (totalLines : Int64) :
+    clampedLastLine_pre first limit totalLines → clampedLastLine_post first limit totalLines (clampedLastLine first limit totalLines) := by
+  unfold clampedLastLine_pre clampedLastLine_post clampedLastLine
   bv_decide
 
 end AskSpec

@@ -75,6 +75,24 @@ struct OutputBuffer: Sendable {
         return head.firstRange(of: needle) != nil || orderedTail.firstRange(of: needle) != nil
     }
 
+    /// Computes the total number of bytes omitted from the rendered text when partial UTF-8 edges are trimmed.
+    @Proof(.realizes, .smt2("droppedByteCount"))
+    // @dl:accept -- independent @Spec formal contract whose macro attribute list resembles other three-argument @Spec declarations
+    @Spec(
+        requires: [
+            "omitted >= 0",
+            "omitted <= 1_000_000_000",
+            "keptCount >= 0",
+            "keptCount <= 1_000_000_000",
+            "shown >= 0",
+            "shown <= keptCount"
+        ],
+        ensures: ["result >= omitted", "result + shown == omitted + keptCount"]
+    )
+    static func droppedByteCount(omitted: Int, keptCount: Int, shown: Int) -> Int {
+        omitted + (keptCount - shown)
+    }
+
     /// The kept text, with a marker where bytes were omitted.
     ///
     /// Where nothing was omitted the head and the tail are the stream and are decoded as one. Where bytes were omitted each side is cut
@@ -85,7 +103,7 @@ struct OutputBuffer: Sendable {
         let start = UTF8Cut.droppingPartialEnd(head[...])
         let end = UTF8Cut.droppingPartialStart(ordered[...])
         let shown = start.count + end.count
-        let dropped = omitted + head.count + ordered.count - shown
+        let dropped = Self.droppedByteCount(omitted: omitted, keptCount: head.count + ordered.count, shown: shown)
         return String(decoding: start, as: UTF8.self) + "\n[… \(dropped) bytes omitted …]\n"
             + String(decoding: end, as: UTF8.self)
     }

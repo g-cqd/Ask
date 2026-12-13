@@ -30,6 +30,51 @@
       "role" : "realizes"
     },
     {
+      "codeFingerprint" : "7bcc0f24fb8e50ec1cb757960edd03a2a000f8e376ba4d2815dd344eadb75c5f",
+      "declaration" : "TokenUsage.uncachedPromptTokens(prompt:cached:)",
+      "line" : 24,
+      "path" : "Sources/AskAI/Model/TokenUsage.swift",
+      "reference" : "smt2:uncachedPromptTokens",
+      "role" : "realizes",
+      "statementFingerprint" : "4274a164df5124810c9503adbd6dc1b2629265782880c5af2bd825d067209e57"
+    },
+    {
+      "codeFingerprint" : "cd538fbf3f7e571bd75828c33673a355a38ecac522e3d835b7241f6f38531d00",
+      "declaration" : "CodemodeLimiter.initialPlaces(_:)",
+      "line" : 17,
+      "path" : "Sources/AskTools/CodemodeLimiter.swift",
+      "reference" : "smt2:initialPlaces",
+      "role" : "realizes",
+      "statementFingerprint" : "f2fb4f78546d3792b091445e1b0c0f57b8f87fc815b493a2cb760be79964ff5e"
+    },
+    {
+      "codeFingerprint" : "1fcce9bcab64d9b8c22ed92ad45fecda50d3fc4579531bedc73eb7d3bf420aa5",
+      "declaration" : "CodemodeLimits.deadlineMilliseconds(maxSeconds:)",
+      "line" : 22,
+      "path" : "Sources/AskTools/CodemodeLimits.swift",
+      "reference" : "smt2:deadlineMilliseconds",
+      "role" : "realizes",
+      "statementFingerprint" : "216058e256ec74b086241de9ef851d9721f07a56468d4eaa4f7e18a96201d5db"
+    },
+    {
+      "codeFingerprint" : "3e8d92f0b4baf30fb9a320c62229a0ba8b3f375ce5e9ee1d4e2146af24728e2c",
+      "declaration" : "CodemodeLimits.isWithinPositiveBudget(_:maximum:)",
+      "line" : 32,
+      "path" : "Sources/AskTools/CodemodeLimits.swift",
+      "reference" : "smt2:isWithinPositiveBudget",
+      "role" : "realizes",
+      "statementFingerprint" : "fc35cf54409142119d5501e8bfc7c10d9b6513c4687ab14cd3d7ea5f332be10f"
+    },
+    {
+      "codeFingerprint" : "1dd6ef6a9a29b98cc962f8a9e975f4c8898916a815a116612678067ff5d9c623",
+      "declaration" : "ImageReader.encodedSize(_:)",
+      "line" : 26,
+      "path" : "Sources/AskTools/ImageReader.swift",
+      "reference" : "smt2:encodedSize",
+      "role" : "realizes",
+      "statementFingerprint" : "ffec54c096ae064b0f2a7ce0ae865d8bc06ae388fe963c5471c0bb02ae3ec9bf"
+    },
+    {
       "codeFingerprint" : "159c1ce410bb68e9cf19e633018484830c8b99dbc90176b6b76aa638d774a034",
       "declaration" : "OutputBuffer.nextRingIndex(current:keeping:)",
       "line" : 19,
@@ -46,6 +91,42 @@
       "reference" : "smt2:headRemainingCapacity",
       "role" : "realizes",
       "statementFingerprint" : "2fa2e919487fc3898f54bfb9472d0801e95a1d77517721893bdac74a066c07f1"
+    },
+    {
+      "codeFingerprint" : "5ae9c7bd9992f4872f674909dd0e5b3cb5fd695cb394db89d3c8c4c093d636b9",
+      "declaration" : "OutputBuffer.droppedByteCount(omitted:keptCount:shown:)",
+      "line" : 79,
+      "path" : "Sources/AskTools/OutputBuffer.swift",
+      "reference" : "smt2:droppedByteCount",
+      "role" : "realizes",
+      "statementFingerprint" : "af84957696a9903001db823ef24c9a3e2bde80667a632d9023c88b4e058e6535"
+    },
+    {
+      "codeFingerprint" : "c39847bb62a77603a061ceab227682be7c584644d60099691ef2b8a739208bf1",
+      "declaration" : "ReadTool.clampedImageCount(_:maximum:)",
+      "line" : 211,
+      "path" : "Sources/AskTools/ReadTool.swift",
+      "reference" : "smt2:clampedImageCount",
+      "role" : "realizes",
+      "statementFingerprint" : "b4780fdf60c1da2f035907e3d70addac8c114c4edec1dc25557fcf7c7720cfea"
+    },
+    {
+      "codeFingerprint" : "12ddb85b095a0a3d6b4de4f792ebd9326a0ed9ed988ff472e03226174b9f1f9e",
+      "declaration" : "ReadTool.clampedFirstLine(_:)",
+      "line" : 223,
+      "path" : "Sources/AskTools/ReadTool.swift",
+      "reference" : "smt2:clampedFirstLine",
+      "role" : "realizes",
+      "statementFingerprint" : "7653c877d5b7f6f42699c992c79f2dcd9328413a28b8b16236a7a8e8bc7692c2"
+    },
+    {
+      "codeFingerprint" : "a59c0ac3b8bd7b5bee8cde9365e5b6c02a506e08d545ad106ae221a03e7bdd21",
+      "declaration" : "ReadTool.clampedLastLine(first:limit:totalLines:)",
+      "line" : 232,
+      "path" : "Sources/AskTools/ReadTool.swift",
+      "reference" : "smt2:clampedLastLine",
+      "role" : "realizes",
+      "statementFingerprint" : "eba49607e8b3ec611095edbbb1b1f132356f048b2e6cb915cfd5a7fb3c89cfac"
     }
   ],
   "findings" : [],
@@ -53,8 +134,8 @@
     {
       "mode" : "solver",
       "prover" : "smt2",
-      "solverChecksPassed" : 2,
-      "statementsChecked" : 6,
+      "solverChecksPassed" : 11,
+      "statementsChecked" : 31,
       "toolchain" : "aemiformal"
     },
     {
@@ -72,5 +153,5 @@
     "smt2 SMT solver (aemiformal)"
   ],
   "tool" : "fcheck",
-  "version" : "0.11.0"
+  "version" : "0.8.3"
 }
