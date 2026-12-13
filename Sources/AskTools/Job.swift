@@ -1,3 +1,4 @@
+internal import Contracts
 internal import Darwin
 internal import Foundation
 internal import Subprocess
@@ -183,8 +184,11 @@ public final class Job: Sendable {
                 let room = Self.maximumFileBytes - state.fileBytes
                 let written = Array(bytes.prefix(room))
                 // try?: a file that cannot be written is marked full, so no further write is tried; the job goes on
-                if (try? file.writeAll(written)) == nil { state.fileBytes = Self.maximumFileBytes }
-                state.fileBytes += written.count
+                if (try? file.writeAll(written)) == nil {
+                    state.fileBytes = Self.maximumFileBytes
+                } else {
+                    state.fileBytes += written.count
+                }
             }
             for observer in state.outputObservers.values { observer.yield(()) }
             var met: [CheckedContinuation<WaitResult, Never>] = []
@@ -204,6 +208,16 @@ public final class Job: Sendable {
         for continuation in met { continuation.resume(returning: .found) }
     }
 
+    @Proof(
+        .realizes,
+        .tla("JobLifecycle!EndedImpliesCleanState"),
+        note: "clears task and waiters atomically on job end"
+    )
+    @Proof(
+        .realizes,
+        .tla("JobLifecycle!EndReportedConsistency"),
+        note: "marks endReported when any reporting waiter is resumed"
+    )
     private func finish(_ ending: JobStatus) {
         if let pid = state.withLock({ $0.pid }) { watchdog?.release(pid) }
         let (waiting, observers) = state.withLock { state in

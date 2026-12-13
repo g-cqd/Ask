@@ -1,3 +1,4 @@
+internal import Contracts
 internal import Synchronization
 
 /// Waiting on a job: for a text in its output, or for its end. The job resumes waiters itself, as output
@@ -7,6 +8,9 @@ extension Job {
     /// until the job ends. A job that ends first ends the wait.
     /// - Parameter needle: the bytes to find, or nil to wait for the end.
     /// - Returns: what the wait ended on. Cancelling the task ends it as `.cancelled`.
+    @Proof(.realizes, .tla("JobLifecycle!NoDoubleResume"), note: "each waiter continuation resumed at most once")
+    @Proof(.realizes, .tla("JobLifecycle!NoOrphanedWaiter"), note: "cancelled or finished waiter never stranded in map")
+    @Proof(.realizes, .tla("JobLifecycle!ExactlyOnceOnExit"), note: "every exiting wait resumed its continuation once")
     func wait(for needle: [UInt8]?) async -> WaitResult {
         let key = state.withLock { state -> Int in
             defer { state.nextWaiter += 1 }

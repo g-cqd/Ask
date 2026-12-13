@@ -115,6 +115,70 @@
       "statementFingerprint" : "ffec54c096ae064b0f2a7ce0ae865d8bc06ae388fe963c5471c0bb02ae3ec9bf"
     },
     {
+      "codeFingerprint" : "a64f04d8d0d04c5aaf5eeb617d5b69bf1e9dbd150dcdfddaf16f1a2665f12919",
+      "declaration" : "Job.wait(for:)",
+      "line" : 11,
+      "path" : "Sources/AskTools/Job+Waiting.swift",
+      "reference" : "tla:JobLifecycle!NoDoubleResume",
+      "role" : "realizes"
+    },
+    {
+      "codeFingerprint" : "a64f04d8d0d04c5aaf5eeb617d5b69bf1e9dbd150dcdfddaf16f1a2665f12919",
+      "declaration" : "Job.wait(for:)",
+      "line" : 12,
+      "path" : "Sources/AskTools/Job+Waiting.swift",
+      "reference" : "tla:JobLifecycle!NoOrphanedWaiter",
+      "role" : "realizes"
+    },
+    {
+      "codeFingerprint" : "a64f04d8d0d04c5aaf5eeb617d5b69bf1e9dbd150dcdfddaf16f1a2665f12919",
+      "declaration" : "Job.wait(for:)",
+      "line" : 13,
+      "path" : "Sources/AskTools/Job+Waiting.swift",
+      "reference" : "tla:JobLifecycle!ExactlyOnceOnExit",
+      "role" : "realizes"
+    },
+    {
+      "codeFingerprint" : "95493115c788fa549e345920092593f019064756a14acac4689610fd015dc720",
+      "declaration" : "Job.finish(_:)",
+      "line" : 211,
+      "path" : "Sources/AskTools/Job.swift",
+      "reference" : "tla:JobLifecycle!EndedImpliesCleanState",
+      "role" : "realizes"
+    },
+    {
+      "codeFingerprint" : "95493115c788fa549e345920092593f019064756a14acac4689610fd015dc720",
+      "declaration" : "Job.finish(_:)",
+      "line" : 216,
+      "path" : "Sources/AskTools/Job.swift",
+      "reference" : "tla:JobLifecycle!EndReportedConsistency",
+      "role" : "realizes"
+    },
+    {
+      "codeFingerprint" : "9c2340d74054bd69ec07249b7b39d74160527b9b30e5990acb583de5711170cd",
+      "declaration" : "MCPConnectWaiter.hold(_:)",
+      "line" : 17,
+      "path" : "Sources/AskTools/MCPConnectWaiter.swift",
+      "reference" : "tla:MCPFirstNeed!NoLostWakeup",
+      "role" : "realizes"
+    },
+    {
+      "codeFingerprint" : "9c2340d74054bd69ec07249b7b39d74160527b9b30e5990acb583de5711170cd",
+      "declaration" : "MCPConnectWaiter.hold(_:)",
+      "line" : 18,
+      "path" : "Sources/AskTools/MCPConnectWaiter.swift",
+      "reference" : "tla:MCPFirstNeed!NoDoubleResume",
+      "role" : "realizes"
+    },
+    {
+      "codeFingerprint" : "7806bb083c077181b1d04e7435f09c7010bf0ec4bc1064e07bcc2edf0fa3661e",
+      "declaration" : "MCPConnectWaiter.release()",
+      "line" : 28,
+      "path" : "Sources/AskTools/MCPConnectWaiter.swift",
+      "reference" : "tla:MCPFirstNeed!WaiterSettledInvariant",
+      "role" : "realizes"
+    },
+    {
       "codeFingerprint" : "159c1ce410bb68e9cf19e633018484830c8b99dbc90176b6b76aa638d774a034",
       "declaration" : "OutputBuffer.nextRingIndex(current:keeping:)",
       "line" : 19,
@@ -181,7 +245,7 @@
     {
       "mode" : "syntax",
       "prover" : "tla",
-      "statementsChecked" : 34
+      "statementsChecked" : 66
     }
   ],
   "schemaVersion" : 1,
@@ -193,5 +257,5 @@
     "smt2 SMT solver (aemiformal)"
   ],
   "tool" : "fcheck",
-  "version" : "0.8.3"
+  "version" : "0.11.0"
 }

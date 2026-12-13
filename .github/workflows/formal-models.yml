@@ -11,6 +11,10 @@ on:
       - "Sources/AskTools/CodemodeLimiter.swift"
       - "Sources/AskTools/CodemodeLimits.swift"
       - "Sources/AskTools/ImageReader.swift"
+      - "Sources/AskTools/Job.swift"
+      - "Sources/AskTools/Job+Waiting.swift"
+      - "Sources/AskTools/MCPConnectWaiter.swift"
+      - "Sources/AskTools/MCPHub+FirstNeed.swift"
       - "Sources/AskTools/OutputBuffer.swift"
       - "Sources/AskTools/ReadTool.swift"
       - ".fcheck.json"
@@ -24,6 +28,10 @@ on:
       - "Sources/AskTools/CodemodeLimiter.swift"
       - "Sources/AskTools/CodemodeLimits.swift"
       - "Sources/AskTools/ImageReader.swift"
+      - "Sources/AskTools/Job.swift"
+      - "Sources/AskTools/Job+Waiting.swift"
+      - "Sources/AskTools/MCPConnectWaiter.swift"
+      - "Sources/AskTools/MCPHub+FirstNeed.swift"
       - "Sources/AskTools/OutputBuffer.swift"
       - "Sources/AskTools/ReadTool.swift"
       - ".fcheck.json"
@@ -34,12 +42,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: formal-models-${{ github.ref }}
+  group: formal-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   tla-check:
-    name: TLA+ · CredentialRefresh & CodemodeLimiter (AemiFormal v1.0.0)
+    name: TLA+ · 4 Stateful Models (AemiFormal v1.0.2)
     runs-on: ubuntu-latest
     container:
       image: swift:6.4.1-noble
@@ -50,10 +58,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Build pinned AemiFormal v1.0.0 (aformal)
+      - name: Build pinned AemiFormal v1.0.2 (aformal)
         shell: bash
         run: |
-          git clone --depth 1 --branch v1.0.0 https://github.com/g-cqd/AemiFormal.git /tmp/AemiFormal
+          git clone --depth 1 --branch v1.0.2 https://github.com/g-cqd/AemiFormal.git /tmp/AemiFormal
           swift build --package-path /tmp/AemiFormal -c release --product aformal
 
       - name: Model-check docs/formal/CredentialRefresh.tla
@@ -72,8 +80,24 @@ jobs:
             docs/formal/CodemodeLimiter.cfg \
             --no-deadlock --workers 4
 
+      - name: Model-check docs/formal/MCPFirstNeed.tla
+        shell: bash
+        run: |
+          /tmp/AemiFormal/.build/release/aformal tlc \
+            docs/formal/MCPFirstNeed.tla \
+            docs/formal/MCPFirstNeed.cfg \
+            --workers 4
+
+      - name: Model-check docs/formal/JobLifecycle.tla
+        shell: bash
+        run: |
+          /tmp/AemiFormal/.build/release/aformal tlc \
+            docs/formal/JobLifecycle.tla \
+            docs/formal/JobLifecycle.cfg \
+            --workers 4
+
   lean-check:
-    name: Lean 4 · OutputBuffer.lean
+    name: Lean 4 · OutputBuffer & AskSpec (zero-sorry)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -82,20 +106,35 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Lean 4.36.0 (pinned elan)
+      - name: Install elan & Lean 4 toolchains
+        shell: bash
         run: |
-          curl --proto '=https' --tlsv1.2 -fsSL --retry 3 -o elan-init.sh \
-            https://raw.githubusercontent.com/leanprover/elan/227caca133724d5516bee25c2aeb3e609478f2d8/elan-init.sh
-          echo "a620ff1641616222c8d37c54845492004bb84d6877cdbc944dd65c1aa685bf53  elan-init.sh" | sha256sum -c -
-          sh elan-init.sh -y --default-toolchain leanprover/lean4:v4.36.0 --no-modify-path
-          rm -f elan-init.sh
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain leanprover/lean4:v4.21.0
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
 
-      - name: Verify docs/formal/lean/OutputBuffer.lean
-        run: lean docs/formal/lean/OutputBuffer.lean
+      - name: Type-check docs/formal/OutputBuffer.lean (Lean 4.36.0)
+        shell: bash
+        run: |
+          lean +leanprover/lean4:v4.36.0 docs/formal/OutputBuffer.lean
+          if grep -Eq '\bsorry\b|\badmit\b' docs/formal/OutputBuffer.lean; then
+            echo "error: sorry/admit found in OutputBuffer.lean" >&2
+            exit 1
+          fi
 
-  fcheck-verify:
-    name: Contracts · fcheck v0.11.0 Zero-Z3 Proof Gate
+      - name: Kernel-check Proofs/AskSpec (11 generated @Spec theorems, Lean 4.21.0 --wfail)
+        shell: bash
+        run: |
+          cd Proofs/AskSpec
+          lake build --wfail
+          if grep -Eq '\bsorry\b|\badmit\b' AskSpec.lean; then
+            echo "error: sorry/admit found in Proofs/AskSpec/AskSpec.lean" >&2
+            exit 1
+          fi
+
+  fcheck-proofs:
+    name: Formal · fcheck Zero-Z3 SMT & Proof Citations
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -104,19 +143,18 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install pinned released fcheck v0.11.0 (zero external Z3)
+      - name: Install pinned fcheck v0.11.0
         shell: bash
         run: |
-          curl --proto '=https' --tlsv1.2 -fsSL --retry 3 -o /tmp/fcheck.tar.gz \
-            https://github.com/g-cqd/fcheck/releases/download/v0.11.0/fcheck-0.11.0-linux-x86_64.tar.gz
-          echo "d0da2c3e24e550a87e1ae4bdf74b9598a12c9586d887594a426ca22ee963b6f8  /tmp/fcheck.tar.gz" | sha256sum -c -
+          url="https://github.com/g-cqd/fcheck/releases/download/v0.11.0/fcheck-0.11.0-linux-x86_64.tar.gz"
+          sha="d0da2c3e24e550a87e1ae4bdf74b9598a12c9586d887594a426ca22ee963b6f8"
+          curl -fsSL "$url" -o /tmp/fcheck.tar.gz
+          echo "$sha  /tmp/fcheck.tar.gz" | sha256sum -c -
           tar -xzf /tmp/fcheck.tar.gz -C /tmp
-          rm -f /tmp/fcheck.tar.gz
+          chmod +x /tmp/fcheck
 
-      - name: Verify @Spec/@Proof contracts, SMT/Lean artifacts, and zero-Z3 proof receipt
+      - name: Verify @Spec SMT contracts & @Proof citations (zero external Z3)
         shell: bash
         run: |
-          FCHECK=/tmp/fcheck-0.11.0-linux-x86_64/fcheck
-          "$FCHECK" verify Sources --solver aemiformal --emit-smt2 Proofs/smt --emit-lean-project Proofs/AskSpec --module-name AskSpec --check-generated
-          "$FCHECK" proofs Sources --verify-smt --strict --receipt /tmp/ci-receipt.json
-          cat /tmp/ci-receipt.json
+          /tmp/fcheck verify Sources --solver aemiformal --emit-smt2 Proofs/smt --emit-lean-project Proofs/AskSpec --module-name AskSpec --check-generated
+          /tmp/fcheck proofs Sources --verify-smt --strict --receipt /tmp/ci-receipt.json

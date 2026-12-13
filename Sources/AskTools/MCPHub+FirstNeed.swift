@@ -27,20 +27,24 @@ extension MCPHub {
             launch(&state)
         }
         let waiter = MCPConnectWaiter()
+        let settler = Task {
+            await self.waitUntilSettled()
+            waiter.release()
+        }
+        let timer = limit.map { limit in
+            Task {
+                try? await Task.sleep(for: limit)
+                waiter.release()
+            }
+        }
+        defer {
+            settler.cancel()
+            timer?.cancel()
+        }
         await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 waiter.hold(continuation)
                 if Task.isCancelled { waiter.release() }
-                Task {
-                    await self.waitUntilSettled()
-                    waiter.release()
-                }
-                if let limit {
-                    Task {
-                        try? await Task.sleep(for: limit)
-                        waiter.release()
-                    }
-                }
             }
         } onCancel: {
             waiter.release()

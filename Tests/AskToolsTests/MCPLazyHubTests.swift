@@ -110,4 +110,14 @@ struct MCPLazyHubTests {
         #expect(started == ["a"])
         await hub.stop()
     }
+
+    @Test func `MCPConnectWaiter release before hold resumes immediately without lost wakeup`() async {
+        let waiter = MCPConnectWaiter()
+        waiter.release()
+        waiter.release()
+        await withCheckedContinuation { continuation in
+            waiter.hold(continuation)
+        }
+        waiter.release()
+    }
 }

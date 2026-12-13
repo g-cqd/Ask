@@ -28,7 +28,15 @@
       "tla:CodemodeLimiter!QueueConsistency",
       "tla:CredentialRefresh!NoDoubleSpend",
       "tla:CredentialRefresh!OneRefresher",
-      "tla:CredentialRefresh!StoredTokenUsable"
+      "tla:CredentialRefresh!StoredTokenUsable",
+      "tla:JobLifecycle!EndReportedConsistency",
+      "tla:JobLifecycle!EndedImpliesCleanState",
+      "tla:JobLifecycle!ExactlyOnceOnExit",
+      "tla:JobLifecycle!NoDoubleResume",
+      "tla:JobLifecycle!NoOrphanedWaiter",
+      "tla:MCPFirstNeed!NoDoubleResume",
+      "tla:MCPFirstNeed!NoLostWakeup",
+      "tla:MCPFirstNeed!WaiterSettledInvariant"
     ]
   }
 }
