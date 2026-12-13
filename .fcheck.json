@@ -21,6 +21,11 @@
       "smt2:isWithinPositiveBudget",
       "smt2:nextRingIndex",
       "smt2:uncachedPromptTokens",
+      "tla:CodemodeLimiter!ExactlyOnceOnExit",
+      "tla:CodemodeLimiter!NoDoubleResume",
+      "tla:CodemodeLimiter!NoOrphanedWaiter",
+      "tla:CodemodeLimiter!PermitConservation",
+      "tla:CodemodeLimiter!QueueConsistency",
       "tla:CredentialRefresh!NoDoubleSpend",
       "tla:CredentialRefresh!OneRefresher",
       "tla:CredentialRefresh!StoredTokenUsable"

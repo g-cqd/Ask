@@ -39,7 +39,7 @@ concurrency:
 
 jobs:
   tla-check:
-    name: TLA+ · CredentialRefresh (AemiFormal v1.0.0)
+    name: TLA+ · CredentialRefresh & CodemodeLimiter (AemiFormal v1.0.0)
     runs-on: ubuntu-latest
     container:
       image: swift:6.4.1-noble
@@ -62,6 +62,14 @@ jobs:
           /tmp/AemiFormal/.build/release/aformal tlc \
             docs/formal/CredentialRefresh.tla \
             docs/formal/CredentialRefresh.cfg \
+            --no-deadlock --workers 4
+
+      - name: Model-check docs/formal/CodemodeLimiter.tla
+        shell: bash
+        run: |
+          /tmp/AemiFormal/.build/release/aformal tlc \
+            docs/formal/CodemodeLimiter.tla \
+            docs/formal/CodemodeLimiter.cfg \
             --no-deadlock --workers 4
 
   lean-check:

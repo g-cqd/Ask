@@ -28,6 +28,21 @@ final class CodemodeLimiter: Sendable {
     var free: Int { state.withLock { $0.free } }
 
     /// Takes a place, waiting for one when all are held: true once it has one, false when the task was cancelled first.
+    @Proof(
+        .realizes,
+        .tla("CodemodeLimiter!NoDoubleResume"),
+        note: "checked continuation resumed at most once under cancel/release race"
+    )
+    @Proof(
+        .realizes,
+        .tla("CodemodeLimiter!NoOrphanedWaiter"),
+        note: "cancelled task never remains stranded in waiting queue"
+    )
+    @Proof(
+        .realizes,
+        .tla("CodemodeLimiter!ExactlyOnceOnExit"),
+        note: "every exiting or holding task resumed its continuation once"
+    )
     func acquire() async -> Bool {
         let id = state.withLock { state -> Int in
             state.asked += 1
@@ -59,6 +74,12 @@ final class CodemodeLimiter: Sendable {
     }
 
     /// Gives a place back: to the one that has waited longest, or to nobody.
+    @Proof(.realizes, .tla("CodemodeLimiter!PermitConservation"), note: "free + held always equals capacity")
+    @Proof(
+        .realizes,
+        .tla("CodemodeLimiter!QueueConsistency"),
+        note: "waiting queue empty whenever permits are free"
+    )
     func release() {
         let next = state.withLock { state -> CheckedContinuation<Bool, Never>? in
             guard state.waiting.isEmpty else { return state.waiting.removeFirst().resume }

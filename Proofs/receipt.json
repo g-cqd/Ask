@@ -48,6 +48,46 @@
       "statementFingerprint" : "f2fb4f78546d3792b091445e1b0c0f57b8f87fc815b493a2cb760be79964ff5e"
     },
     {
+      "codeFingerprint" : "634f848af1dbb4b0d5b1d5e612e1d9652867111777ff0a029e4d6fcb1a93c4b4",
+      "declaration" : "CodemodeLimiter.acquire()",
+      "line" : 31,
+      "path" : "Sources/AskTools/CodemodeLimiter.swift",
+      "reference" : "tla:CodemodeLimiter!NoDoubleResume",
+      "role" : "realizes"
+    },
+    {
+      "codeFingerprint" : "634f848af1dbb4b0d5b1d5e612e1d9652867111777ff0a029e4d6fcb1a93c4b4",
+      "declaration" : "CodemodeLimiter.acquire()",
+      "line" : 36,
+      "path" : "Sources/AskTools/CodemodeLimiter.swift",
+      "reference" : "tla:CodemodeLimiter!NoOrphanedWaiter",
+      "role" : "realizes"
+    },
+    {
+      "codeFingerprint" : "634f848af1dbb4b0d5b1d5e612e1d9652867111777ff0a029e4d6fcb1a93c4b4",
+      "declaration" : "CodemodeLimiter.acquire()",
+      "line" : 41,
+      "path" : "Sources/AskTools/CodemodeLimiter.swift",
+      "reference" : "tla:CodemodeLimiter!ExactlyOnceOnExit",
+      "role" : "realizes"
+    },
+    {
+      "codeFingerprint" : "4ba90cdf8dfd8f366926d1bebe4c87fdff3da6ff188798c2d39d0d6ff819b6bb",
+      "declaration" : "CodemodeLimiter.release()",
+      "line" : 77,
+      "path" : "Sources/AskTools/CodemodeLimiter.swift",
+      "reference" : "tla:CodemodeLimiter!PermitConservation",
+      "role" : "realizes"
+    },
+    {
+      "codeFingerprint" : "4ba90cdf8dfd8f366926d1bebe4c87fdff3da6ff188798c2d39d0d6ff819b6bb",
+      "declaration" : "CodemodeLimiter.release()",
+      "line" : 78,
+      "path" : "Sources/AskTools/CodemodeLimiter.swift",
+      "reference" : "tla:CodemodeLimiter!QueueConsistency",
+      "role" : "realizes"
+    },
+    {
       "codeFingerprint" : "1fcce9bcab64d9b8c22ed92ad45fecda50d3fc4579531bedc73eb7d3bf420aa5",
       "declaration" : "CodemodeLimits.deadlineMilliseconds(maxSeconds:)",
       "line" : 22,
@@ -141,7 +181,7 @@
     {
       "mode" : "syntax",
       "prover" : "tla",
-      "statementsChecked" : 17
+      "statementsChecked" : 34
     }
   ],
   "schemaVersion" : 1,
