@@ -44,7 +44,7 @@ struct OutputBuffer: Sendable {
         }
         var rest = bytes[...]
         if head.count < keeping {
-            let taken = rest.prefix(keeping - head.count)
+            let taken = rest.prefix(Self.headRemainingCapacity(headCount: head.count, keeping: keeping))
             head += taken
             rest = rest.dropFirst(taken.count)
         }
