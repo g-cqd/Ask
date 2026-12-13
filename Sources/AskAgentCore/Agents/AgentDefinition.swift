@@ -40,7 +40,7 @@ public struct AgentDefinition: Sendable, Equatable {
         if !unknown.isEmpty {
             diagnostics.append("tools ask does not know (kept, and grant nothing): \(unknown.joined(separator: ", "))")
         }
-        let modelInvocable = !Self.isTrue(head.text("disable-model-invocation"))
+        let modelInvocable = !DefinitionFile.isTrue(head.text("disable-model-invocation"))
         let effort = head.text("reasoning-effort", "model_reasoning_effort", "effort")?.lowercased()
         let skills = (head.value("skills")?.scalars ?? []).flatMap(ToolReference.split)
         return AgentDefinition(
@@ -81,11 +81,6 @@ public struct AgentDefinition: Sendable, Equatable {
             if !permDenied.isEmpty { denied += ToolReference.parse(.list(permDenied)) }
         }
         return (allowed, denied)
-    }
-
-    private static func isTrue(_ text: String?) -> Bool {
-        guard let text else { return false }
-        return ["true", "yes", "1", "on"].contains(text.lowercased())
     }
 
     /// Fallback name from a path: parent directory for Agy's `<name>/agent.md`, otherwise the file name without suffix.

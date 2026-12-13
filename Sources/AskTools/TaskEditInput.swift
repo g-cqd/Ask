@@ -4,12 +4,12 @@ internal import AskAgentCore
 struct TaskEditInput: Decodable {
     let edit: TaskEdit
 
+    // @dl:accept -- a memberwise initialiser or a field table reads like any other of its kind; the fields are the data
     private static let fields: [String: Set<String>] = [
         "add": ["op", "title", "detail", "state", "tags", "blocked_by", "related"],
         "edit": ["op", "ids", "title", "detail", "tags"],
         "state": ["op", "ids", "state"],
         "move": ["op", "ids", "before"],
-        // @dl:accept -- a memberwise initialiser or a field table reads like any other of its kind; the fields are the data
         "link": ["op", "ids", "blocked_by", "related"],
         "unlink": ["op", "ids", "blocked_by", "related"],
         "remove": ["op", "ids"]

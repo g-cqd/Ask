@@ -19,9 +19,7 @@ extension SkillCatalog {
     /// also finds the words it is part of and those one or two edits away. Permission filters precede ranking.
     public func search(_ query: String, selection: SkillSelection) -> [Skill] {
         let pool = searchable(selection)
-        guard query.contains(where: { $0.isLetter || $0.isNumber }) else {
-            return pool.sorted { ($0.name.lowercased(), $0.name) < ($1.name.lowercased(), $1.name) }
-        }
+        guard Self.hasSearchWord(query) else { return Self.sortedByName(pool) }
         let index = SearchIndex()
         for (number, skill) in pool.enumerated() {
             _ = index.add(SearchDocument(text: skill.name, fields: ["skill": String(number), "part": "name"]))
@@ -35,12 +33,23 @@ extension SkillCatalog {
             guard let number = hit.fields["skill"].flatMap(Int.init) else { continue }
             scores[number, default: 0] += hit.score
         }
-        return
-            scores.sorted { left, right in
-                if left.value != right.value { return left.value > right.value }
-                return (pool[left.key].name.lowercased(), pool[left.key].name)
-                    < (pool[right.key].name.lowercased(), pool[right.key].name)
-            }
-            .map { pool[$0.key] }
+        return Self.rankedByScore(scores, in: pool)
+    }
+
+    static func hasSearchWord(_ query: String) -> Bool {
+        query.contains(where: { $0.isLetter || $0.isNumber })
+    }
+
+    static func sortedByName(_ pool: [Skill]) -> [Skill] {
+        pool.sorted { ($0.name.lowercased(), $0.name) < ($1.name.lowercased(), $1.name) }
+    }
+
+    static func rankedByScore(_ scores: [Int: Double], in pool: [Skill]) -> [Skill] {
+        scores.sorted { left, right in
+            if left.value != right.value { return left.value > right.value }
+            return (pool[left.key].name.lowercased(), pool[left.key].name)
+                < (pool[right.key].name.lowercased(), pool[right.key].name)
+        }
+        .map { pool[$0.key] }
     }
 }

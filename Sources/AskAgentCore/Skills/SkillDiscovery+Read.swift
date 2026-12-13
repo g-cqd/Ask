@@ -97,7 +97,7 @@ extension SkillDiscovery {
                 directory: URL(fileURLWithPath: real).deletingLastPathComponent().path,
                 source: source,
                 scope: scope,
-                modelInvocable: !isTrue(head.text("disable-model-invocation")),
+                modelInvocable: !DefinitionFile.isTrue(head.text("disable-model-invocation")),
                 tools: tools,
                 disallowedTools: ToolReference.parse(head.value("disallowed-tools")),
                 models: ModelPreference(head),
@@ -114,11 +114,6 @@ extension SkillDiscovery {
         guard bytes.count > headBytes else { return DefinitionFile(parsing: String(decoding: bytes, as: UTF8.self)) }
         let head = DefinitionFile(parsing: String(decoding: bytes.prefix(headBytes), as: UTF8.self))
         return head.isUnterminated ? DefinitionFile(parsing: String(decoding: bytes, as: UTF8.self)) : head
-    }
-
-    private static func isTrue(_ text: String?) -> Bool {
-        guard let text else { return false }
-        return ["true", "yes", "1", "on"].contains(text.lowercased())
     }
 
     /// The first paragraph of the body (a heading is skipped, and used only if there is no paragraph), cut to a sentence's worth, for a skill whose

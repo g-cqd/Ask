@@ -49,9 +49,11 @@ public struct ToolAliasTable: Sendable, Equatable {
             "kill_bash",
             "stop_job"
         ],
-        // @dl:accept -- a memberwise initialiser or a field table reads like any other of its kind; the fields are the data
+        // @dl:accept -- a table of tool-name spellings: the rows are the data
         "grep": ["search", "grep_search", "ripgrep", "rg", "code_search", "search_files"],
+        // @dl:accept -- a table of tool-name spellings: the rows are the data
         "find": ["glob", "find_by_name", "file_search", "list_files"],
+        // @dl:accept -- a table of tool-name spellings: the rows are the data
         "ls": ["list", "list_dir", "list_directory"],
         "fetch": ["web_fetch", "webfetch", "web", "read_url_content", "fetch_url"],
         "tasks": ["todo", "todowrite", "todo_write", "manage_task"],

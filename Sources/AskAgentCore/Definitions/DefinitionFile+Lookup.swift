@@ -21,6 +21,12 @@ extension DefinitionFile {
         return nil
     }
 
+    /// Whether `text` is a truthy configuration flag (`true`, `yes`, `1`, `on`).
+    static func isTrue(_ text: String?) -> Bool {
+        guard let text else { return false }
+        return ["true", "yes", "1", "on"].contains(text.lowercased())
+    }
+
     /// The comment hint named `key`, if any (`# fallback_models: a, b`).
     public func hint(_ key: String) -> DefinitionValue? {
         let wanted = key.canonicalKey

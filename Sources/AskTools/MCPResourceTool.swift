@@ -6,6 +6,7 @@ public import AskAgentCore
 /// `server_resource`: lists or reads what a connected server offers as resources (roadmap 0067), offered only while one does. It runs outside
 /// ask's sandbox like every server's tool, so it refuses a narrowed session. Not `mcp_…`: see ``MCPCallTool``.
 struct MCPResourceTool: Tool {
+    // @dl:accept -- a tool declares its arguments and what each says through one builder: the lists are data
     let definition = ToolDefinition(
         name: "server_resource",
         description: """
