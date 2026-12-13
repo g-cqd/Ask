@@ -114,12 +114,12 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
 
-      - name: Type-check docs/formal/OutputBuffer.lean (Lean 4.36.0)
+      - name: Type-check docs/formal/lean/OutputBuffer.lean (Lean 4.36.0)
         shell: bash
         run: |
-          lean +leanprover/lean4:v4.36.0 docs/formal/OutputBuffer.lean
-          if grep -Eq '\bsorry\b|\badmit\b' docs/formal/OutputBuffer.lean; then
-            echo "error: sorry/admit found in OutputBuffer.lean" >&2
+          lean +leanprover/lean4:v4.36.0 docs/formal/lean/OutputBuffer.lean
+          if grep -Eq '\bsorry\b|\badmit\b' docs/formal/lean/OutputBuffer.lean; then
+            echo "error: sorry/admit found in docs/formal/lean/OutputBuffer.lean" >&2
             exit 1
           fi
 
@@ -150,8 +150,9 @@ jobs:
           sha="d0da2c3e24e550a87e1ae4bdf74b9598a12c9586d887594a426ca22ee963b6f8"
           curl -fsSL "$url" -o /tmp/fcheck.tar.gz
           echo "$sha  /tmp/fcheck.tar.gz" | sha256sum -c -
-          tar -xzf /tmp/fcheck.tar.gz -C /tmp
-          chmod +x /tmp/fcheck
+          mkdir -p /tmp/fcheck-bin
+          tar -xzf /tmp/fcheck.tar.gz -C /tmp/fcheck-bin
+          find /tmp/fcheck-bin -type f -name fcheck -exec install -m 0755 {} /tmp/fcheck \;
 
       - name: Verify @Spec SMT contracts & @Proof citations (zero external Z3)
         shell: bash
