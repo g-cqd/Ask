@@ -145,12 +145,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install pinned fcheck v0.11.0
+      - name: Install pinned fcheck v0.11.3
         shell: bash
         run: |
           apt-get update -qq && apt-get install -y -qq curl ca-certificates >/dev/null
-          url="https://github.com/g-cqd/fcheck/releases/download/v0.11.0/fcheck-0.11.0-linux-x86_64.tar.gz"
-          sha="d0da2c3e24e550a87e1ae4bdf74b9598a12c9586d887594a426ca22ee963b6f8"
+          url="https://github.com/g-cqd/fcheck/releases/download/v0.11.3/fcheck-0.11.3-linux-x86_64.tar.gz"
+          sha="e2492aadd8014b8c366f175abf24e75c60599715a5f63ba77a15f7ddbbc762ce"
           curl -fsSL "$url" -o /tmp/fcheck.tar.gz
           echo "$sha  /tmp/fcheck.tar.gz" | sha256sum -c -
           mkdir -p /tmp/fcheck-bin
