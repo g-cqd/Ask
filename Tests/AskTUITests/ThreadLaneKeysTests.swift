@@ -41,7 +41,8 @@ struct ThreadLaneKeysTests {
         #expect(press(0x03, &controller) == [.stopThread(id: "thread-1")])
     }
 
-    @Test func `Esc in an idle thread's lane arms leaving on the first press, disarms on typing, and leaves on the second`() {
+    @Test
+    func `Esc in an idle thread's lane arms leaving on the first press, disarms on typing, and leaves on the second`() {
         var controller = inLane(.done)
         let first = press(0x1B, &controller)
         #expect(controller.state.lane?.id == "thread-1", "first Esc stays in the thread lane")

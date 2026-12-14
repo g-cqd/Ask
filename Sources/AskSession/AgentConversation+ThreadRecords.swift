@@ -149,7 +149,17 @@ extension AgentConversation {
         )
         let prefix: [ConversationUpdate] =
             label.map { [.thread(id: record.id, .labelVariants(Self.statusForms(ofLabel: $0)))] } ?? []
-        return prefix + lane.map { .thread(id: record.id, $0) }
+        let used = ContextOccupancy.estimate(recorder.tree.context(), contextWindow: nil)
+        let initialContext: [ConversationUpdate] =
+            used.map {
+                [
+                    .thread(
+                        id: record.id,
+                        .context(UsageTotals.formatContextStatus(used: $0, limit: nil), used: $0, size: nil)
+                    )
+                ]
+            } ?? []
+        return prefix + initialContext + lane.map { .thread(id: record.id, $0) }
     }
 
     /// `branch` from the entry after `start` (all of it when nil or not on it), as the screen shows it, each block after the entry it

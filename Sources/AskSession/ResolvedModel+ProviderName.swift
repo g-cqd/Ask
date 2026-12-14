@@ -13,10 +13,18 @@ extension ResolvedModel {
         }
     }
 
-    /// How a status line names this model, longest first: `provider/model` (the connection's name for a named one), then the model
-    /// alone, as main's label shrinks on a narrow line. A thread's lane names its model the way main's status line names main's.
-    var statusLabelForms: [String] {
+    /// How a status line names this model, longest first: `provider/model[/effort]`, `provider/model`, then the model alone,
+    /// suppressing a trailing `/effort` when `model` already ends with `-effort` (such as Antigravity pinned variants).
+    func statusLabelForms(thinking: ThinkingLevel? = nil) -> [String] {
         let named = "\(connection?.name ?? providerName)/\(model)"
-        return [named, model]
+        var forms: [String] = []
+        if let thinking, thinking != .providerDefault, !model.hasSuffix("-\(thinking.rawValue)") {
+            forms.append("\(named)/\(thinking)")
+        }
+        forms.append(named)
+        if named != model { forms.append(model) }
+        return forms
     }
+
+    var statusLabelForms: [String] { statusLabelForms(thinking: nil) }
 }

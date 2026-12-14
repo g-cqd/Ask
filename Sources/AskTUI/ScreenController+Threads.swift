@@ -17,6 +17,10 @@ extension ScreenController {
             if state.lane?.id == id { forgetLaneChoices() }
             return []
         }
+        if case .context(let text, _, _) = update {
+            state.threadContexts[id] = text
+            return []
+        }
         let inLane = state.lane?.isThread == true && state.lane?.id == id
         var thread: ThreadView
         if inLane, let lane = state.lane {

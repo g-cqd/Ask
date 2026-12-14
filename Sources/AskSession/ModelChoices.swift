@@ -78,7 +78,7 @@ enum ModelChoices {
         var facts: [String] = []
         if provider == ProviderSettings.apple, let variant = AppleModel.variantName { facts.append(variant) }
         if let window = model.contextWindow { facts.append(window >= 1000 ? "\(window / 1000)k ctx" : "\(window) ctx") }
-        if !model.reasoningLevels.isEmpty { facts.append("effort " + model.reasoningLevels.joined(separator: " ")) }
+        if let thinkingFact = thinkingCapabilityFact(for: model) { facts.append(thinkingFact) }
         return ChoiceRow(
             label: "\(provider)/\(model.id)",
             detail: facts.joined(separator: " · "),

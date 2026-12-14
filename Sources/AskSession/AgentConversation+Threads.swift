@@ -21,6 +21,17 @@ extension AgentConversation {
         await beginThread(text, parent: parent, update: update)
     }
 
+    private func inheritParentOverrides(_ name: String, model: String?, thinking: ThinkingLevel?) {
+        if let model {
+            threads.setModel(name, to: model)
+            recordModel(name, model)
+        }
+        if let thinking {
+            threads.setThinking(name, to: thinking)
+            recordThinking(name, thinking)
+        }
+    }
+
     /// From `parent`, a thread forked from that thread's conversation and listed under it, its notices in that thread's lane.
     private func beginThread(
         _ text: String,
@@ -79,14 +90,7 @@ extension AgentConversation {
             let name = threads.add(prompt: prompt, recorder: recorder, parent: parent, scope: scope)
             let source = parent.flatMap { threads.thread($0)?.recorder } ?? session.withLock { $0 }
             recordStarted(name, parent: parent, prompt: prompt, recorder: recorder, source: source)
-            if let inheritedModel {
-                threads.setModel(name, to: inheritedModel)
-                recordModel(name, inheritedModel)
-            }
-            if let inheritedThinking {
-                threads.setThinking(name, to: inheritedThinking)
-                recordThinking(name, inheritedThinking)
-            }
+            inheritParentOverrides(name, model: inheritedModel, thinking: inheritedThinking)
             // Its conversation starts with its task; what is typed in its lane later, the screen shows as it is sent.
             update(.thread(id: name, .userPrompt(prompt)))
             // Where it starts, in the conversation it was forked from (note n23).

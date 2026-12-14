@@ -110,21 +110,15 @@ extension AgentConversation {
         }
         let resolved: RunSettings?
         if let word {
-            do {
-                resolved = try await settings(forModel: word, thinking: thread.thinking)
-            } catch is ThinkingError {
-                do {
-                    resolved = try await settings(forModel: word, thinking: nil)
-                    threads.setThinking(id, to: nil)
-                    recordThinking(id, nil)
-                } catch {
-                    say("Model not changed: \(word) does not resolve: \(error)", true)
-                    return
-                }
-            } catch {
-                say("Model not changed: \(word) does not resolve: \(error)", true)
-                return
-            }
+            guard
+                let loaded = await resolveThreadModelSettings(
+                    id: id,
+                    word: word,
+                    thinking: thread.thinking,
+                    say: say
+                )
+            else { return }
+            resolved = loaded
         } else {
             resolved = nil
         }
@@ -138,8 +132,38 @@ extension AgentConversation {
         } else {
             model = await threadResolvedModel(nil)
         }
+        let currentThinking =
+            threads.thread(id)?.thinking
+            ?? current.withLock { $0.settings.configuration.thinking.value }
         let when = thread.state.isActive ? "from its next run" : "from its next message"
         say("\(id) works with \(model.label) \(when); main keeps its model.", false)
-        update(.thread(id: id, .labelVariants(model.statusLabelForms)))
+        update(.thread(id: id, .labelVariants(model.statusLabelForms(thinking: currentThinking))))
+        if let ctx = await threadContextUpdate(for: id, model: model) {
+            update(.thread(id: id, ctx))
+        }
+    }
+
+    private func resolveThreadModelSettings(
+        id: String,
+        word: String,
+        thinking: ThinkingLevel?,
+        say: @Sendable (String, Bool) -> Void
+    ) async -> RunSettings? {
+        do {
+            return try await settings(forModel: word, thinking: thinking)
+        } catch is ThinkingError {
+            do {
+                let fallback = try await settings(forModel: word, thinking: nil)
+                threads.setThinking(id, to: nil)
+                recordThinking(id, nil)
+                return fallback
+            } catch {
+                say("Model not changed: \(word) does not resolve: \(error)", true)
+                return nil
+            }
+        } catch {
+            say("Model not changed: \(word) does not resolve: \(error)", true)
+            return nil
+        }
     }
 }

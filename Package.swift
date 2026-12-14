@@ -32,20 +32,10 @@ let package = Package(
         .package(url: "https://github.com/g-cqd/TerminalKit.git", from: "0.1.2"),
         .package(url: "https://github.com/g-cqd/AemiJSON.git", from: "0.2.9"),
         .package(url: "https://github.com/g-cqd/Contracts.git", from: "0.1.1"),
-        .package(
-            url: "https://github.com/g-cqd/AemiMCP.git",
-            from: "0.1.2",
-            traits: []
-        ),
+        .package(url: "https://github.com/g-cqd/AemiMCP.git", from: "0.1.2", traits: []),
         .package(url: "https://github.com/g-cqd/AemiRegex.git", from: "0.1.2"),
-        .package(
-            url: "https://github.com/g-cqd/AemiMarkdown.git",
-            from: "0.1.2"
-        ),
-        .package(
-            url: "https://github.com/g-cqd/AemiMermaid.git",
-            from: "0.1.2"
-        ),
+        .package(url: "https://github.com/g-cqd/AemiMarkdown.git", from: "0.1.2"),
+        .package(url: "https://github.com/g-cqd/AemiMermaid.git", from: "0.1.2"),
         .package(url: "https://github.com/g-cqd/AemiHMMML.git", from: "0.1.3"),
         .package(url: "https://github.com/g-cqd/AemiHTML.git", from: "0.1.4"),
         .package(url: "https://github.com/g-cqd/AemiSearch.git", from: "0.2.4"),
@@ -58,10 +48,7 @@ let package = Package(
     targets: [
         .target(
             name: "AskCore",
-            dependencies: [
-                .product(name: "AemiJSON", package: "AemiJSON"),
-                .product(name: "Contracts", package: "Contracts")
-            ],
+            dependencies: [.product(name: "AemiJSON", package: "AemiJSON")],
             path: "Sources/AskCore",
             swiftSettings: packageSettings
         ),
@@ -71,7 +58,6 @@ let package = Package(
                 "AskAI", .product(name: "Contracts", package: "Contracts"),
                 .product(name: "AemiJSON", package: "AemiJSON"), .product(name: "AemiIO", package: "Aemi"),
                 "AskCore",
-                .product(name: "Contracts", package: "Contracts"),
                 .product(name: "AemiRegex", package: "AemiRegex"),
                 .product(name: "AemiDiff", package: "Aemi"),
                 .product(name: "AemiKernels", package: "Aemi"),
@@ -128,8 +114,7 @@ let package = Package(
         .target(
             name: "AskTUI",
             dependencies: [
-                "AskCore",
-                .product(name: "Contracts", package: "Contracts"),
+                "AskCore", .product(name: "Contracts", package: "Contracts"),
                 .product(name: "TerminalKitCodecs", package: "TerminalKit"),
                 .product(name: "TerminalKitIO", package: "TerminalKit"),
                 .product(name: "TerminalKitInput", package: "TerminalKit"),
@@ -142,10 +127,8 @@ let package = Package(
                 .product(name: "AemiMermaidScene", package: "AemiMermaid"),
                 .product(name: "AemiMermaidLayout", package: "AemiMermaid"),
                 .product(name: "AemiMermaidText", package: "AemiMermaid"),
-                .product(name: "AemiRegex", package: "AemiRegex"),
-                .product(name: "AemiText", package: "Aemi"),
-                .product(name: "AemiJSON", package: "AemiJSON"),
-                .product(name: "AemiLexers", package: "Aemi")
+                .product(name: "AemiRegex", package: "AemiRegex"), .product(name: "AemiText", package: "Aemi"),
+                .product(name: "AemiJSON", package: "AemiJSON"), .product(name: "AemiLexers", package: "Aemi")
             ],
             path: "Sources/AskTUI",
             swiftSettings: packageSettings
@@ -153,11 +136,9 @@ let package = Package(
         .target(
             name: "AskSession",
             dependencies: [
-                .product(name: "AemiSearch", package: "AemiSearch"),
-                .product(name: "Contracts", package: "Contracts"),
+                .product(name: "AemiSearch", package: "AemiSearch"), .product(name: "Contracts", package: "Contracts"),
                 "AskAI", "AskAgentCore", "AskApple", "AskCore", "AskGateway", "AskTools", "AskTUI",
-                .product(name: "AemiMCP", package: "AemiMCP"),
-                .product(name: "AemiJSON", package: "AemiJSON"),
+                .product(name: "AemiMCP", package: "AemiMCP"), .product(name: "AemiJSON", package: "AemiJSON"),
                 .product(name: "TerminalKitInput", package: "TerminalKit"),
                 .product(name: "AemiRuntime", package: "Aemi")
             ],

@@ -75,35 +75,7 @@ public struct JobActionTool: ArgumentTool, JobTool {
         let job = try access.job(arguments.job)
         switch action {
             case .status:
-                let fresh = job.takeOutput()
-                let status = job.status
-                // A status that shows the end shows it to the model, which needs no telling then.
-                if status != .running {
-                    access.jobs.resetStatusPolls(for: job.id)
-                    job.markEndReported()
-                    return ToolOutput(BashTool.body(fresh) + "[\(job.id) status: \(status.description)]")
-                }
-                let streak = access.jobs.recordStatusPoll(for: job.id, printed: !fresh.isEmpty)
-                // Coalesce tight idle status-polling loops (>= 3 empty polls in a row) into a bounded 15 s event-driven wait.
-                guard streak < 3 else {
-                    let clock = access.clock
-                    let raced = try? await access.jobs.foreground.race {
-                        await JobWaiting.wait(for: job, needle: nil, seconds: 15, clock: clock)
-                    }
-                    let outcome = raced ?? .backgrounded
-                    if job.status != .running {
-                        access.jobs.resetStatusPolls(for: job.id)
-                        return JobWaiting.ended(job, headline: "[\(job.id) ended]")
-                    }
-                    let waited = job.takeOutput()
-                    if !waited.isEmpty { access.jobs.resetStatusPolls(for: job.id) }
-                    let headline =
-                        outcome == .backgrounded
-                        ? "[the person ended this wait; \(job.id) still running]"
-                        : "[\(job.id) status: running; waited 15 s to avoid busy polling — use action wait or go on meanwhile]"
-                    return ToolOutput(BashTool.body(waited) + headline, isError: outcome == .cancelled)
-                }
-                return ToolOutput(BashTool.body(fresh) + "[\(job.id) status: \(status.description)]")
+                return await statusOutput(for: job)
             case .notify, .quiet:
                 access.jobs.resetStatusPolls(for: job.id)
                 if job.status != .running { return JobWaiting.ended(job, headline: "[\(job.id) had already ended]") }
@@ -145,5 +117,37 @@ public struct JobActionTool: ArgumentTool, JobTool {
                     }
                 return ToolOutput(BashTool.body(job.takeOutput()) + headline, isError: outcome == .cancelled)
         }
+    }
+
+    private func statusOutput(for job: Job) async -> ToolOutput {
+        let fresh = job.takeOutput()
+        let status = job.status
+        // A status that shows the end shows it to the model, which needs no telling then.
+        if status != .running {
+            access.jobs.resetStatusPolls(for: job.id)
+            job.markEndReported()
+            return ToolOutput(BashTool.body(fresh) + "[\(job.id) status: \(status.description)]")
+        }
+        let streak = access.jobs.recordStatusPoll(for: job.id, printed: !fresh.isEmpty)
+        // Coalesce tight idle status-polling loops (>= 3 empty polls in a row) into a bounded 15 s event-driven wait.
+        guard streak < 3 else {
+            let clock = access.clock
+            let raced = try? await access.jobs.foreground.race {
+                await JobWaiting.wait(for: job, needle: nil, seconds: 15, clock: clock)
+            }
+            let outcome = raced ?? .backgrounded
+            if job.status != .running {
+                access.jobs.resetStatusPolls(for: job.id)
+                return JobWaiting.ended(job, headline: "[\(job.id) ended]")
+            }
+            let waited = job.takeOutput()
+            if !waited.isEmpty { access.jobs.resetStatusPolls(for: job.id) }
+            let headline =
+                outcome == .backgrounded
+                ? "[the person ended this wait; \(job.id) still running]"
+                : "[\(job.id) status: running; waited 15 s to avoid busy polling — use action wait or go on meanwhile]"
+            return ToolOutput(BashTool.body(waited) + headline, isError: outcome == .cancelled)
+        }
+        return ToolOutput(BashTool.body(fresh) + "[\(job.id) status: \(status.description)]")
     }
 }

@@ -102,12 +102,22 @@ extension AgentConversation {
         var notes: [String] = []
         do { _ = try await candidate.load(allowNetwork: false) } catch let failure as ThinkingError {
             let was = candidate.flags.thinking.map(String.init(describing:)) ?? "the configured level"
-            candidate.flags.thinking = .providerDefault
+            let selectedID = selection?.model ?? ""
+            let base = AgyRequestEncoder.familyBase(of: selectedID)
+            let pinned =
+                base != selectedID
+                ? ThinkingLevel(rawValue: String(selectedID.dropFirst(base.count + 1)))
+                : nil
+            candidate.flags.thinking = pinned ?? .providerDefault
             do { _ = try await candidate.load(allowNetwork: false) } catch {
                 refused(selection, error, update)
                 return false
             }
-            notes.append("Thinking went back to the provider's default: \(was) is not available here (\(failure)).")
+            if let pinned {
+                notes.append("Thinking aligned to \(pinned) for pinned variant \(selectedID) (was \(was)).")
+            } else {
+                notes.append("Thinking went back to the provider's default: \(was) is not available here (\(failure)).")
+            }
         } catch {
             refused(selection, error, update)
             return false

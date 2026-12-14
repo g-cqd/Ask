@@ -156,6 +156,7 @@ extension ScreenController {
         // restored history is never appended onto the previous session's thread transcript or stale label.
         state.threads.removeAll()
         state.threadLabels.removeAll()
+        state.threadContexts.removeAll()
         state.mergedAt.removeAll()
         state.expiredMerged.removeAll()
         state.threadAskedAt.removeAll()

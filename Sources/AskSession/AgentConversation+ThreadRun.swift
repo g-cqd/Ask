@@ -103,6 +103,7 @@ extension AgentConversation {
                 )
                 try await routeThread(name, own: own, update: update)
             }
+            if let ctx = await threadContextUpdate(for: name) { laneUpdate(ctx) }
             let route = ApprovalRoute(
                 send: laneUpdate,
                 screen: update,

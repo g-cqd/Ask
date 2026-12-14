@@ -96,6 +96,7 @@ extension ScreenController {
     mutating func escapePressed(at instant: ContinuousClock.Instant = .now) -> [Effect] {
         let laneKind = state.lane.map { $0.isThread ? 2 : 1 } ?? 0
         let stripSelected = state.stripSelection != nil ? 1 : 0
+        let stripOpen = state.runnersOpen ? 1 : 0
         let works = ScreenComposer.focusedWorks(state) ? 1 : 0
         let waits = state.lane.map { mainWaits($0) ? 1 : 0 } ?? 0
         let armed: Int
@@ -107,6 +108,7 @@ extension ScreenController {
         switch LaneRouting.escapeAction(
             laneKind: laneKind,
             stripSelected: stripSelected,
+            runnersOpen: stripOpen,
             focusedWorks: works,
             mainWaits: waits,
             leaveArmed: armed
@@ -114,7 +116,7 @@ extension ScreenController {
             case 0:
                 if state.stripSelection != nil {
                     state.stripSelection = nil
-                } else if state.lane == nil, state.runnersOpen {
+                } else if state.runnersOpen {
                     state.runnersOpen = false
                 }
                 return []
@@ -125,10 +127,6 @@ extension ScreenController {
                 leaveLane()
                 return []
             case 3:
-                if state.runnersOpen {
-                    state.runnersOpen = false
-                    return []
-                }
                 state.leaveLaneArmedAt = instant
                 quitGeneration += 1
                 return [.armQuitTimer(generation: quitGeneration)]

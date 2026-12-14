@@ -69,6 +69,8 @@ public struct ScreenState: Sendable, Equatable {
     var threads: [String: ThreadView] = [:]
     /// The model each thread works with, as its lane's status line names it (owner, 2026-11-26); main's is ``label``.
     var threadLabels: [String: [String]] = [:]
+    /// Each thread's own context occupancy string (such as `24%/200k`), shown in its lane and in job lanes under it instead of main's.
+    var threadContexts: [String: String] = [:]
     /// When each thread was first seen merged, and those merged long enough to leave the sidebar (`threads.mergedShownFor`).
     /// The pointer's shape the screen wants (note n13): a hand over what a click acts on.
     var pointer = PointerShape.default

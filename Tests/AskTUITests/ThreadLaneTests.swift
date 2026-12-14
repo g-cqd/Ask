@@ -139,17 +139,24 @@ struct ThreadLaneTests {
         #expect(mainEffects.isEmpty)
     }
 
-    @Test func `thinking, config, follow-up, shell !/!!, screen toggles and unknown /commands stay in the thread lane`() {
+    @Test func `thinking, config, follow-up, shell !/!!, screen toggles and unknown /commands stay in the thread lane`()
+    {
         var controller = controller()
         _ = controller.enterLane(runner)
 
-        #expect(type("/thinking high", &controller) == [.threadCommand(id: "thread-1", name: "thinking", arguments: "high")])
+        #expect(
+            type("/thinking high", &controller) == [.threadCommand(id: "thread-1", name: "thinking", arguments: "high")]
+        )
         #expect(controller.state.lane?.id == "thread-1")
 
         #expect(type("/config", &controller) == [.threadCommand(id: "thread-1", name: "config", arguments: "")])
         #expect(controller.state.lane?.id == "thread-1")
 
-        #expect(type("/follow-up check edge cases", &controller) == [.followUpThread(id: "thread-1", text: "check edge cases")])
+        #expect(
+            type("/follow-up check edge cases", &controller) == [
+                .followUpThread(id: "thread-1", text: "check edge cases")
+            ]
+        )
         #expect(controller.state.lane?.id == "thread-1")
 
         #expect(type("!git status", &controller) == [.runThreadShell(id: "thread-1", "git status", sends: false)])

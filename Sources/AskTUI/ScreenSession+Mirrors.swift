@@ -1,10 +1,9 @@
-internal import TerminalKitIO
-internal import TerminalKitInput
-internal import TerminalKitRender
-
 /// The screen's mirrors (ADR-0170): attached, drawn with every frame at their own size, their keys applied, and left whole when they
 /// go or the screen closes.
 internal import Contracts
+internal import TerminalKitIO
+internal import TerminalKitInput
+internal import TerminalKitRender
 
 extension ScreenSession {
     /// Applies a mirror event; nil when `event` is not one.

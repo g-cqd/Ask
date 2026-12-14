@@ -31,4 +31,46 @@ struct ContextUsageTests {
         totals.add(TokenUsage(input: 50_000, output: 10_000))
         #expect(totals.contextStatus(limit: 1_000_000) == "6%/1.0M")
     }
+
+    @Test func `rebuilding active context occupancy adjusts for post-response context clearing and compaction`() throws
+    {
+        // Turn 1 had 500k tokens and a giant 400KB tool result that ContextClearing now omits for a smaller 200k-window model.
+        let giantOutput = String(repeating: "x", count: 1_200_000)  // ~300k tokens at 4 B/tok
+        var tree = SessionTree()
+        _ = try tree.append(.user("read big file"))
+        _ = try tree.append(
+            .response(
+                AssembledResponse(
+                    id: "r1",
+                    model: "claude-opus-5-5",
+                    blocks: [.toolCall(id: "c1", name: "read", input: .empty)],
+                    stopReason: .toolUse,
+                    usage: TokenUsage(input: 20_000, output: 500),
+                    unrecognized: []
+                )
+            )
+        )
+        _ = try tree.append(.toolResult(callID: "c1", content: giantOutput, isError: false))
+        _ = try tree.append(
+            .response(
+                AssembledResponse(
+                    id: "r2",
+                    model: "claude-opus-5-5",
+                    blocks: [.text(String(repeating: "y", count: 85_000))],
+                    stopReason: .endTurn,
+                    usage: TokenUsage(input: 100, output: 21_400, cacheRead: 320_000),
+                    unrecognized: []
+                )
+            )
+        )
+        let entries = tree.activeBranch()
+        // Under a 1M window (trigger ~ 390k), clearing has not dropped e3: active occupancy is 341,500.
+        let beforeSwitch = ContextOccupancy.estimate(entries, contextWindow: 1_000_000)
+        #expect(beforeSwitch == 341_500)
+
+        // Switching to a 200k window (trigger = 80k) causes ContextClearing to omit e3 (~300k tokens freed!),
+        // so accurate context occupancy for the new model drops dramatically instead of claiming 160%/200k!
+        let afterSwitch = ContextOccupancy.estimate(entries, contextWindow: 200_000)
+        #expect(afterSwitch != nil && afterSwitch! < 60_000)
+    }
 }

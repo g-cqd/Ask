@@ -142,11 +142,6 @@ public struct ScreenController: Sendable {
             name: "verbose",
             summary: "Show or hide details: the sandbox, the files read, builds that appeared.",
             category: .tools
-        ),
-        SlashCommand(
-            name: "main",
-            summary: "Return to main from a thread or job lane.",
-            category: .session
         )
     ]
 

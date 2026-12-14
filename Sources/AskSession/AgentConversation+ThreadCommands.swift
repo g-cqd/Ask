@@ -1,7 +1,7 @@
 internal import AskAI
-internal import Contracts
 internal import AskAgentCore
 internal import AskTUI
+internal import Contracts
 internal import Foundation
 internal import Synchronization
 
@@ -61,17 +61,7 @@ extension AgentConversation {
                     .notice(await SessionSearchCommand.answer(to: arguments, session: thread.recorder), isError: false)
                 )
             case "config":
-                let scope = arguments.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-                if scope == "user" || scope == "project" {
-                    await openConfigEditor(ConfigEditor.Scope(rawValue: scope) ?? .user, update: update)
-                } else if scope.hasPrefix("openers") {
-                    openersCommand(arguments, update: laneUpdate)
-                } else {
-                    await refreshSettings(update: update, noticeUpdate: laneUpdate)
-                    let settings = current.withLock { $0.settings }
-                    let lines = settings.report(userFile: source.loader.userPath, projectFile: source.loader.projectPath)
-                    laneUpdate(.notice(lines.joined(separator: "\n"), isError: false))
-                }
+                await threadConfigCommand(arguments, update: update, laneUpdate: laneUpdate)
             case "mcp":
                 mcpCommand(arguments, update: laneUpdate)
             case "login":
@@ -89,6 +79,27 @@ extension AgentConversation {
         }
     }
 
+    private func threadConfigCommand(
+        _ arguments: String,
+        update: @escaping @Sendable (ConversationUpdate) -> Void,
+        laneUpdate: @escaping @Sendable (ConversationUpdate) -> Void
+    ) async {
+        let scope = arguments.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if scope == "user" || scope == "project" {
+            await openConfigEditor(ConfigEditor.Scope(rawValue: scope) ?? .user, update: update)
+        } else if scope.hasPrefix("openers") {
+            openersCommand(arguments, update: laneUpdate)
+        } else {
+            await refreshSettings(update: update, noticeUpdate: laneUpdate)
+            let settings = current.withLock { $0.settings }
+            let lines = settings.report(
+                userFile: source.loader.userPath,
+                projectFile: source.loader.projectPath
+            )
+            laneUpdate(.notice(lines.joined(separator: "\n"), isError: false))
+        }
+    }
+
     // @dl:disable near-clone -- a table of commands is data: each entry a name, a sentence and when it runs
     /// The commands about threads, in the order the screen lists them.
     var threadCommands: [SlashCommand] {
@@ -98,6 +109,11 @@ extension AgentConversation {
                 name: "threads",
                 summary: "Pick a thread of this session, merged or not, and show its lane: /threads, or /threads NAME.",
                 takesChoices: true,
+                duringTurn: .atOnce
+            ),
+            SlashCommand(
+                name: "main",
+                summary: "Return to main from a thread or job lane.",
                 duringTurn: .atOnce
             ),
             SlashCommand(
@@ -148,11 +164,18 @@ extension AgentConversation {
         _ event: AgentEvent,
         thread: ThreadTable.Thread? = nil,
         update: @Sendable (ConversationUpdate) -> Void,
-        laneUpdate: @Sendable (ConversationUpdate) -> Void
+        laneUpdate: @escaping @Sendable (ConversationUpdate) -> Void
     ) {
         if let spent = event.usage {
             usage.withLock { $0.addBeside(spent) }
             update(.status(usage.withLock { $0.compact }))
+            if let thread {
+                Task { [weak self] in
+                    if let ctx = await self?.threadContextUpdate(for: thread.name) {
+                        laneUpdate(ctx)
+                    }
+                }
+            }
         }
         for shown in Self.updates(for: event) { laneUpdate(shown) }
         if let thread, case .toolFinished(_, "tasks", _) = event {
@@ -190,7 +213,10 @@ extension AgentConversation {
                 if case .compacted = event { compacted = true }
                 self.deliverThreadEvent(event, update: update, laneUpdate: laneUpdate)
             }
-            if compacted { sayCompactionSpend(in: thread.recorder.tree, update: laneUpdate) }
+            if compacted {
+                sayCompactionSpend(in: thread.recorder.tree, update: laneUpdate)
+                if let ctx = await threadContextUpdate(for: id) { laneUpdate(ctx) }
+            }
         } catch {
             report(error, to: laneUpdate)
         }

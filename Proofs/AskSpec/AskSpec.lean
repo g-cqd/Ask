@@ -59,6 +59,24 @@ theorem nextReasoningBound_spec (previousReasoning : Int64) (responseIndex : Int
   unfold nextReasoningBound_pre nextReasoningBound_post nextReasoningBound
   bv_decide
 
+/-- Precondition of `ContextOccupancy.adjustedOccupancyTokens(recordedTokens:freedTokens:floorTokens:)`. -/
+def adjustedOccupancyTokens_pre (recordedTokens : Int64) (freedTokens : Int64) (floorTokens : Int64) : Prop :=
+  (recordedTokens ≥ 0) ∧ (recordedTokens ≤ 1_000_000_000) ∧ (freedTokens ≥ 0) ∧ (freedTokens ≤ 1_000_000_000) ∧ (floorTokens ≥ 0) ∧ (floorTokens ≤ recordedTokens)
+
+/-- Postcondition of `ContextOccupancy.adjustedOccupancyTokens(recordedTokens:freedTokens:floorTokens:)`. -/
+def adjustedOccupancyTokens_post (recordedTokens : Int64) (freedTokens : Int64) (floorTokens : Int64) (result : Int64) : Prop :=
+  (result ≥ floorTokens) ∧ (result ≤ recordedTokens) ∧ ((freedTokens = 0) → (result = recordedTokens))
+
+/-- Executable Lean 4 model lifted from `ContextOccupancy.adjustedOccupancyTokens(recordedTokens:freedTokens:floorTokens:)`. -/
+def adjustedOccupancyTokens (recordedTokens : Int64) (freedTokens : Int64) (floorTokens : Int64) : Int64 :=
+  let reduced := (if (recordedTokens > freedTokens) then (recordedTokens - freedTokens) else 0); (if (reduced > floorTokens) then reduced else floorTokens)
+
+/-- Kernel-checked functional specification theorem for `ContextOccupancy.adjustedOccupancyTokens(recordedTokens:freedTokens:floorTokens:)`. -/
+theorem adjustedOccupancyTokens_spec (recordedTokens : Int64) (freedTokens : Int64) (floorTokens : Int64) :
+    adjustedOccupancyTokens_pre recordedTokens freedTokens floorTokens → adjustedOccupancyTokens_post recordedTokens freedTokens floorTokens (adjustedOccupancyTokens recordedTokens freedTokens floorTokens) := by
+  unfold adjustedOccupancyTokens_pre adjustedOccupancyTokens_post adjustedOccupancyTokens
+  bv_decide
+
 /-- Precondition of `Compaction.nextKeepBudget(_:)`. -/
 def nextKeepBudget_pre (keep : Int64) : Prop :=
   (keep ≥ 1)
@@ -131,6 +149,24 @@ theorem rawSuffixStart_spec (totalBytes : Int64) (maximumBytes : Int64) :
   unfold rawSuffixStart_pre rawSuffixStart_post rawSuffixStart
   bv_decide
 
+/-- Precondition of `ModelChoices.canFoldSameRootOffers(accountCount:sameThinking:sameWindow:)`. -/
+def canFoldSameRootOffers_pre (accountCount : Int64) (sameThinking : Int64) (sameWindow : Int64) : Prop :=
+  (accountCount ≥ 1) ∧ (sameThinking ≥ 0) ∧ (sameThinking ≤ 1) ∧ (sameWindow ≥ 0) ∧ (sameWindow ≤ 1)
+
+/-- Postcondition of `ModelChoices.canFoldSameRootOffers(accountCount:sameThinking:sameWindow:)`. -/
+def canFoldSameRootOffers_post (accountCount : Int64) (sameThinking : Int64) (sameWindow : Int64) (result : Int64) : Prop :=
+  (result ≥ 0) ∧ (result ≤ 1) ∧ ((accountCount = 1) → (result = 0)) ∧ ((sameThinking = 0) → (result = 0)) ∧ ((sameWindow = 0) → (result = 0)) ∧ ((((accountCount > 1) ∧ (sameThinking = 1)) ∧ (sameWindow = 1)) → (result = 1))
+
+/-- Executable Lean 4 model lifted from `ModelChoices.canFoldSameRootOffers(accountCount:sameThinking:sameWindow:)`. -/
+def canFoldSameRootOffers (accountCount : Int64) (sameThinking : Int64) (sameWindow : Int64) : Int64 :=
+  (if (((accountCount > 1) ∧ (sameThinking = 1)) ∧ (sameWindow = 1)) then 1 else 0)
+
+/-- Kernel-checked functional specification theorem for `ModelChoices.canFoldSameRootOffers(accountCount:sameThinking:sameWindow:)`. -/
+theorem canFoldSameRootOffers_spec (accountCount : Int64) (sameThinking : Int64) (sameWindow : Int64) :
+    canFoldSameRootOffers_pre accountCount sameThinking sameWindow → canFoldSameRootOffers_post accountCount sameThinking sameWindow (canFoldSameRootOffers accountCount sameThinking sameWindow) := by
+  unfold canFoldSameRootOffers_pre canFoldSameRootOffers_post canFoldSameRootOffers
+  bv_decide
+
 /-- Precondition of `LaneRouting.targetLane(currentLane:commandScope:)`. -/
 def targetLane_pre (currentLane : Int64) (commandScope : Int64) : Prop :=
   (currentLane ≥ 0) ∧ (commandScope ≥ 0) ∧ (commandScope ≤ 2)
@@ -149,22 +185,40 @@ theorem targetLane_spec (currentLane : Int64) (commandScope : Int64) :
   unfold targetLane_pre targetLane_post targetLane
   bv_decide
 
-/-- Precondition of `LaneRouting.escapeAction(laneKind:stripSelected:focusedWorks:mainWaits:leaveArmed:)`. -/
-def escapeAction_pre (laneKind : Int64) (stripSelected : Int64) (focusedWorks : Int64) (mainWaits : Int64) (leaveArmed : Int64) : Prop :=
-  (laneKind ≥ 0) ∧ (laneKind ≤ 2) ∧ (stripSelected ≥ 0) ∧ (stripSelected ≤ 1) ∧ (focusedWorks ≥ 0) ∧ (focusedWorks ≤ 1) ∧ (mainWaits ≥ 0) ∧ (mainWaits ≤ 1) ∧ (leaveArmed ≥ 0) ∧ (leaveArmed ≤ 1)
+/-- Precondition of `LaneRouting.escapeAction(laneKind:stripSelected:runnersOpen:focusedWorks:mainWaits:leaveArmed:)`. -/
+def escapeAction_pre (laneKind : Int64) (stripSelected : Int64) (runnersOpen : Int64) (focusedWorks : Int64) (mainWaits : Int64) (leaveArmed : Int64) : Prop :=
+  (laneKind ≥ 0) ∧ (laneKind ≤ 2) ∧ (stripSelected ≥ 0) ∧ (stripSelected ≤ 1) ∧ (runnersOpen ≥ 0) ∧ (runnersOpen ≤ 1) ∧ (focusedWorks ≥ 0) ∧ (focusedWorks ≤ 1) ∧ (mainWaits ≥ 0) ∧ (mainWaits ≤ 1) ∧ (leaveArmed ≥ 0) ∧ (leaveArmed ≤ 1)
 
-/-- Postcondition of `LaneRouting.escapeAction(laneKind:stripSelected:focusedWorks:mainWaits:leaveArmed:)`. -/
-def escapeAction_post (laneKind : Int64) (stripSelected : Int64) (focusedWorks : Int64) (mainWaits : Int64) (leaveArmed : Int64) (result : Int64) : Prop :=
-  (result ≥ 0) ∧ (result ≤ 5) ∧ ((stripSelected = 1) → (result = 0)) ∧ ((((((stripSelected = 0) ∧ (laneKind = 2)) ∧ (focusedWorks = 0)) ∧ (mainWaits = 0)) ∧ (leaveArmed = 0)) → (result = 3)) ∧ ((((((stripSelected = 0) ∧ (laneKind = 2)) ∧ (focusedWorks = 0)) ∧ (mainWaits = 0)) ∧ (leaveArmed = 1)) → (result = 4))
+/-- Postcondition of `LaneRouting.escapeAction(laneKind:stripSelected:runnersOpen:focusedWorks:mainWaits:leaveArmed:)`. -/
+def escapeAction_post (laneKind : Int64) (stripSelected : Int64) (runnersOpen : Int64) (focusedWorks : Int64) (mainWaits : Int64) (leaveArmed : Int64) (result : Int64) : Prop :=
+  (result ≥ 0) ∧ (result ≤ 5) ∧ ((stripSelected = 1) → (result = 0)) ∧ ((((stripSelected = 0) ∧ (laneKind = 0)) ∧ (runnersOpen = 1)) → (result = 0)) ∧ (((((((stripSelected = 0) ∧ (laneKind = 2)) ∧ (mainWaits = 0)) ∧ (runnersOpen = 0)) ∧ (focusedWorks = 0)) ∧ (leaveArmed = 0)) → (result = 3)) ∧ (((((((stripSelected = 0) ∧ (laneKind = 2)) ∧ (mainWaits = 0)) ∧ (runnersOpen = 0)) ∧ (focusedWorks = 0)) ∧ (leaveArmed = 1)) → (result = 4))
 
-/-- Executable Lean 4 model lifted from `LaneRouting.escapeAction(laneKind:stripSelected:focusedWorks:mainWaits:leaveArmed:)`. -/
-def escapeAction (laneKind : Int64) (stripSelected : Int64) (focusedWorks : Int64) (mainWaits : Int64) (leaveArmed : Int64) : Int64 :=
-  if (stripSelected = 1) then 0 else if (laneKind = 1) then 1 else if (laneKind = 2) then if (mainWaits = 1) then 2 else if (focusedWorks = 1) then 5 else (if (leaveArmed = 1) then 4 else 3) else (if (focusedWorks = 1) then 5 else 0)
+/-- Executable Lean 4 model lifted from `LaneRouting.escapeAction(laneKind:stripSelected:runnersOpen:focusedWorks:mainWaits:leaveArmed:)`. -/
+def escapeAction (laneKind : Int64) (stripSelected : Int64) (runnersOpen : Int64) (focusedWorks : Int64) (mainWaits : Int64) (leaveArmed : Int64) : Int64 :=
+  if (stripSelected = 1) then 0 else if (laneKind = 1) then 1 else if (laneKind = 2) then if (mainWaits = 1) then 2 else if (runnersOpen = 1) then 0 else if (focusedWorks = 1) then 5 else (if (leaveArmed = 1) then 4 else 3) else if (runnersOpen = 1) then 0 else (if (focusedWorks = 1) then 5 else 0)
 
-/-- Kernel-checked functional specification theorem for `LaneRouting.escapeAction(laneKind:stripSelected:focusedWorks:mainWaits:leaveArmed:)`. -/
-theorem escapeAction_spec (laneKind : Int64) (stripSelected : Int64) (focusedWorks : Int64) (mainWaits : Int64) (leaveArmed : Int64) :
-    escapeAction_pre laneKind stripSelected focusedWorks mainWaits leaveArmed → escapeAction_post laneKind stripSelected focusedWorks mainWaits leaveArmed (escapeAction laneKind stripSelected focusedWorks mainWaits leaveArmed) := by
+/-- Kernel-checked functional specification theorem for `LaneRouting.escapeAction(laneKind:stripSelected:runnersOpen:focusedWorks:mainWaits:leaveArmed:)`. -/
+theorem escapeAction_spec (laneKind : Int64) (stripSelected : Int64) (runnersOpen : Int64) (focusedWorks : Int64) (mainWaits : Int64) (leaveArmed : Int64) :
+    escapeAction_pre laneKind stripSelected runnersOpen focusedWorks mainWaits leaveArmed → escapeAction_post laneKind stripSelected runnersOpen focusedWorks mainWaits leaveArmed (escapeAction laneKind stripSelected runnersOpen focusedWorks mainWaits leaveArmed) := by
   unfold escapeAction_pre escapeAction_post escapeAction
+  bv_decide
+
+/-- Precondition of `LaneRouting.statusOwnerThread(laneKind:threadID:parentThreadID:)`. -/
+def statusOwnerThread_pre (laneKind : Int64) (threadID : Int64) (parentThreadID : Int64) : Prop :=
+  (laneKind ≥ 0) ∧ (laneKind ≤ 2) ∧ (threadID ≥ 0) ∧ (parentThreadID ≥ 0) ∧ ((laneKind = 2) → (threadID > 0))
+
+/-- Postcondition of `LaneRouting.statusOwnerThread(laneKind:threadID:parentThreadID:)`. -/
+def statusOwnerThread_post (laneKind : Int64) (threadID : Int64) (parentThreadID : Int64) (result : Int64) : Prop :=
+  (result ≥ 0) ∧ ((laneKind = 0) → (result = 0)) ∧ ((laneKind = 2) → (result = threadID)) ∧ (((laneKind = 1) ∧ (parentThreadID > 0)) → (result = parentThreadID)) ∧ (((laneKind = 1) ∧ (parentThreadID = 0)) → (result = 0))
+
+/-- Executable Lean 4 model lifted from `LaneRouting.statusOwnerThread(laneKind:threadID:parentThreadID:)`. -/
+def statusOwnerThread (laneKind : Int64) (threadID : Int64) (parentThreadID : Int64) : Int64 :=
+  if (laneKind = 2) then threadID else if (laneKind = 1) then parentThreadID else 0
+
+/-- Kernel-checked functional specification theorem for `LaneRouting.statusOwnerThread(laneKind:threadID:parentThreadID:)`. -/
+theorem statusOwnerThread_spec (laneKind : Int64) (threadID : Int64) (parentThreadID : Int64) :
+    statusOwnerThread_pre laneKind threadID parentThreadID → statusOwnerThread_post laneKind threadID parentThreadID (statusOwnerThread laneKind threadID parentThreadID) := by
+  unfold statusOwnerThread_pre statusOwnerThread_post statusOwnerThread
   bv_decide
 
 /-- Precondition of `CodemodeLimiter.initialPlaces(_:)`. -/

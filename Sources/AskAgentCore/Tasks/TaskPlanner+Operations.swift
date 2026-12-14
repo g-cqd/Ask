@@ -43,7 +43,9 @@ extension TaskPlanner {
         record(added: task.id)
     }
 
-    mutating func edit(_ ref: ListRef, title rawTitle: String?, detail rawDetail: String?, tags: [String]?) throws(Refusal) {
+    mutating func edit(_ ref: ListRef, title rawTitle: String?, detail rawDetail: String?, tags: [String]?)
+        throws(Refusal)
+    {
         guard rawTitle != nil || rawDetail != nil || tags != nil else {
             throw Refusal(reason: "edit takes a title, a detail or tags.")
         }

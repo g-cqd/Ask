@@ -21,35 +21,53 @@ extension AgentConversation {
             model = mainModel
             level = mainLevel
         }
+        let pinnedEffort = Self.pinnedAgyThinkingLevel(for: model)
+        let effectiveLevel = level == .providerDefault ? (pinnedEffort ?? .providerDefault) : level
         let descriptor = await ThinkingDiscovery.descriptor(for: model, environment: LaunchEnvironment.values)
         guard let options = ThinkingOptions.choices(for: model.provider, descriptor: descriptor) else { return [] }
         var rows = [
             ChoiceRow(
                 label: "default",
-                detail: "what the provider does when nothing is asked",
+                detail: pinnedEffort.map { "pinned by variant (\($0.rawValue))" }
+                    ?? "what the provider does when nothing is asked",
                 arguments: "default",
-                isCurrent: level == .providerDefault
+                isCurrent: effectiveLevel == .providerDefault
             )
         ]
         for option in options.levels {
             var notes: [String] = []
-            if option == options.serverDefault { notes.append("the server's default") }
+            if option == pinnedEffort {
+                notes.append("pinned by variant")
+            } else if option == options.serverDefault {
+                notes.append("the server's default")
+            }
             if !options.verified { notes.append("unverified") }
             rows.append(
                 ChoiceRow(
                     label: option.rawValue,
                     detail: notes.joined(separator: " · "),
                     arguments: option.rawValue,
-                    isCurrent: level == option
+                    isCurrent: effectiveLevel == option
                 )
             )
         }
         return rows
     }
 
-    /// Whether the model now in force takes any thinking level, so a model choice can go on to ask for one.
+    /// Returns the fixed thinking effort baked into a pinned Antigravity variant ID (`<family>-<effort>`), or nil for a family/other model.
+    static func pinnedAgyThinkingLevel(for model: ResolvedModel) -> ThinkingLevel? {
+        guard model.provider == .agy else { return nil }
+        let base = AgyRequestEncoder.familyBase(of: model.model)
+        guard base != model.model else { return nil }
+        let suffix = String(model.model.dropFirst(base.count + 1))
+        return ThinkingLevel(rawValue: suffix)
+    }
+
+    /// Whether the model now in force takes a changeable thinking level, so a model choice can go on to ask for one.
+    /// A pinned Antigravity variant (`claude-opus-5-5-high`) already carries its effort in its ID, so `/model` does not prompt again.
     func modelTakesThinking() async -> Bool {
         let model = current.withLock { $0.settings.model }
+        if Self.pinnedAgyThinkingLevel(for: model) != nil { return false }
         let descriptor = await ThinkingDiscovery.descriptor(for: model, environment: LaunchEnvironment.values)
         return ThinkingOptions.choices(for: model.provider, descriptor: descriptor).map { !$0.levels.isEmpty } ?? false
     }
@@ -101,7 +119,8 @@ extension AgentConversation {
         let word = arguments.trimmingCharacters(in: .whitespaces)
         let modelWord = thread.model ?? current.withLock { $0.settings.configuration.threads.value.threadModel }
         if word.isEmpty {
-            let resolved = (try? await settings(forModel: modelWord, thinking: thread.thinking))
+            let resolved =
+                (try? await settings(forModel: modelWord, thinking: thread.thinking))
                 ?? current.withLock { $0.settings }
             let whose = thread.thinking != nil ? "its own" : "the conversation's"
             say(
@@ -118,6 +137,8 @@ extension AgentConversation {
             threads.setThinking(id, to: nil)
             recordThinking(id, nil)
             let fallback = current.withLock { $0.settings.configuration.thinking.value }
+            let resolvedModel = await threadResolvedModel(thread.model)
+            update(.thread(id: id, .labelVariants(resolvedModel.statusLabelForms(thinking: fallback))))
             say("\(id) thinking reset to the conversation's (\(fallback)); main keeps its thinking.", false)
             return
         }
@@ -134,6 +155,7 @@ extension AgentConversation {
         }
         threads.setThinking(id, to: level)
         recordThinking(id, level)
+        update(.thread(id: id, .labelVariants(resolved.model.statusLabelForms(thinking: level))))
         let when = thread.state.isActive ? "from its next run" : "from its next message"
         say(
             "\(id) thinks at \(resolved.configuration.thinking.value) \(when); main keeps its thinking.",

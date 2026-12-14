@@ -48,7 +48,7 @@ struct TaskPlannerTests {
         )
         #expect(refusal([.add(TaskDraft(title: "two\nlines"))])?.contains("one line") == true)
         #expect(refusal([.add(TaskDraft(title: String(repeating: "x", count: 121)))])?.contains("at most 120") == true)
-        let longWords = Array(repeating: "word", count: 30).joined(separator: " ") // 149 chars with spaces
+        let longWords = Array(repeating: "word", count: 30).joined(separator: " ")  // 149 chars with spaces
         let (splitList, _) = try planned([.add(TaskDraft(title: longWords, detail: "existing detail"))])
         let added = try #require(splitList.task(1))
         #expect(added.title.count <= ListLimits.titleLength)

@@ -106,33 +106,28 @@ extension ScreenComposer {
         // The folder ask works in (notes n6 and n63): shortened, then dropped, before the context's use is.
         let path = state.statusPath.isEmpty ? nil : StatusSegment(state.statusPath, priority: 35)
         if let path, state.statusPathSide == .leading { pieces.append(path) }
-        // In a thread's lane, the model that answers there (owner, 2026-11-26).
-        let threadLabel = state.lane.flatMap { $0.isThread ? state.threadLabels[$0.id] : nil }
+        // In a thread's lane, or a job lane owned by/opened from a thread, show that thread's model and context occupancy.
+        let ownerThreadID = LaneRouting.statusThreadID(for: state)
+        let threadLabel = ownerThreadID.flatMap { state.threadLabels[$0] }
         var label = StatusSegment(
             threadLabel ?? (state.labelVariants.isEmpty ? [state.label] : state.labelVariants),
             priority: 90
         )
         label.carries = true
         pieces.append(label)
-        if !state.context.isEmpty { pieces.append(StatusSegment(state.context, priority: 40)) }
+        let activeContext: String
+        if let ownerThreadID {
+            activeContext = state.threadContexts[ownerThreadID] ?? ""
+        } else {
+            activeContext = state.context
+        }
+        if !activeContext.isEmpty { pieces.append(StatusSegment(activeContext, priority: 40)) }
         if !state.detail.isEmpty { pieces.append(StatusSegment(state.detail, priority: 20)) }
         // The last turn's cost, after the session's: the first to go when the line is short (roadmap 0239).
         if let spend = state.turnSpend {
             pieces.append(StatusSegment(spend.forms(localized: state.blocks.localizedDurations), priority: 18))
         }
-        if state.quitArmedAt != nil {
-            pieces.append(StatusSegment(["press Ctrl+C again to quit", "ctrl+c again to quit"], priority: 80))
-        }
-        if let armed = state.abortArmedAction {
-            pieces.append(
-                StatusSegment(["press \(armed) again to abort", "\(armed.lowercased()) again to abort"], priority: 82)
-            )
-        }
-        if state.leaveLaneArmedAt != nil {
-            pieces.append(
-                StatusSegment(["press Esc again or /main for main", "esc again for main"], priority: 82)
-            )
-        }
+        pieces += armedPieces(for: state)
         if state.scrollback > 0 {
             let noun = state.scrollback == 1 ? "line" : "lines"
             pieces.append(StatusSegment("\(state.scrollback) \(noun) below", priority: 60, target: .below))
@@ -149,6 +144,24 @@ extension ScreenComposer {
             pieces.append(StatusSegment(text, priority: 50, target: .runners))
         }
         return pieces + trailing(for: state, path: path)
+    }
+
+    private static func armedPieces(for state: ScreenState) -> [StatusSegment] {
+        var out: [StatusSegment] = []
+        if state.quitArmedAt != nil {
+            out.append(StatusSegment(["press Ctrl+C again to quit", "ctrl+c again to quit"], priority: 80))
+        }
+        if let armed = state.abortArmedAction {
+            out.append(
+                StatusSegment(["press \(armed) again to abort", "\(armed.lowercased()) again to abort"], priority: 82)
+            )
+        }
+        if state.leaveLaneArmedAt != nil {
+            out.append(
+                StatusSegment(["press Esc again or /main for main", "esc again for main"], priority: 82)
+            )
+        }
+        return out
     }
 
     /// The git state's forms with the branch's pull request after each: `main · 3 changed · #42`, down to `main #42`.

@@ -153,7 +153,8 @@ package struct RunSettings: Equatable {
         let provider = model.connection?.name ?? model.providerName
         let named = "\(provider)/\(model.model)"
         let effort = configuration.thinking.value
-        var forms = effort == .providerDefault ? [] : ["\(named)/\(effort)"]
+        let duplicatesSuffix = effort != .providerDefault && model.model.hasSuffix("-\(effort.rawValue)")
+        var forms = (effort == .providerDefault || duplicatesSuffix) ? [] : ["\(named)/\(effort)"]
         forms += [named, model.model]
         let mark = verbose ? "⛨ " : ""
         var seen: Set<String> = []

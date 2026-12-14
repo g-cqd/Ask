@@ -1,7 +1,7 @@
 internal import AskAI
-internal import Contracts
 internal import AskAgentCore
 internal import AskTUI
+internal import Contracts
 internal import Synchronization
 
 /// A thread merges into its parent (roadmap 0195) only when the person runs `/merge` in its lane (note n52, the owner's choice of

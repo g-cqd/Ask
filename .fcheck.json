@@ -10,6 +10,8 @@
       "verify": false
     },
     "require": [
+      "smt2:adjustedOccupancyTokens",
+      "smt2:canFoldSameRootOffers",
       "smt2:clampedFirstLine",
       "smt2:clampedImageCount",
       "smt2:clampedLastLine",
@@ -26,6 +28,7 @@
       "smt2:nextReasoningBound",
       "smt2:nextRingIndex",
       "smt2:rawSuffixStart",
+      "smt2:statusOwnerThread",
       "smt2:targetLane",
       "smt2:titleSplitCut",
       "smt2:uncachedPromptTokens",

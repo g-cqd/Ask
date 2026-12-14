@@ -30,7 +30,8 @@ extension AgentConversation {
     func routeThread(_ name: String, own: String?, update: @Sendable (ConversationUpdate) -> Void) async throws {
         guard let thread = threads.thread(name) else { return }
         let model = await threadResolvedModel(own)
-        update(.thread(id: name, .labelVariants(model.statusLabelForms)))
+        let effort = thread.thinking ?? current.withLock { $0.settings.configuration.thinking.value }
+        update(.thread(id: name, .labelVariants(model.statusLabelForms(thinking: effort))))
         let before = thread.recorder.destination
         try thread.recorder.select(SessionRouting.destination(model), explicitlySelected: true)
         Self.noteModelChange(from: before, in: thread.recorder) { update(.thread(id: name, $0)) }
