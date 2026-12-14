@@ -10,12 +10,45 @@ extension AgentConversation {
     func shell(_ command: String, sends: Bool, update: @escaping @Sendable (ConversationUpdate) -> Void) -> Task<
         Void, Never
     > {
+        runPersonShell(command, owner: nil, sends: sends, laneUpdate: update) { [self] report in
+            if sends {
+                update(.submitPrompt(report))
+            } else {
+                self.shellReports.withLock { $0.append(report) }
+            }
+        }
+    }
+
+    /// Runs the person's `!` or `!!` command inside thread `id`'s lane, keeping its block and output inside that thread.
+    func threadShell(
+        _ id: String,
+        command: String,
+        sends: Bool,
+        update: @escaping @Sendable (ConversationUpdate) -> Void
+    ) -> Task<Void, Never> {
+        let laneUpdate: @Sendable (ConversationUpdate) -> Void = { update(.thread(id: id, $0)) }
+        return runPersonShell(command, owner: id, sends: sends, laneUpdate: laneUpdate) { [self] report in
+            if sends {
+                self.sendToThread(id, text: report, update: update)
+            } else {
+                self.threads.addShellReport(report, to: id)
+            }
+        }
+    }
+
+    private func runPersonShell(
+        _ command: String,
+        owner: String?,
+        sends: Bool,
+        laneUpdate: @escaping @Sendable (ConversationUpdate) -> Void,
+        deliverReport: @escaping @Sendable (String) -> Void
+    ) -> Task<Void, Never> {
         let settings = current.withLock { $0.settings }
         let narrowed = narrowing.policy
         let jobs = jobs
         return Task {
             let id = "person-" + UUID().uuidString
-            update(
+            laneUpdate(
                 .toolStarted(
                     name: "!",
                     summary: "",
@@ -31,9 +64,11 @@ extension AgentConversation {
                 sandbox: narrowed.map { settings.sandbox.intersecting($0) } ?? settings.sandbox,
                 commandEnvironment: settings.commandEnvironment
             )
-            let output = await BashTool(jobs: jobs, commandEnvironment: settings.commandEnvironment)
-                .runForPerson(command, shell: LaunchEnvironment.values["SHELL"], in: context)
-            update(
+            let output = await JobOwner.$current.withValue(owner) {
+                await BashTool(jobs: jobs, commandEnvironment: settings.commandEnvironment)
+                    .runForPerson(command, shell: LaunchEnvironment.values["SHELL"], in: context)
+            }
+            laneUpdate(
                 .toolFinished(
                     output.isError ? .failed(TextLines.last(of: output.content) ?? "") : .succeeded,
                     output: output.content,
@@ -42,11 +77,7 @@ extension AgentConversation {
                 )
             )
             let report = ShellReport.text(command: command, output: output.content, job: output.backgroundJob)
-            if sends {
-                update(.submitPrompt(report))
-            } else {
-                shellReports.withLock { $0.append(report) }
-            }
+            deliverReport(report)
         }
     }
 

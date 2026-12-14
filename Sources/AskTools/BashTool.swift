@@ -18,6 +18,7 @@ internal import System
 public struct BashTool: ArgumentTool {
     public struct Arguments: Decodable, Sendable {
         let command: String
+        let cwd: String?
         let shell: String?
         let timeoutSeconds: Int?
         let waitForOutput: String?
@@ -25,7 +26,7 @@ public struct BashTool: ArgumentTool {
         let waitForPort: Int?
         let waitForFile: String?
         enum CodingKeys: String, CodingKey {
-            case command
+            case command, cwd
             case timeoutSeconds = "timeout_seconds"
             case yieldSeconds = "yield_seconds"
             case waitForOutput = "wait_for_output"
@@ -77,19 +78,20 @@ public struct BashTool: ArgumentTool {
     }
 
     public func run(_ arguments: Arguments, in context: ToolContext) async throws(ToolFailure) -> ToolOutput {
+        let runContext = try Self.resolveWorkingDirectory(arguments.cwd, in: context)
         let readiness = try ShellReadiness.select(
             output: arguments.waitForOutput,
             port: arguments.waitForPort,
             file: arguments.waitForFile,
-            in: context
+            in: runContext
         )
         if let shell = arguments.shell, !JobTable.isShell(shell) {
             throw ToolFailure(
                 "shell must name a shell's absolute path, such as /bin/bash; the command to run goes in command."
             )
         }
-        let shell = access.jobs.commandShell(arguments.shell, in: context)
-        let checked = await check(arguments.command, shell: shell, path: access.jobs.visiblePath(in: context))
+        let shell = access.jobs.commandShell(arguments.shell, in: runContext)
+        let checked = await check(arguments.command, shell: shell, path: access.jobs.visiblePath(in: runContext))
         try refuse(arguments.command, shell: shell, checked)
         let yield = arguments.yieldSeconds.map { Swift.min(Swift.max(1, $0), Self.maximumTimeout) }
         let timeout = Swift.min(Swift.max(1, arguments.timeoutSeconds ?? Self.defaultTimeout), Self.maximumTimeout)
@@ -100,11 +102,39 @@ public struct BashTool: ArgumentTool {
             readiness: readiness,
             yield: yield,
             limit: limit,
-            in: context
+            in: runContext
         )
         // Told when the command failed, where they may say why; a command that succeeded needs no lint.
         Self.annotate(&result, checked)
+        noteSwiftBuildOrTest(arguments.command, in: runContext.workingDirectory, result: &result)
         return result
+    }
+
+    private static func resolveWorkingDirectory(_ cwd: String?, in context: ToolContext) throws(ToolFailure)
+        -> ToolContext
+    {
+        guard let cwd else { return context }
+        let url = try FileTools.authorized(cwd, for: [.read], in: context)
+        var isDir = ObjCBool(false)
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) else {
+            throw ToolFailure("No directory at \(cwd).")
+        }
+        guard isDir.boolValue else {
+            throw ToolFailure("\(cwd) is not a directory.")
+        }
+        return context.inDirectory(url.path)
+    }
+
+    private func noteSwiftBuildOrTest(_ command: String, in directory: String, result: inout ToolOutput) {
+        let now = ContinuousClock.now
+        if !result.isError, command.contains("swift build") {
+            access.jobs.noteSwiftBuild(in: directory, at: now)
+        } else if command.contains("swift test"), !command.contains("--skip-build"),
+            access.jobs.hadRecentSwiftBuild(in: directory, now: now)
+        {
+            result.content +=
+                "\n[tip: swift build just ran here; pass --skip-build to swift test so SwiftPM does not rebuild]"
+        }
     }
 
     /// Starts `command` as a job and waits for it: until it ends, `readiness` holds, or `limit` seconds have passed.

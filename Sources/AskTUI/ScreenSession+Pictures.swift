@@ -20,7 +20,10 @@ extension ScreenSession {
                 )
             case .sendToThread(let id, let text):
                 let images = controller.state.pictures.images(in: text)
-                conversation.sendToThread(id, text: text, images: images) { sink.yield(.update($0)) }
+                conversation.sendToThread(id, text: text, images: images, followUp: false) { sink.yield(.update($0)) }
+            case .followUpThread(let id, let text):
+                let images = controller.state.pictures.images(in: text)
+                conversation.sendToThread(id, text: text, images: images, followUp: true) { sink.yield(.update($0)) }
             default: break
         }
     }

@@ -1,4 +1,5 @@
 internal import AskAI
+internal import Contracts
 internal import AskAgentCore
 internal import AskTUI
 internal import Synchronization
@@ -10,6 +11,11 @@ internal import Synchronization
 extension AgentConversation {
     /// Once thread `name`'s run has ended: a subagent merges if it is ready, or is held while one under it has not merged; a thread
     /// is left as its run ended, to go on with or to `/merge`. While ask quits, any waiting subagent caller is released so it cannot hang.
+    @Proof(
+        .realizes,
+        .tla("ThreadMergeTree!BottomUpMergeOrder"),
+        note: "holds parent subagent until all descendant threads under it have merged"
+    )
     func settle(_ name: String, update: @escaping @Sendable (ConversationUpdate) -> Void) async {
         guard let thread = threads.thread(name), let outcome = thread.outcome,
             thread.state != .merged, thread.state != .merging

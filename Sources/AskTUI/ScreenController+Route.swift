@@ -24,6 +24,7 @@ extension ScreenController {
                 // Any key but the second Ctrl+C ends the quit window (roadmap 0064): what was armed is read here, then cleared.
                 let armedAt = state.quitArmedAt
                 state.quitArmedAt = nil
+                disarmLeaveLane(unlessEscape: key)
                 let tappedAt = state.rightTappedAt
                 state.rightTappedAt = nil
                 if key.keyCode == Key.pageUp.rawValue {

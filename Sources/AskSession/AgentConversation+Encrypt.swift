@@ -50,6 +50,9 @@ extension AgentConversation {
             }
             if current.withLock({ $0.settings.configuration.taskScope.value }) == .session {
                 try lists.convert(to: format)
+                for runner in threads.runners where runner.kind == .agent {
+                    if let thread = threads.thread(runner.id) { try thread.lists.convert(to: format) }
+                }
             }
             update(
                 .notice(

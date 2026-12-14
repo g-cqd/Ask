@@ -73,12 +73,16 @@ extension ScreenController {
     }
 
     /// What is typed in a thread's lane goes to the thread, shown in its conversation; nil outside one.
-    mutating func sendToThread(_ text: String) -> [Effect]? {
+    mutating func sendToThread(_ text: String, followUp: Bool = false) -> [Effect]? {
         guard let lane = state.lane, lane.isThread else { return nil }
+        guard text.contains(where: { !$0.isWhitespace }) else {
+            state.transcript.addNotice("Give a message after /follow-up.", isError: true)
+            return []
+        }
         state.transcript.addUser(text)
         showPictures(of: text)
         state.scrollback = 0
-        return [.sendToThread(id: lane.id, text: text)]
+        return [followUp ? .followUpThread(id: lane.id, text: text) : .sendToThread(id: lane.id, text: text)]
     }
 
     private mutating func newThreadTranscript() -> Transcript {
@@ -91,9 +95,10 @@ extension ScreenController {
         switch update {
             // Not main's history of sent lines: the thread's task is its own.
             case .userPrompt(let text): state.transcript.addUser(text)
-            // The thread's own questions, asides and compaction blocks too (roadmap 0195): its view is the screen's here.
+            // The thread's own questions, choice summaries, drafts, asides and compaction blocks stay in its lane.
             case .assistantText, .thinkingText, .toolStarted, .toolFinished, .toolProgress, .jobOutput, .notice,
-                .askApproval, .askQuestions, .asideStarted, .asideFinished, .threadStarted, .threadMerged:
+                .choiceSummary, .detail, .fillDraft, .editDraft, .askApproval, .askQuestions, .asideStarted,
+                .asideFinished, .threadStarted, .threadMerged:
                 return apply(update)
             case .compacting(let active):
                 if active { startCompactionBlock() }

@@ -1,4 +1,5 @@
 internal import AskAI
+internal import Contracts
 
 /// The rules of compaction (roadmap 0030): when it is due, where the kept tail starts, and what the model is
 /// asked for. The loop does the requesting and recording.
@@ -74,13 +75,29 @@ public enum Compaction {
 
     /// Where the kept tail starts when a compaction must happen: the tail asked for if it leaves something to
     /// summarise, else the largest tail, halving from `bytes`, that does. Nil only when the context holds one turn.
+    /// Computes the next strictly smaller tail budget during compaction halving, returning `0` once `1` byte has been tried.
+    @Proof(.realizes, .smt2("nextKeepBudget"))
+    @Spec(
+        requires: ["keep >= 1"],
+        ensures: [
+            "result >= 0",
+            "result < keep",
+            "implies(keep == 1, result == 0)",
+            "implies(keep > 1, result >= 1)"
+        ]
+    )
+    static func nextKeepBudget(_ keep: Int) -> Int {
+        keep > 1 ? keep / 2 : 0
+    }
+
     static func cut(_ context: [SessionEntry], keepingAtMost bytes: Int) -> Int? {
         var keep = Swift.max(1, bytes)
         while true {
             if let index = cut(context, keepingRecentBytes: keep) { return index }
             // Never below one byte: a zero-byte tail would start past the end of the context.
-            guard keep > 1 else { return nil }
-            keep /= 2
+            let next = nextKeepBudget(keep)
+            guard next >= 1 else { return nil }
+            keep = next
         }
     }
 

@@ -1,6 +1,10 @@
 /// Each operation of ADR-0141 planned: what it changes, and what is already so.
 extension TaskPlanner {
-    mutating func add(_ draft: TaskDraft) throws(Refusal) {
+    mutating func add(_ rawDraft: TaskDraft) throws(Refusal) {
+        var draft = rawDraft
+        let split = Self.splitOverflowTitle(draft.title, detail: draft.detail)
+        draft.title = split.title
+        draft.detail = split.detail
         try Self.check(title: draft.title)
         try Self.check(detail: draft.detail)
         let tags = try Self.check(tags: draft.tags)
@@ -39,12 +43,21 @@ extension TaskPlanner {
         record(added: task.id)
     }
 
-    mutating func edit(_ ref: ListRef, title: String?, detail: String?, tags: [String]?) throws(Refusal) {
-        guard title != nil || detail != nil || tags != nil else {
+    mutating func edit(_ ref: ListRef, title rawTitle: String?, detail rawDetail: String?, tags: [String]?) throws(Refusal) {
+        guard rawTitle != nil || rawDetail != nil || tags != nil else {
             throw Refusal(reason: "edit takes a title, a detail or tags.")
         }
         let id = try resolveOne(ref)
         guard let task = list.task(id) else { return }
+        var title = rawTitle
+        var detail = rawDetail
+        if let givenTitle = rawTitle, givenTitle.count > ListLimits.titleLength {
+            let split = Self.splitOverflowTitle(givenTitle, detail: rawDetail ?? task.detail)
+            if split.title != givenTitle {
+                title = split.title
+                detail = split.detail
+            }
+        }
         if let title { try Self.check(title: title, in: list, except: id) }
         if let detail { try Self.check(detail: detail) }
         let newTitle = title.flatMap { $0 == task.title ? nil : $0 }

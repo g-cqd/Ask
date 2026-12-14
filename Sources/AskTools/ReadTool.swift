@@ -120,8 +120,35 @@ public struct ReadTool: ArgumentTool {
             )
         }
         let text = try FileTools.text(from: bytes, shownAs: arguments.path)
-        guard arguments.offset != nil || arguments.limit != nil else { return ToolOutput(text) }
         let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+        if let cache = context.readCache,
+            cache.checkAndRecord(
+                path: url.path,
+                offset: arguments.offset,
+                limit: arguments.limit,
+                bytes: bytes,
+                lineCount: lines.count
+            )
+        {
+            let rangeNote: String
+            if arguments.offset != nil || arguments.limit != nil {
+                let first = Self.clampedFirstLine(arguments.offset ?? 1)
+                let last = first <= lines.count
+                    ? Self.clampedLastLine(
+                        first: first,
+                        limit: min(Self.clampedFirstLine(arguments.limit ?? lines.count), lines.count),
+                        totalLines: lines.count
+                    )
+                    : lines.count
+                rangeNote = "lines \(first)–\(last) of \(lines.count)"
+            } else {
+                rangeNote = "\(lines.count) lines, \(bytes.count) bytes"
+            }
+            return ToolOutput(
+                "[\(arguments.path) is unchanged since your earlier read in this context (\(rangeNote)); reuse those lines.]"
+            )
+        }
+        guard arguments.offset != nil || arguments.limit != nil else { return ToolOutput(text) }
         let first = Self.clampedFirstLine(arguments.offset ?? 1)
         guard first <= lines.count else {
             return .error("\(arguments.path) has \(lines.count) lines; offset \(first) is past the end.")

@@ -23,12 +23,22 @@ extension AgentConversation {
 
     /// The loop threads run on (roadmap 0195): never main's `agentLoop()` (which carries main's handover and goal hook), so a
     /// `/model` or `/goal` in main cannot steal or trigger inside a running thread.
-    /// `model`: a thread's own, from `/model` in its lane (owner, 2026-11-26): its loop is built for it, not kept.
-    func threadLoop(model: String? = nil) async throws -> AgentLoop {
-        if let model {
-            let settings = try await settings(forModel: model)
+    /// `model`, `thinking` and `lists`: a thread's own overrides and session lists; when custom, the loop is built for that thread.
+    func threadLoop(
+        model: String? = nil,
+        thinking: ThinkingLevel? = nil,
+        lists: SessionTasks? = nil
+    ) async throws -> AgentLoop {
+        if model != nil || thinking != nil || lists != nil {
+            let word = model ?? current.withLock { $0.settings.configuration.threads.value.threadModel }
+            let settings: RunSettings
+            if word != nil || thinking != nil {
+                settings = try await self.settings(forModel: word, thinking: thinking)
+            } else {
+                settings = current.withLock { $0.settings }
+            }
             mcp.apply(settings.configuration.mcp.value.servers)
-            return try makeLoop(settings, loopHooks(settings))
+            return try makeLoop(settings, loopHooks(settings, lists: lists))
         }
         let (word, cached, base) = current.withLock {
             ($0.settings.configuration.threads.value.threadModel, $0.threadLoop, $0.settings)
@@ -50,14 +60,14 @@ extension AgentConversation {
 
     /// What a loop built for `settings` calls back into the conversation for.
     /// `subagents`: whether its model may start subagents; a subagent's loop may not (roadmap 0063: depth 1).
-    func loopHooks(_ settings: RunSettings, subagents: Bool = true) -> LoopHooks {
+    func loopHooks(_ settings: RunSettings, subagents: Bool = true, lists: SessionTasks? = nil) -> LoopHooks {
         let subagentStarter: SubagentTask.Starter = { [weak self] task in
             await self?.startSubagent(task) ?? .refused("ask is closing.")
         }
         return LoopHooks(
             approve: { [weak self] in await self?.approve($0) ?? false },
             narrowing: narrowing,
-            lists: lists,
+            lists: lists ?? self.lists,
             destructiveApprover: { [weak self] in await self?.approveDestructive($0) ?? false },
             callGate: callGate(for: settings),
             askPerson: { [weak self] in await self?.askPerson($0) },

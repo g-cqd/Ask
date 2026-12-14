@@ -75,11 +75,37 @@ public struct JobActionTool: ArgumentTool, JobTool {
         let job = try access.job(arguments.job)
         switch action {
             case .status:
+                let fresh = job.takeOutput()
                 let status = job.status
                 // A status that shows the end shows it to the model, which needs no telling then.
-                if status != .running { job.markEndReported() }
-                return ToolOutput(BashTool.body(job.takeOutput()) + "[\(job.id) status: \(status.description)]")
+                if status != .running {
+                    access.jobs.resetStatusPolls(for: job.id)
+                    job.markEndReported()
+                    return ToolOutput(BashTool.body(fresh) + "[\(job.id) status: \(status.description)]")
+                }
+                let streak = access.jobs.recordStatusPoll(for: job.id, printed: !fresh.isEmpty)
+                // Coalesce tight idle status-polling loops (>= 3 empty polls in a row) into a bounded 15 s event-driven wait.
+                guard streak < 3 else {
+                    let clock = access.clock
+                    let raced = try? await access.jobs.foreground.race {
+                        await JobWaiting.wait(for: job, needle: nil, seconds: 15, clock: clock)
+                    }
+                    let outcome = raced ?? .backgrounded
+                    if job.status != .running {
+                        access.jobs.resetStatusPolls(for: job.id)
+                        return JobWaiting.ended(job, headline: "[\(job.id) ended]")
+                    }
+                    let waited = job.takeOutput()
+                    if !waited.isEmpty { access.jobs.resetStatusPolls(for: job.id) }
+                    let headline =
+                        outcome == .backgrounded
+                        ? "[the person ended this wait; \(job.id) still running]"
+                        : "[\(job.id) status: running; waited 15 s to avoid busy polling — use action wait or go on meanwhile]"
+                    return ToolOutput(BashTool.body(waited) + headline, isError: outcome == .cancelled)
+                }
+                return ToolOutput(BashTool.body(fresh) + "[\(job.id) status: \(status.description)]")
             case .notify, .quiet:
+                access.jobs.resetStatusPolls(for: job.id)
                 if job.status != .running { return JobWaiting.ended(job, headline: "[\(job.id) had already ended]") }
                 job.notifyOnEnd(action == .notify)
                 let note =
@@ -87,6 +113,7 @@ public struct JobActionTool: ArgumentTool, JobTool {
                     ? "you will be told when it ends; go on meanwhile" : "you will not be told when it ends"
                 return ToolOutput(BashTool.body(job.takeOutput()) + "[\(job.id) still running; \(note)]")
             case .stop:
+                access.jobs.resetStatusPolls(for: job.id)
                 let wasRunning = job.status == .running
                 // The stop's result shows the end, so the model is not told of it again.
                 job.markEndReported()
@@ -97,6 +124,7 @@ public struct JobActionTool: ArgumentTool, JobTool {
                 // A stop that was asked for and happened is the tool succeeding, not the command failing.
                 return wasRunning && job.status == .stopped ? ToolOutput(result.content) : result
             case .input, .wait:
+                access.jobs.resetStatusPolls(for: job.id)
                 if action == .input { try job.sendInput(arguments.text, closing: arguments.closeInput == true) }
                 let seconds = Swift.min(Swift.max(1, arguments.timeoutSeconds ?? (action == .wait ? 60 : 1)), 600)
                 // The end only (ADR-0159): a text, a port or a file is waited for where the command starts, by bash. The person may end

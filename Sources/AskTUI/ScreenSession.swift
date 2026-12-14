@@ -155,7 +155,7 @@ final class ScreenSession {
     func perform(_ effect: ScreenController.Effect) async -> Bool {
         let sink = sink
         switch effect {
-            case .startRun, .queuePrompt, .sendToThread: send(effect)
+            case .startRun, .queuePrompt, .sendToThread, .followUpThread: send(effect)
             case .withdrawPrompt(let id):
                 sink.yield(.update(.promptWithdrawn(id: id, withdrawn: conversation.withdraw(id))))
             case .runCommand(let name, let arguments):
@@ -176,7 +176,7 @@ final class ScreenSession {
             case .armThreadQuestionTimer, .armQuitTimer, .armSandboxNoteTimer: Self.armTimer(effect, sink)
             case .readRunnerOutput(let id):
                 runnerOutput.watch(id, in: conversation, sink: sink)
-            case .startThread, .stopThread, .renameThread, .threadModel, .threadCommand, .mergeThread:
+            case .startThread, .stopThread, .renameThread, .threadModel, .threadCommand, .runThreadShell, .mergeThread:
                 Self.performThread(effect, conversation, sink)
             case .watchJob(let id):
                 jobOutput[id]?.cancel()
@@ -186,7 +186,11 @@ final class ScreenSession {
                 Task { sink.yield(.update(.skills(await conversation.skillCommands()))) }
             case .listChoices(let command):
                 let conversation = conversation
-                Task { sink.yield(.update(.choices(command: command, rows: await conversation.choices(for: command)))) }
+                let lane = controller.state.lane.flatMap { $0.isThread ? $0.id : nil }
+                Task {
+                    let rows = await conversation.choices(for: command, inLane: lane)
+                    sink.yield(.update(.choices(command: command, rows: rows)))
+                }
             case .commitConfig(let scope, let path, let value):
                 await conversation.commitConfig(scope: scope, path: path, value: value) { sink.yield(.update($0)) }
             case .answerInput(let id, let text):

@@ -1,4 +1,5 @@
 internal import AskAI
+internal import Contracts
 
 /// Light compaction (roadmap 0032, the owner's choice of 2026-11-12). Once the context reaches a trigger below the compaction
 /// threshold, a tool's output and the reasoning before the kept tail leave the request: an output becomes one line saying so, the
@@ -67,7 +68,12 @@ enum ContextClearing {
             else { return }
             if freed(context[(outputsBefore ?? 0) ..< cut]) >= Swift.max(minimumBytes, least) {
                 outputsBefore = cut
-                reasoningBefore = Swift.max(reasoningBefore, index + 1)
+                reasoningBefore = nextReasoningBound(
+                    previousReasoning: reasoningBefore,
+                    responseIndex: index,
+                    cut: cut,
+                    contextCount: context.count
+                )
             }
         }
         for index in firstNew(in: context) ..< context.count {
@@ -87,6 +93,38 @@ enum ContextClearing {
             }
         }
         return outputsBefore.map { Clearing(outputsBefore: $0, reasoningBefore: reasoningBefore) }
+    }
+
+    /// Computes the reasoning-strip boundary `reasoningBefore >= outputsBefore` past `responseIndex` so no turn signed
+    /// against the pre-clearing prefix replays a mismatched thinking block.
+    @Proof(.realizes, .smt2("nextReasoningBound"))
+    @Spec(
+        requires: [
+            "contextCount >= 1",
+            "contextCount <= 1_000_000_000",
+            "responseIndex >= 0",
+            "responseIndex < contextCount",
+            "cut > 0",
+            "cut <= responseIndex + 1",
+            "previousReasoning >= 0",
+            "previousReasoning <= contextCount"
+        ],
+        ensures: [
+            "result >= cut",
+            "result >= previousReasoning",
+            "result <= contextCount"
+        ]
+    )
+    static func nextReasoningBound(
+        previousReasoning: Int,
+        responseIndex: Int,
+        cut: Int,
+        contextCount: Int
+    ) -> Int {
+        let after = responseIndex + 1
+        let best = previousReasoning >= after ? previousReasoning : after
+        let clamped = best < cut ? cut : best
+        return clamped > contextCount ? contextCount : clamped
     }
 
     /// Whether a response of `size` tokens after one of `earlier` shows a clearing between them: smaller by an eighth, and by what the

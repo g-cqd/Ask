@@ -61,6 +61,7 @@ public struct WriteTool: ArgumentTool {
         }
         let url = try FileTools.authorized(arguments.path, for: [.write], in: context)
         try FileTools.write(content, to: url, shownAs: arguments.path, in: context)
+        context.readCache?.invalidate(path: url.path)
         return ToolOutput("Wrote \(content.utf8.count) bytes to \(arguments.path).")
     }
 }

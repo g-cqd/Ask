@@ -157,6 +157,8 @@ public struct ScreenState: Sendable, Equatable {
     /// When Esc/Ctrl+C was pressed while a turn was running: the status line asks for a second press to abort when confirmation is enabled.
     var abortArmedAt: ContinuousClock.Instant?
     var abortArmedAction: String?
+    /// When Esc was pressed in an idle thread lane: a second press within two seconds leaves to main (or `/main` leaves at once).
+    var leaveLaneArmedAt: ContinuousClock.Instant?
     /// Names the native-selection bypass while mouse reporting is enabled (ADR-0046).
     var nativeSelectionHint = ""
 

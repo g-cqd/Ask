@@ -7,11 +7,16 @@ internal import Synchronization
 extension AgentConversation {
     /// The lists the commands offer after their names.
     func choices(for command: String) async -> [ChoiceRow] {
+        await choices(for: command, inLane: focusedThread.withLock { $0 })
+    }
+
+    func choices(for command: String, inLane lane: String?) async -> [ChoiceRow] {
+        let activeLists = lane.flatMap { threads.thread($0)?.lists } ?? lists
         switch command {
             case "model":
                 let (model, project) = current.withLock { ($0.settings.model, $0.settings.workspace) }
                 // In a thread's lane, the model that answers there (owner, 2026-11-27).
-                let shown = await focusedThreadModel() ?? model
+                let shown = await threadModelForLane(lane) ?? model
                 return await ModelChoices.rows(current: shown, project: project, environment: LaunchEnvironment.values)
             case "config":
                 let user = configEditorPath(.user)
@@ -24,7 +29,7 @@ extension AgentConversation {
             case "resume": return sessionRows()
             case "threads": return threadRows()
             case "rewind", "tree": return treeRows()
-            case "thinking": return await thinkingRows()
+            case "thinking": return await thinkingRows(inLane: lane)
             case "login": return LoginChoices.rows()
             case "logout": return logoutRows()
             case "encrypt":
@@ -32,30 +37,32 @@ extension AgentConversation {
                     ChoiceRow(label: "on", detail: "encrypt this session's file", arguments: "on"),
                     ChoiceRow(label: "off", detail: "keep it unencrypted", arguments: "off")
                 ]
-            case "tasks": return taskRows()
-            case "notes": return ideaRows(includeAll: true)
-            case "notes:show", "notes:edit", "notes:delete": return ideaRows(includeAll: false)
-            case "#": return referenceRows()
+            case "tasks": return taskRows(in: activeLists)
+            case "notes": return ideaRows(includeAll: true, in: activeLists)
+            case "notes:show", "notes:edit", "notes:delete": return ideaRows(includeAll: false, in: activeLists)
+            case "#": return referenceRows(in: activeLists)
             case let server where server.hasPrefix("@"): return await resourceRows(String(server.dropFirst()))
             default: return []
         }
     }
 
     /// Each task, to show it in full, and the whole list with the done ones.
-    private func taskRows() -> [ChoiceRow] {
-        guard let list = try? lists.board.current() else { return [] }
+    private func taskRows(in targetLists: SessionTasks? = nil) -> [ChoiceRow] {
+        let active = targetLists ?? lists
+        guard let list = try? active.board.current() else { return [] }
         return Self.listRows(list.tasks.map { ($0.name, list.line($0)) }, all: "every task, done ones too")
     }
 
     /// The tasks not done and the ideas still open, for `#` (roadmap 0186): `#t3` and `#i2`, each with its line.
-    private func referenceRows() -> [ChoiceRow] {
+    private func referenceRows(in targetLists: SessionTasks? = nil) -> [ChoiceRow] {
+        let active = targetLists ?? lists
         let tasks =
-            ((try? lists.board.current()) ?? nil)
+            ((try? active.board.current()) ?? nil)
             .map { list in
                 list.tasks.filter { $0.state != .done }.map { (name: "#" + $0.name, line: list.line($0)) }
             } ?? []
         let ideas =
-            ((try? lists.ideas.current()) ?? nil)
+            ((try? active.ideas.current()) ?? nil)
             .map { list in
                 list.ideas.filter(\.state.isOpen).map { (name: "#" + $0.name, line: list.line($0)) }
             } ?? []

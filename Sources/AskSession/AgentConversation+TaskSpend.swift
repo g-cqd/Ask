@@ -6,8 +6,17 @@ extension AgentConversation {
     /// After a `tasks` call, a line for each task it made done that was in progress first: what the session spent meanwhile (roadmap
     /// 0239). Said once for each time a task is done; a task made done without being started says nothing, having no span.
     func sayTaskSpend(update: @escaping @Sendable (ConversationUpdate) -> Void) {
-        guard let tree = session.withLock({ $0?.tree }), let list = (try? lists.board.current()) ?? nil else { return }
-        let fresh = lists.costSaid.withLock { said in
+        guard let tree = session.withLock({ $0?.tree }) else { return }
+        sayTaskSpend(in: lists, tree: tree, update: update)
+    }
+
+    func sayTaskSpend(
+        in sessionLists: SessionTasks,
+        tree: SessionTree,
+        update: @Sendable (ConversationUpdate) -> Void
+    ) {
+        guard let list = (try? sessionLists.board.current()) ?? nil else { return }
+        let fresh = sessionLists.costSaid.withLock { said in
             list.tasks.filter { task in
                 guard task.state == .done, let closed = task.finished ?? task.closed, said[task.id] != closed else {
                     return false

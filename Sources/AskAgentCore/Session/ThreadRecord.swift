@@ -13,6 +13,8 @@ public struct ThreadRecord: Sendable, Equatable {
         case renamed
         /// It works with `model` from here, as `/model` in its lane chose it; no `model` takes its own away (owner, 2026-11-27).
         case model
+        /// It works with `thinking` from here, as `/thinking` in its lane chose it; nil when reset to the conversation's.
+        case thinking
     }
 
     public var event: Event
@@ -27,6 +29,8 @@ public struct ThreadRecord: Sendable, Equatable {
     public var subagent: String?
     /// On a ``Event/model``: the word `/model` was given, such as `claude-opus-5-5` or `codex/gpt-6`; nil when it was reset.
     public var model: String?
+    /// On a ``Event/thinking``: the effort's raw value (`low`, `medium`, `high`, `xhigh`, `max`, `none`, `default`); nil when reset.
+    public var thinking: String?
 
     /// The id a ``Event/renamed`` record names the conversation itself by (note n60), which no thread has: threads are `thread-N`.
     public static let conversation = "conversation"
@@ -67,6 +71,13 @@ public struct ThreadRecord: Sendable, Equatable {
     public static func model(_ id: String, _ model: String?) -> ThreadRecord {
         var record = ThreadRecord(.model, id: id)
         record.model = model
+        return record
+    }
+
+    /// `id` works with `thinking` from here; nil for back to the conversation's.
+    public static func thinking(_ id: String, _ thinking: String?) -> ThreadRecord {
+        var record = ThreadRecord(.thinking, id: id)
+        record.thinking = thinking
         return record
     }
 

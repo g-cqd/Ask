@@ -43,7 +43,9 @@ extension AgentConversation {
             update(.runners(threads.runners))
             if outcome != .stopped, !threads.isQuitting, !threads.isHeldTogether(name), let next = leftover.first {
                 self.runThread(name, next.text, images: next.images, update: update)
-                for extra in leftover.dropFirst() { _ = threads.steer(name, with: extra.text, images: extra.images) }
+                for extra in leftover.dropFirst() {
+                    _ = threads.steer(name, with: extra.text, images: extra.images, delivery: extra.delivery)
+                }
                 return
             }
             await self.settle(name, update: update)
@@ -59,9 +61,11 @@ extension AgentConversation {
         update: @escaping @Sendable (ConversationUpdate) -> Void
     ) async -> String {
         let laneUpdate: @Sendable (ConversationUpdate) -> Void = { update(.thread(id: name, $0)) }
-        let trusted = attachingNewlyTrustedSkills(text, update: laneUpdate)
+        let withShell = threads.attachingShellReports(text, for: name)
+        let trusted = attachingNewlyTrustedSkills(withShell, update: laneUpdate)
         let withResources = await mcp.attachResources(trusted)
-        let withLists = lists.attachReferences(withResources)
+        let threadLists = threads.thread(name)?.lists ?? lists
+        let withLists = threadLists.attachReferences(withResources)
         let withForge = await attachingForgeReferences(withLists, update: laneUpdate)
         return threads.attachReports(withForge, for: name)
     }
@@ -79,19 +83,24 @@ extension AgentConversation {
         let laneUpdate: @Sendable (ConversationUpdate) -> Void = { update(.thread(id: name, $0)) }
         do {
             if !isSubagent {
-                await refreshSettings(update: update)
+                await refreshSettings(update: update, noticeUpdate: laneUpdate)
                 noticeUntrustedSkills(update: laneUpdate)
             }
-            try await connectMCP(update: update)
+            try await connectMCP(update: update, noticeUpdate: laneUpdate)
             let prompt = await prepareThreadPrompt(text, for: name, update: update)
-            let own = threads.thread(name)?.model
+            let currentThread = threads.thread(name) ?? thread
+            let own = currentThread.model
             let loop: AgentLoop
             if isSubagent {
                 let built = try await subagentLoop(for: threads.subagentDefinition(name), parentModel: own)
                 loop = built.loop
                 laneUpdate(.labelVariants(built.model.statusLabelForms))
             } else {
-                loop = try await threadLoop(model: own)
+                loop = try await threadLoop(
+                    model: own,
+                    thinking: currentThread.thinking,
+                    lists: currentThread.lists
+                )
                 try await routeThread(name, own: own, update: update)
             }
             let route = ApprovalRoute(
@@ -106,7 +115,7 @@ extension AgentConversation {
             try await JobOwner.$current.withValue(name) {
                 try await ApprovalRoute.$current.withValue(route) {
                     try await loop.run(prompt, images: images, in: thread.recorder, input: queue) { event in
-                        self.deliverThreadEvent(event, update: update, laneUpdate: laneUpdate)
+                        self.deliverThreadEvent(event, thread: currentThread, update: update, laneUpdate: laneUpdate)
                     }
                 }
             }

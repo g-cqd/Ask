@@ -14,6 +14,10 @@ public final class JobTable: Sendable {
     private let jobs = Mutex<[String: Job]>([:])
     /// The thread each job was started for, when one was (``JobOwner``).
     private let owners = Mutex<[String: String]>([:])
+    /// Consecutive `job(action: "status")` polls per job ID while nothing new was printed, to coalesce tight polling loops.
+    private let statusPollStreaks = Mutex<[String: Int]>([:])
+    /// When `swift build` last succeeded in each working directory, so a bare `swift test` right after is reminded of `--skip-build`.
+    private let recentSwiftBuilds = Mutex<[String: ContinuousClock.Instant]>([:])
     private let counter = Atomic<Int>(0)
     private let displayIDs = Mutex(JobDisplayIDs())
     private let observers = Listeners<[JobSummary]>()
@@ -174,6 +178,36 @@ public final class JobTable: Sendable {
 
     /// The thread job `id` was started for; nil for main's, or the person's.
     func owner(of id: String) -> String? { owners.withLock { $0[id] } }
+
+    /// Records a `job(status)` poll on `id` (`printed == true` resets the idle streak) and returns the idle streak count.
+    func recordStatusPoll(for id: String, printed: Bool) -> Int {
+        statusPollStreaks.withLock { streaks in
+            if printed {
+                streaks[id] = 0
+                return 0
+            }
+            let next = (streaks[id] ?? 0) + 1
+            streaks[id] = next
+            return next
+        }
+    }
+
+    func resetStatusPolls(for id: String) {
+        statusPollStreaks.withLock { $0[id] = nil }
+    }
+
+    func noteSwiftBuild(in directory: String, at instant: ContinuousClock.Instant) {
+        recentSwiftBuilds.withLock { $0[directory] = instant }
+    }
+
+    func hadRecentSwiftBuild(in directory: String, now: ContinuousClock.Instant, within window: Duration = .seconds(90))
+        -> Bool
+    {
+        recentSwiftBuilds.withLock { builds in
+            guard let last = builds[directory] else { return false }
+            return now - last <= window
+        }
+    }
 
     /// The jobs still running, by name.
     public var running: [String] {

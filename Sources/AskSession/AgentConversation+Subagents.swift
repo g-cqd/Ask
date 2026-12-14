@@ -32,7 +32,8 @@ extension AgentConversation {
         do {
             if parent == nil, session.withLock({ $0 == nil }) { _ = try recorder() }
             let recorder = try newSession(for: built.model)
-            name = threads.add(prompt: task.task, recorder: recorder, parent: parent)
+            let scope = current.withLock { $0.settings.configuration.taskScope.value }
+            name = threads.add(prompt: task.task, recorder: recorder, parent: parent, scope: scope)
             threads.markSubagent(name, definition: task.definition)
             if let parentModel { threads.setModel(name, to: parentModel) }
             let source = parent.flatMap { threads.thread($0)?.recorder } ?? session.withLock { $0 }

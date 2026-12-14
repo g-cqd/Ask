@@ -15,7 +15,7 @@ extension AgentLoop {
         var adopted = self
         adopted.provider = newer.provider
         adopted.tools = newer.tools
-        adopted.context = newer.context
+        adopted.context = newer.context.withReadCache(readCache)
         adopted.hooks = newer.hooks
         adopted.retry = newer.retry
         if newer.settings.model != settings.model { adopted.learnedWindow = newer.learnedWindow }

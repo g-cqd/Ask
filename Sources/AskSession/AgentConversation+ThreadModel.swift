@@ -45,18 +45,29 @@ extension AgentConversation {
 
     /// The model of the thread whose lane is shown; nil in main's, or a subagent's.
     func focusedThreadModel() async -> ResolvedModel? {
-        guard let id = focusedThread.withLock({ $0 }), let thread = threads.thread(id), !threads.isSubagent(id) else {
+        await threadModelForLane(focusedThread.withLock { $0 })
+    }
+
+    func threadModelForLane(_ id: String?) async -> ResolvedModel? {
+        guard let id, let thread = threads.thread(id), !threads.isSubagent(id) else {
             return nil
         }
         return await threadResolvedModel(thread.model)
     }
 
-    /// The settings in force with `word` as the model, read as `/model` reads its word; throws when it does not resolve.
-    /// A thinking level from main that `word` does not take falls back to the provider's default rather than failing the thread.
-    func settings(forModel word: String) async throws -> RunSettings {
-        let (provider, model) = serving(word)
+    /// The settings in force with `word` as the model (or the conversation's when nil) and `thinking` as the effort (when given).
+    /// An inherited thinking level that `word` does not take falls back to the provider's default rather than failing the thread;
+    /// an explicit `thinking` level requested for this thread is validated and throws `ThinkingError` if unsupported.
+    func settings(forModel word: String?, thinking: ThinkingLevel? = nil) async throws -> RunSettings {
         var candidate = source
-        candidate.flags.selected = ModelSelection(provider: provider, model: model)
+        if let word {
+            let (provider, model) = serving(word)
+            candidate.flags.selected = ModelSelection(provider: provider, model: model)
+        }
+        if let thinking {
+            candidate.flags.thinking = thinking
+            return try await candidate.load(allowNetwork: false)
+        }
         do {
             return try await candidate.load(allowNetwork: false)
         } catch is ThinkingError {
@@ -99,7 +110,18 @@ extension AgentConversation {
         }
         let resolved: RunSettings?
         if let word {
-            do { resolved = try await settings(forModel: word) } catch {
+            do {
+                resolved = try await settings(forModel: word, thinking: thread.thinking)
+            } catch is ThinkingError {
+                do {
+                    resolved = try await settings(forModel: word, thinking: nil)
+                    threads.setThinking(id, to: nil)
+                    recordThinking(id, nil)
+                } catch {
+                    say("Model not changed: \(word) does not resolve: \(error)", true)
+                    return
+                }
+            } catch {
                 say("Model not changed: \(word) does not resolve: \(error)", true)
                 return
             }

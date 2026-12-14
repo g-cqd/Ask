@@ -21,4 +21,22 @@ struct JobEndingDeliveryTests {
         #expect(fixture.updates.contains(.submitPrompt("[job-1 ended]")))
         #expect(fixture.updates.contains(.submitPrompt("[job-2 ended]")), "no thread-9: main is told")
     }
+
+    @Test func `an orphan job ending from a merged thread attaches passively and never wakes main`() async throws {
+        let fixture = try await ConversationFixture()
+        let recorder = try fixture.newSession()
+        let id = fixture.conversation.threads.add(prompt: "subtask", recorder: recorder)
+        fixture.conversation.threads.setState(id, .merged)
+
+        fixture.conversation.deliver(
+            JobEnding(job: "job-7", owner: id, report: "[job-7 ended]"),
+            update: fixture.update
+        )
+        #expect(!fixture.updates.contains(.submitPrompt("[job-7 ended]")), "merged thread job must not wake main")
+        let threadNotices = fixture.updates.compactMap { update -> String? in
+            guard case .thread(id, .notice(let text, false)) = update else { return nil }
+            return text
+        }
+        #expect(threadNotices == ["[job-7 ended]"])
+    }
 }

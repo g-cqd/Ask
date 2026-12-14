@@ -4,6 +4,8 @@ internal import TerminalKitRender
 
 /// The screen's mirrors (ADR-0170): attached, drawn with every frame at their own size, their keys applied, and left whole when they
 /// go or the screen closes.
+internal import Contracts
+
 extension ScreenSession {
     /// Applies a mirror event; nil when `event` is not one.
     func handleMirror(_ event: ScreenEvent) async -> [ScreenController.Effect]? {
@@ -43,7 +45,11 @@ extension ScreenSession {
 
     /// Carries out the controller's effects, then brings the timers, the lane and the frames up to date. Returns false when the
     /// screen should close.
+    @Proof(.realizes, .tla("ThreadLaneIsolation!ListIsolation"))
     func settle(_ effects: [ScreenController.Effect]) async -> Bool {
+        // Tell the conversation which lane is shown BEFORE performing effects so lane-dependent choices (/model, /thinking, /tasks, /notes)
+        // never read a stale lane.
+        syncLane()
         for effect in effects where await !perform(effect) {
             return false
         }

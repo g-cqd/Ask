@@ -30,14 +30,21 @@ extension AgentConversation {
 
     /// Before a turn: connects the MCP servers on their first need and waits for any still connecting, so the request offers their tools
     /// (roadmap 0143). The status bar says so meanwhile. A stopped turn stops waiting; the servers go on connecting.
-    func connectMCP(update: @Sendable (ConversationUpdate) -> Void) async throws {
+    func connectMCP(
+        update: @Sendable (ConversationUpdate) -> Void,
+        noticeUpdate: (@Sendable (ConversationUpdate) -> Void)? = nil
+    ) async throws {
         guard mcp.isPending else { return }
         update(.connectingMCP(true))
         let settled = await mcp.connect(waitingAtMost: Self.mcpWait)
         update(.connectingMCP(false))
         if !settled, !Task.isCancelled {
             let names = mcp.pendingServers.joined(separator: ", ")
-            update(.notice("Not waiting longer for \(names): the tools come once connected.", isError: false))
+            let notice = ConversationUpdate.notice(
+                "Not waiting longer for \(names): the tools come once connected.",
+                isError: false
+            )
+            if let noticeUpdate { noticeUpdate(notice) } else { update(notice) }
         }
         // As the loop says it, so a stop here is reported like any other: by colour, without a block (roadmap 0142).
         if Task.isCancelled { throw AgentError.cancelled }

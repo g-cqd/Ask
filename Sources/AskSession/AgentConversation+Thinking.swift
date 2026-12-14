@@ -6,9 +6,21 @@ internal import Synchronization
 
 /// `/thinking`: the effort the model is asked to think at, chosen from what the model's own list says it takes (ADR-0117).
 extension AgentConversation {
-    /// The rows for `/thinking `: the provider's own default, then each level the current model takes, the current one marked.
-    func thinkingRows() async -> [ChoiceRow] {
-        let (model, level) = current.withLock { ($0.settings.model, $0.settings.configuration.thinking.value) }
+    /// The rows for `/thinking `: the provider's own default, then each level the active lane's model takes, the current one marked.
+    func thinkingRows(inLane lane: String? = nil) async -> [ChoiceRow] {
+        let activeLane = lane ?? focusedThread.withLock { $0 }
+        let (mainModel, mainLevel) = current.withLock {
+            ($0.settings.model, $0.settings.configuration.thinking.value)
+        }
+        let model: ResolvedModel
+        let level: ThinkingLevel
+        if let activeLane, let thread = threads.thread(activeLane), !threads.isSubagent(activeLane) {
+            model = await threadResolvedModel(thread.model)
+            level = thread.thinking ?? mainLevel
+        } else {
+            model = mainModel
+            level = mainLevel
+        }
         let descriptor = await ThinkingDiscovery.descriptor(for: model, environment: LaunchEnvironment.values)
         guard let options = ThinkingOptions.choices(for: model.provider, descriptor: descriptor) else { return [] }
         var rows = [
@@ -72,5 +84,60 @@ extension AgentConversation {
         sourceState.withLock { $0 = candidate }
         await refreshSettings(update: update)
         update(.choiceSummary(choiceSummary("For this run")))
+    }
+
+    /// `/thinking [LEVEL]` in thread `id`'s lane: inspects or sets thinking effort for that thread alone, keeping main's untouched.
+    func threadThinking(
+        _ id: String,
+        arguments: String,
+        update: @escaping @Sendable (ConversationUpdate) -> Void
+    ) async {
+        guard let thread = threads.thread(id) else { return }
+        let say: @Sendable (String, Bool) -> Void = { update(.thread(id: id, .notice($0, isError: $1))) }
+        guard !threads.isSubagent(id) else {
+            say("\(id) is a subagent; its thinking follows its model.", true)
+            return
+        }
+        let word = arguments.trimmingCharacters(in: .whitespaces)
+        let modelWord = thread.model ?? current.withLock { $0.settings.configuration.threads.value.threadModel }
+        if word.isEmpty {
+            let resolved = (try? await settings(forModel: modelWord, thinking: thread.thinking))
+                ?? current.withLock { $0.settings }
+            let whose = thread.thinking != nil ? "its own" : "the conversation's"
+            say(
+                "\(id) thinking: \(resolved.configuration.thinking.value) (\(whose)). /thinking LEVEL sets it; /thinking reset clears it.",
+                false
+            )
+            return
+        }
+        if let path = current.withLock({ $0.settings.configuration.requirement(of: "thinking") }) {
+            say("Thinking not changed: your organisation requires it (\(path)).", true)
+            return
+        }
+        if word == "reset" {
+            threads.setThinking(id, to: nil)
+            recordThinking(id, nil)
+            let fallback = current.withLock { $0.settings.configuration.thinking.value }
+            say("\(id) thinking reset to the conversation's (\(fallback)); main keeps its thinking.", false)
+            return
+        }
+        guard let level = ThinkingLevel(rawValue: word) else {
+            say("Thinking not changed: \(word) is not one of \(ThinkingLevel.choices), or reset.", true)
+            return
+        }
+        let resolved: RunSettings
+        do {
+            resolved = try await settings(forModel: modelWord, thinking: level)
+        } catch {
+            say("Thinking not changed: \(error)", true)
+            return
+        }
+        threads.setThinking(id, to: level)
+        recordThinking(id, level)
+        let when = thread.state.isActive ? "from its next run" : "from its next message"
+        say(
+            "\(id) thinks at \(resolved.configuration.thinking.value) \(when); main keeps its thinking.",
+            false
+        )
     }
 }

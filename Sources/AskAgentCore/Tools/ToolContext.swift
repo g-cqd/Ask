@@ -11,11 +11,11 @@ public struct ToolContext: Sendable, Equatable {
             && (left.destructiveApprover == nil) == (right.destructiveApprover == nil)
             && left.imageLimits == right.imageLimits && (left.callGate == nil) == (right.callGate == nil)
             && (left.progress == nil) == (right.progress == nil) && left.callID == right.callID
-            && (left.nested == nil) == (right.nested == nil)
+            && (left.nested == nil) == (right.nested == nil) && left.readCache === right.readCache
     }
 
     /// Relative paths resolve against this directory.
-    public let workingDirectory: String
+    public private(set) var workingDirectory: String
     /// Where commands' whole output is written, so a result cut to fit the context can name the rest; nil
     /// writes none.
     public let outputDirectory: String?
@@ -49,6 +49,8 @@ public struct ToolContext: Sendable, Equatable {
     public private(set) var callID: String?
     /// The run's other tools, for a tool that runs a script (ADR-0156); set by the loop for each call, nil outside one.
     public private(set) var nested: NestedTools?
+    /// Per-run deduplication cache for unchanged `read` calls; nil in isolated unit tests unless attached by `AgentLoop`.
+    public private(set) var readCache: ReadCache?
 
     /// A context rooted at `workingDirectory`.
     /// - Parameters:
@@ -154,6 +156,20 @@ public struct ToolContext: Sendable, Equatable {
     func with(_ policy: SandboxPolicy) -> ToolContext {
         var copy = self
         copy.sandbox = policy
+        return copy
+    }
+
+    /// This context rooted at `directory` for one call.
+    public func inDirectory(_ directory: String) -> ToolContext {
+        var copy = self
+        copy.workingDirectory = directory
+        return copy
+    }
+
+    /// Attaches `cache` for deduplicating repeated identical reads within a conversation loop.
+    public func withReadCache(_ cache: ReadCache?) -> ToolContext {
+        var copy = self
+        copy.readCache = cache
         return copy
     }
 }

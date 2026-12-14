@@ -24,9 +24,10 @@ enum CommandCheck {
 
     static let maximumFindings = 5
     static let deadline = Duration.seconds(3)
-    /// Findings a single command cannot judge (the owner's choice, 2026-11-02), told with a failure but never refusing: a variable from
-    /// the environment (SC2154), one only a child or a later command reads (SC2034), and `done` as a word (SC1010).
-    static let unjudgeable = ["[SC2154]", "[SC2034]", "[SC1010]"]
+    /// Findings a single command cannot judge or that are style-only in interactive commands, told with a failure but never refusing:
+    /// a variable from the environment (SC2154), one only a child or a later command reads (SC2034), `done` as a word (SC1010),
+    /// `ls | grep` (SC2010), `find | xargs` (SC2038), and a single-item loop (SC2043).
+    static let unjudgeable = ["[SC2154]", "[SC2034]", "[SC1010]", "[SC2010]", "[SC2038]", "[SC2043]"]
 
     /// Whether `finding` refuses the command it was found in.
     static func refuses(_ finding: String) -> Bool {
