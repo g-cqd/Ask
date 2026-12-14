@@ -67,6 +67,7 @@ let package = Package(
             dependencies: [
                 "AskAI", .product(name: "AemiJSON", package: "AemiJSON"), .product(name: "AemiIO", package: "Aemi"),
                 "AskCore",
+                .product(name: "Contracts", package: "Contracts"),
                 .product(name: "AemiRegex", package: "AemiRegex"),
                 .product(name: "AemiDiff", package: "Aemi"),
                 .product(name: "AemiKernels", package: "Aemi"),
