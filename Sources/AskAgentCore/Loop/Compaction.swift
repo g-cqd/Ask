@@ -76,6 +76,7 @@ public enum Compaction {
     /// Where the kept tail starts when a compaction must happen: the tail asked for if it leaves something to
     /// summarise, else the largest tail, halving from `bytes`, that does. Nil only when the context holds one turn.
     /// Computes the next strictly smaller tail budget during compaction halving, returning `0` once `1` byte has been tried.
+    // @dl:accept -- independent @Spec formal contract whose macro attribute list resembles other integer @Spec declarations
     @Proof(.realizes, .smt2("nextKeepBudget"))
     @Spec(
         requires: ["keep >= 1"],

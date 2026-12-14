@@ -6,6 +6,7 @@ internal import Contracts
 public enum ContextOccupancy {
     /// Subtracts the estimated tokens freed by post-response `ContextClearing` from a recorded response's occupancy,
     /// clamping below by `floorTokens` (the un-cleared tail + prompt floor) and above by `recordedTokens`.
+    // @dl:disable near-clone -- @Spec formal contract macro attribute syntax matches other integer @Spec declarations by design
     @Proof(.realizes, .smt2("adjustedOccupancyTokens"))
     @Spec(
         requires: [
@@ -30,6 +31,7 @@ public enum ContextOccupancy {
         let reduced = recordedTokens > freedTokens ? recordedTokens - freedTokens : 0
         return reduced > floorTokens ? reduced : floorTokens
     }
+    // @dl:enable near-clone
 
     /// Estimates the active context's token occupancy for a target `contextWindow` (and optional compaction settings),
     /// accounting for any `ContextClearing` drops that take effect on the next request under that window.
@@ -189,28 +191,8 @@ public enum ContextOccupancy {
             } else {
                 payload = context[idx].payload
             }
-            total += payloadBytes(payload)
+            total += Compaction.size(payload)
         }
         return total
-    }
-
-    private static func payloadBytes(_ payload: SessionPayload) -> Int {
-        switch payload {
-            case .user(let text, _): return text.utf8.count
-            case .assistant(let text): return text.utf8.count
-            case .compaction(let summary, _): return summary.utf8.count
-            case .toolResult(_, let content, _, _, _): return content.utf8.count
-            case .response(let response, _):
-                return response.blocks.reduce(0) { sum, block in
-                    switch block {
-                        case .text(let t): sum + t.utf8.count
-                        case .thinking(let t, let s): sum + t.utf8.count + s.utf8.count
-                        case .redactedThinking(let d): sum + d.utf8.count
-                        case .toolCall(_, let name, let input): sum + name.utf8.count + input.bytes.count
-                        case .unrecognized(let u): sum + u.utf8.count
-                    }
-                }
-            case .destination, .unrecognized: return 0
-        }
     }
 }

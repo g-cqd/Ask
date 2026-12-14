@@ -101,6 +101,7 @@ extension AgentConversation {
         }
         sourceState.withLock { $0 = candidate }
         await refreshSettings(update: update)
+        // @dl:disable near-clone -- threadThinking and threadModel both open by guarding editableThread on the thread's id
         update(.choiceSummary(choiceSummary("For this run")))
     }
 
@@ -110,12 +111,14 @@ extension AgentConversation {
         arguments: String,
         update: @escaping @Sendable (ConversationUpdate) -> Void
     ) async {
-        guard let thread = threads.thread(id) else { return }
-        let say: @Sendable (String, Bool) -> Void = { update(.thread(id: id, .notice($0, isError: $1))) }
-        guard !threads.isSubagent(id) else {
-            say("\(id) is a subagent; its thinking follows its model.", true)
-            return
-        }
+        guard
+            let (thread, say) = editableThread(
+                id,
+                subagentMessage: "its thinking follows its model.",
+                update: update
+            )
+        else { return }
+        // @dl:enable near-clone
         let word = arguments.trimmingCharacters(in: .whitespaces)
         let modelWord = thread.model ?? current.withLock { $0.settings.configuration.threads.value.threadModel }
         if word.isEmpty {

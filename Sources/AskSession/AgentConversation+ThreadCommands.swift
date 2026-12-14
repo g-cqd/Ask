@@ -90,17 +90,12 @@ extension AgentConversation {
         } else if scope.hasPrefix("openers") {
             openersCommand(arguments, update: laneUpdate)
         } else {
-            await refreshSettings(update: update, noticeUpdate: laneUpdate)
-            let settings = current.withLock { $0.settings }
-            let lines = settings.report(
-                userFile: source.loader.userPath,
-                projectFile: source.loader.projectPath
-            )
-            laneUpdate(.notice(lines.joined(separator: "\n"), isError: false))
+            await showConfiguration(update: update, noticeUpdate: laneUpdate)
         }
     }
 
     // @dl:disable near-clone -- a table of commands is data: each entry a name, a sentence and when it runs
+    // @dl:disable structural-clone -- SlashCommand rows match main's command table by constructor shape
     /// The commands about threads, in the order the screen lists them.
     var threadCommands: [SlashCommand] {
         [
@@ -149,6 +144,7 @@ extension AgentConversation {
             )
         ]
     }
+    // @dl:enable structural-clone
     // @dl:enable near-clone
 
     /// The agent loop for `thread`, whether a subagent or an ordinary thread.

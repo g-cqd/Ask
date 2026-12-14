@@ -5,6 +5,7 @@ internal import Contracts
 /// A model several accounts of one subscription serve is one row of `/model` (roadmap 0092) when every account serves it with the
 /// same context window and thinking capabilities; when accounts differ in thinking modes or context window, each account is shown
 /// directly so the person never picks an effort the other account cannot support.
+// @dl:disable near-clone -- independent @Spec formal contract whose macro attribute list resembles other integer @Spec declarations
 extension ModelChoices {
     private struct AccountCatalogContext {
         let models: [String: [String: CatalogModel]]
@@ -12,7 +13,6 @@ extension ModelChoices {
         let currentName: String
         let environment: [String: String]
     }
-
     /// Decides whether two accounts offering the same model ID may collapse into one folded `/model` row (`1`)
     /// or must stay separate top-level rows (`0`) because their thinking/context capabilities differ.
     @Proof(.realizes, .smt2("canFoldSameRootOffers"))
@@ -38,6 +38,8 @@ extension ModelChoices {
     ) -> Int {
         accountCount > 1 && sameThinking == 1 && sameWindow == 1 ? 1 : 0
     }
+
+    // @dl:enable near-clone
 
     static func thinkingCapabilityFact(for model: CatalogModel) -> String? {
         let base = AgyRequestEncoder.familyBase(of: model.id)

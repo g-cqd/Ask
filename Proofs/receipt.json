@@ -107,7 +107,7 @@
     {
       "codeFingerprint" : "6891d5599901f54b709906f04fef45384f54e9b9afc71c567968625dd66bdcf2",
       "declaration" : "ContextOccupancy.adjustedOccupancyTokens(recordedTokens:freedTokens:floorTokens:)",
-      "line" : 9,
+      "line" : 10,
       "path" : "Sources/AskAgentCore/Context/ContextOccupancy.swift",
       "reference" : "smt2:adjustedOccupancyTokens",
       "role" : "realizes",
@@ -124,7 +124,7 @@
     {
       "codeFingerprint" : "ba7f73a85b065d22b67b5506d24937ae7c7d0534cd79df582d17c32adb1d2327",
       "declaration" : "Compaction.nextKeepBudget(_:)",
-      "line" : 79,
+      "line" : 80,
       "path" : "Sources/AskAgentCore/Loop/Compaction.swift",
       "reference" : "smt2:nextKeepBudget",
       "role" : "realizes",
@@ -150,7 +150,7 @@
     {
       "codeFingerprint" : "f35ece971bbcc8ec5731f3a6faded5b5b33ee19af4426ed221c419edc3caa36b",
       "declaration" : "TaskPlanner.titleSplitCut(length:limit:lastSpace:)",
-      "line" : 8,
+      "line" : 9,
       "path" : "Sources/AskAgentCore/Tasks/TaskPlanner+Checks.swift",
       "reference" : "smt2:titleSplitCut",
       "role" : "realizes",
@@ -159,7 +159,7 @@
     {
       "codeFingerprint" : "f6bd4ba08edbe479a7799b51af8bed666b9c1854cb26855312faaa033912e7d0",
       "declaration" : "OutputCap.rawSuffixStart(totalBytes:maximumBytes:)",
-      "line" : 12,
+      "line" : 13,
       "path" : "Sources/AskAgentCore/Tools/OutputCap.swift",
       "reference" : "smt2:rawSuffixStart",
       "role" : "realizes",
@@ -182,7 +182,7 @@
       "role" : "realizes"
     },
     {
-      "codeFingerprint" : "366bf53b5a640167179591d919e9b8ae2afde2e19d6a6ac71eac62d28425a72b",
+      "codeFingerprint" : "a3e76feedc527fa4966756b275776311b2d594ac803633203f9a1d76b2402254",
       "declaration" : "AgentConversation.runThreadCommand(_:name:arguments:update:)",
       "line" : 20,
       "path" : "Sources/AskSession/AgentConversation+ThreadCommands.swift",
@@ -217,7 +217,7 @@
     {
       "codeFingerprint" : "6af9a76a5dc862bf8ad724e8d425172a31df883a05fbf2ee5f61703199c91217",
       "declaration" : "LaneRouting.targetLane(currentLane:commandScope:)",
-      "line" : 9,
+      "line" : 10,
       "path" : "Sources/AskTUI/LaneRouting.swift",
       "reference" : "smt2:targetLane",
       "role" : "realizes",
@@ -226,7 +226,7 @@
     {
       "codeFingerprint" : "6af9a76a5dc862bf8ad724e8d425172a31df883a05fbf2ee5f61703199c91217",
       "declaration" : "LaneRouting.targetLane(currentLane:commandScope:)",
-      "line" : 10,
+      "line" : 11,
       "path" : "Sources/AskTUI/LaneRouting.swift",
       "reference" : "tla:ThreadLaneIsolation!ListIsolation",
       "role" : "realizes"
@@ -234,7 +234,7 @@
     {
       "codeFingerprint" : "fb36520701feb80638aee6dd0b771d0c428cbad9480edf8dce48bca4a0f7c114",
       "declaration" : "LaneRouting.escapeAction(laneKind:stripSelected:runnersOpen:focusedWorks:mainWaits:leaveArmed:)",
-      "line" : 32,
+      "line" : 33,
       "path" : "Sources/AskTUI/LaneRouting.swift",
       "reference" : "smt2:escapeAction",
       "role" : "realizes",
@@ -243,14 +243,14 @@
     {
       "codeFingerprint" : "30eaee617fab4c1cb357ea49aca5e33ddf19944901286d4ec533f69e05e8b478",
       "declaration" : "LaneRouting.statusOwnerThread(laneKind:threadID:parentThreadID:)",
-      "line" : 76,
+      "line" : 77,
       "path" : "Sources/AskTUI/LaneRouting.swift",
       "reference" : "smt2:statusOwnerThread",
       "role" : "realizes",
       "statementFingerprint" : "6ee3f7700c619d84c8e0b535da332a6b9845da8900b87508358a198c5fcfd4cb"
     },
     {
-      "codeFingerprint" : "dea4202c941e88cbb2f7f73d867529a5a39bee6504a8995eb48545796dfb2a41",
+      "codeFingerprint" : "2a94b1c65cbb379148efb42248bb0117bd296f1a264023a0b454ec80b899af40",
       "declaration" : "ScreenController.threadLaneCommand(_:followUp:)",
       "line" : 16,
       "path" : "Sources/AskTUI/ScreenController+Submit.swift",
@@ -260,7 +260,7 @@
     {
       "codeFingerprint" : "68298be5c4981412cc892f7afba6710ee5909e3e9bca9861f4253179558f0c6c",
       "declaration" : "ScreenSession.settle(_:)",
-      "line" : 48,
+      "line" : 47,
       "path" : "Sources/AskTUI/ScreenSession+Mirrors.swift",
       "reference" : "tla:ThreadLaneIsolation!ListIsolation",
       "role" : "realizes"

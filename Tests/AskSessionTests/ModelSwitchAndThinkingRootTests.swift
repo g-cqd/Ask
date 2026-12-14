@@ -1,5 +1,6 @@
 internal import AskAI
 internal import AskAgentCore
+internal import AskCore
 internal import AskTUI
 internal import CryptoKit
 internal import Foundation
@@ -15,11 +16,7 @@ struct ModelSwitchAndThinkingRootTests {
     private func writeCachedAnthropicCatalog(at root: URL) throws {
         let configDir = root.appending(path: "config/ask")
         try FileManager.default.createDirectory(at: configDir, withIntermediateDirectories: true)
-        let digest = Array(SHA256.hash(data: Array("test-key".utf8)))
-        let base64url = Data(digest).base64EncodedString()
-            .replacingOccurrences(of: "+", with: "-")
-            .replacingOccurrences(of: "/", with: "_")
-            .replacingOccurrences(of: "=", with: "")
+        let base64url = Base64URL.encode(Array(SHA256.hash(data: Array("test-key".utf8))))
         try ModelCatalogFile(url: configDir.appending(path: "models-anthropic.json"))
             .save(
                 [

@@ -86,6 +86,7 @@ public protocol Conversation: Sendable {
     /// What a click on `uri` opens with, from the person's openers (roadmap 0216).
     func opening(for uri: String) -> LinkOpening
 
+    // @dl:disable near-clone -- protocol requirements returning Task<Void, Never> with an update callback share signature shape
     /// Runs the person's `!` command in their shell (note n56), its block arriving through `update`; with `sends`, its result is then
     /// sent to the model as their message (``ConversationUpdate/submitPrompt(_:)``), else it goes with their next one.
     func shell(_ command: String, sends: Bool, update: @escaping @Sendable (ConversationUpdate) -> Void) -> Task<
@@ -99,6 +100,7 @@ public protocol Conversation: Sendable {
         sends: Bool,
         update: @escaping @Sendable (ConversationUpdate) -> Void
     ) -> Task<Void, Never>
+    // @dl:enable near-clone
 
     /// Runs the command the person's openers name for `uri`, asking first unless it was allowed (ADR-0148). What it asks and says
     /// arrives through `update`.

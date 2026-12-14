@@ -1,5 +1,6 @@
 internal import Contracts
 
+// @dl:disable near-clone -- pure @Spec formal contract kernels share macro attribute syntax by design
 /// Pure decision kernels for thread-lane command and Escape routing, proven against accidental fallback to main.
 enum LaneRouting {
     /// Where a submitted line runs when the screen shows a thread's lane (`currentLane > 0`) vs main (`0`):
@@ -128,3 +129,4 @@ enum LaneRouting {
         }
     }
 }
+// @dl:enable near-clone

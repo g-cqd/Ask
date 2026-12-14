@@ -1,3 +1,4 @@
+// @dl:disable structural-clone -- CompactionSpend and TaskSpend are sibling spend reporters over SessionTree
 internal import AskAgentCore
 internal import AskTUI
 internal import Synchronization
@@ -31,3 +32,4 @@ extension AgentConversation {
         )
     }
 }
+// @dl:enable structural-clone

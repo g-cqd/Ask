@@ -49,13 +49,13 @@ enum FileEdit {
             ) {
                 switch normalized {
                     case .replaced(let edited, let matches):
-                        try FileTools.write(edited, to: url, shownAs: arguments.path, in: context)
-                        context.readCache?.invalidate(path: url.path)
-                        var output = ToolOutput(
-                            "Replaced \(matches) occurrence\(matches == 1 ? "" : "s") in \(arguments.path)."
+                        return try commitReplacement(
+                            edited,
+                            count: matches,
+                            to: url,
+                            shownAs: arguments.path,
+                            in: context
                         )
-                        output.facts.replacements = matches
-                        return output
                     case .ambiguous(let matches):
                         return .error(
                             "old_text occurs \(matches) times in \(arguments.path); add context to make it unique, or set replace_all."
@@ -78,9 +78,19 @@ enum FileEdit {
             editedBytes += piece
         }
         let edited = String(decoding: editedBytes, as: UTF8.self)
-        try FileTools.write(edited, to: url, shownAs: arguments.path, in: context)
+        return try commitReplacement(edited, count: count, to: url, shownAs: arguments.path, in: context)
+    }
+
+    private static func commitReplacement(
+        _ edited: String,
+        count: Int,
+        to url: URL,
+        shownAs path: String,
+        in context: ToolContext
+    ) throws(ToolFailure) -> ToolOutput {
+        try FileTools.write(edited, to: url, shownAs: path, in: context)
         context.readCache?.invalidate(path: url.path)
-        var output = ToolOutput("Replaced \(count) occurrence\(count == 1 ? "" : "s") in \(arguments.path).")
+        var output = ToolOutput("Replaced \(count) occurrence\(count == 1 ? "" : "s") in \(path).")
         output.facts.replacements = count
         return output
     }

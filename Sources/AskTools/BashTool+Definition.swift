@@ -3,6 +3,7 @@ internal import AskAgentCore
 internal import Foundation
 
 extension BashTool {
+    // @dl:disable near-clone -- a tool declares its wire schema fields and descriptions through ToolDefinition as data
     static func makeDefinition(shell: String) -> ToolDefinition {
         ToolDefinition(
             name: "bash",
@@ -35,6 +36,7 @@ extension BashTool {
             SandboxRequest.propertyWithSession
         }
     }
+    // @dl:enable near-clone
 
     /// What differs from the bash a model writes for enough to break a command: zsh stops the whole command at a glob that matches
     /// nothing; macOS's own bash is 3.2, without associative arrays, `mapfile`, `${var,,}` or `|&`.

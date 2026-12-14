@@ -92,9 +92,9 @@ enum ContextClearing {
                 default: continue
             }
         }
+        // @dl:disable near-clone -- @Spec formal contract macro attribute syntax matches other integer @Spec declarations by design
         return outputsBefore.map { Clearing(outputsBefore: $0, reasoningBefore: reasoningBefore) }
     }
-
     /// Computes the reasoning-strip boundary `reasoningBefore >= outputsBefore` past `responseIndex` so no turn signed
     /// against the pre-clearing prefix replays a mismatched thinking block.
     @Proof(.realizes, .smt2("nextReasoningBound"))
@@ -126,6 +126,7 @@ enum ContextClearing {
         let clamped = best < cut ? cut : best
         return clamped > contextCount ? contextCount : clamped
     }
+    // @dl:enable near-clone
 
     /// Whether a response of `size` tokens after one of `earlier` shows a clearing between them: smaller by an eighth, and by what the
     /// least clearing frees at eight bytes a token. A clearing frees a quarter of the context or more; a model that drops its earlier

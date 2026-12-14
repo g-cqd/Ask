@@ -9,6 +9,7 @@ internal import Contracts
 
 public struct OutputCap: Sendable, Equatable {
     /// Proves that non-overlapping scalar prefix/suffix budgets never cross or exceed `maximumBytes`.
+    // @dl:accept -- independent @Spec formal contract whose macro attribute list resembles other integer @Spec declarations
     @Proof(.realizes, .smt2("rawSuffixStart"))
     @Spec(
         requires: ["maximumBytes >= 2", "totalBytes > maximumBytes"],

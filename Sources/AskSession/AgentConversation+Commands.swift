@@ -81,6 +81,7 @@ extension AgentConversation {
                 takesChoices: true,
                 duringTurn: .afterTurn
             ),
+            // @dl:disable structural-clone -- SlashCommand rows match threadCommands by constructor shape
             // @dl:accept -- a table of commands: each entry a name, a sentence and when it runs, as the threads' table
             SlashCommand(
                 name: "encrypt",
@@ -110,6 +111,7 @@ extension AgentConversation {
                 category: .model,
                 duringTurn: .atOnce
             )
+            // @dl:enable structural-clone
         ] + threadCommands + [
             SlashCommand(
                 name: "notes",
@@ -196,11 +198,15 @@ extension AgentConversation {
     }
 
     /// Reads the configuration again, so a change is announced here as it would be before a prompt, then shows it.
-    private func showConfiguration(update: @Sendable (ConversationUpdate) -> Void) async {
-        await refreshSettings(update: update)
+    func showConfiguration(
+        update: @Sendable (ConversationUpdate) -> Void,
+        noticeUpdate: (@Sendable (ConversationUpdate) -> Void)? = nil
+    ) async {
+        await refreshSettings(update: update, noticeUpdate: noticeUpdate)
         let settings = current.withLock { $0.settings }
         let lines = settings.report(userFile: source.loader.userPath, projectFile: source.loader.projectPath)
-        update(.notice(lines.joined(separator: "\n"), isError: false))
+        let report = ConversationUpdate.notice(lines.joined(separator: "\n"), isError: false)
+        if let noticeUpdate { noticeUpdate(report) } else { update(report) }
     }
 
     /// Compacts at the user's request, whatever the context's size. Nothing is made up: with nothing recorded, or

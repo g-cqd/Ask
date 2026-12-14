@@ -254,7 +254,7 @@ let package = Package(
         .testTarget(
             name: "AskSessionTests",
             dependencies: [
-                "AskSession", "AskAgentCore", "AskAI", "AskGateway", "AskTools", "AskTUI",
+                "AskSession", "AskAgentCore", "AskAI", "AskCore", "AskGateway", "AskTools", "AskTUI",
                 .product(name: "TerminalKitIO", package: "TerminalKit"),
                 .product(name: "AemiSearch", package: "AemiSearch"),
                 .product(name: "AemiVector", package: "AemiSearch"), .product(name: "AemiTestKit", package: "Aemi")

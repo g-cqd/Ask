@@ -18,9 +18,9 @@ public struct TokenUsage: Sendable, Equatable {
     }
 }
 
+// @dl:disable near-clone -- independent @Spec formal contract whose macro attribute list resembles other @Spec declarations
 extension TokenUsage {
     /// Normalizes total prompt tokens by subtracting cached prompt tokens without underflowing below zero.
-    // @dl:accept -- independent @Spec formal contract whose macro attribute list resembles other two-argument @Spec declarations
     @Proof(.realizes, .smt2("uncachedPromptTokens"))
     @Spec(
         requires: ["prompt >= 0", "prompt <= 1_000_000_000", "cached >= 0", "cached <= 1_000_000_000"],
@@ -29,6 +29,7 @@ extension TokenUsage {
     static func uncachedPromptTokens(prompt: Int, cached: Int) -> Int {
         prompt > cached ? prompt - cached : 0
     }
+    // @dl:enable near-clone
 
     /// Usage as an OpenAI protocol reports it, in neutral terms: `input` counts only the prompt tokens the server did
     /// not read from its cache, as Anthropic reports it, so the two providers' figures mean the same thing.

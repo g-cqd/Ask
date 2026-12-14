@@ -20,18 +20,16 @@ extension ScreenController {
         guard LaneRouting.targetLane(currentLane: 1, commandScope: LaneRouting.scope(of: parsed)) != 0 else {
             return nil
         }
+        // @dl:disable near-clone -- thread and main dispatch over SlashInput's three cases to their respective lane effects
         switch parsed {
             case .prompt(let text):
                 return sendToThread(Self.isContinueWord(text) ? Self.continueText : text, followUp: followUp)
             case .shell(let command, let sends):
-                guard !command.isEmpty else {
-                    state.transcript.addNotice("Give a command after !, or !! to send its result.", isError: true)
-                    return []
-                }
-                return [.runThreadShell(id: lane.id, command, sends: sends)]
+                return requireShellCommand(command) ? [.runThreadShell(id: lane.id, command, sends: sends)] : []
             case .command(let name, let arguments):
                 return threadSlashCommand(id: lane.id, name: name, arguments: arguments, line: line, followUp: followUp)
         }
+        // @dl:enable near-clone
     }
 
     private mutating func threadSlashCommand(
@@ -64,11 +62,7 @@ extension ScreenController {
             case "follow-up": return sendToThread(arguments, followUp: true)
             case "reload": return [.runCommand(name: "reload", arguments: arguments)]
             default:
-                guard let command = SlashCommand.named(name, in: commands) else {
-                    state.transcript.addUser(line)
-                    state.transcript.addNotice("There is no command /\(name); /help lists them.", isError: true)
-                    return []
-                }
+                guard let command = resolveSlashCommand(name, line: line) else { return [] }
                 if let local = builtInCommand(command.name, arguments: arguments, line: line, followUp: followUp) {
                     return local
                 }
@@ -130,11 +124,7 @@ extension ScreenController {
             case .prompt(let text):
                 return submitPrompt(Self.isContinueWord(text) ? Self.continueText : text, followUp: followUp)
             case .shell(let command, let sends):
-                guard !command.isEmpty else {
-                    state.transcript.addNotice("Give a command after !, or !! to send its result.", isError: true)
-                    return []
-                }
-                return [.runShell(command, sends: sends)]
+                return requireShellCommand(command) ? [.runShell(command, sends: sends)] : []
             case .command(let name, let arguments):
                 if name == "main" {
                     if !wasInLane {
@@ -142,11 +132,7 @@ extension ScreenController {
                     }
                     return []
                 }
-                guard let command = SlashCommand.named(name, in: commands) else {
-                    state.transcript.addUser(line)
-                    state.transcript.addNotice("There is no command /\(name); /help lists them.", isError: true)
-                    return []
-                }
+                guard let command = resolveSlashCommand(name, line: line) else { return [] }
                 if let local = builtInCommand(command.name, arguments: arguments, line: line, followUp: followUp) {
                     return local
                 }
@@ -157,15 +143,29 @@ extension ScreenController {
                     case "follow-up": return submitPrompt(arguments, followUp: true)
                     case "continue": return submitPrompt(Self.continueText(with: arguments), followUp: followUp)
                     default:
-                        let knownEmpty = state.choices[command.name].map { $0.rows.isEmpty && !$0.stale } ?? false
-                        if command.takesChoices, arguments.isEmpty, !knownEmpty {
-                            state.editor.paste("/\(command.name) ")
-                            pickerScreenRows = Swift.max(pickerScreenRows, Self.pickerMinimumRows)
-                            return refreshPicker(screenRows: pickerScreenRows, at: .now)
+                        if let pickerEffects = openLaneChoices(for: command.name, arguments: arguments) {
+                            return pickerEffects
                         }
                         return runCommand(command, arguments: arguments, line: line)
                 }
         }
+    }
+
+    private mutating func requireShellCommand(_ command: String) -> Bool {
+        guard !command.isEmpty else {
+            state.transcript.addNotice("Give a command after !, or !! to send its result.", isError: true)
+            return false
+        }
+        return true
+    }
+
+    private mutating func resolveSlashCommand(_ name: String, line: String) -> SlashCommand? {
+        guard let command = SlashCommand.named(name, in: commands) else {
+            state.transcript.addUser(line)
+            state.transcript.addNotice("There is no command /\(name); /help lists them.", isError: true)
+            return nil
+        }
+        return command
     }
 
     /// The screen's commands whose own line is not shown: the sidebar, the job list and the details show their answer, or say it in a

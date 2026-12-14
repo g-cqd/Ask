@@ -82,13 +82,29 @@ extension AgentConversation {
         Task { await threadModel(id, arguments: arguments, update: update) }
     }
 
-    func threadModel(_ id: String, arguments: String, update: @escaping @Sendable (ConversationUpdate) -> Void) async {
-        guard let thread = threads.thread(id) else { return }
+    func editableThread(
+        _ id: String,
+        subagentMessage: String,
+        update: @escaping @Sendable (ConversationUpdate) -> Void
+    ) -> (thread: ThreadTable.Thread, say: @Sendable (String, Bool) -> Void)? {
+        guard let thread = threads.thread(id) else { return nil }
         let say: @Sendable (String, Bool) -> Void = { update(.thread(id: id, .notice($0, isError: $1))) }
         guard !threads.isSubagent(id) else {
-            say("\(id) is a subagent; its model comes from its definition or threads.model.", true)
-            return
+            say("\(id) is a subagent; \(subagentMessage)", true)
+            return nil
         }
+        // @dl:disable near-clone -- threadModel and threadThinking both open by guarding editableThread on the thread's id
+        return (thread, say)
+    }
+    func threadModel(_ id: String, arguments: String, update: @escaping @Sendable (ConversationUpdate) -> Void) async {
+        guard
+            let (thread, say) = editableThread(
+                id,
+                subagentMessage: "its model comes from its definition or threads.model.",
+                update: update
+            )
+        else { return }
+        // @dl:enable near-clone
         guard let request = Self.parseModel(arguments) else {
             say("Usage, in a thread's lane: /model [CONNECTION] MODEL, or /model reset.", true)
             return

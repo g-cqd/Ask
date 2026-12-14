@@ -1,3 +1,4 @@
+// @dl:disable near-clone -- @Spec formal contract macro attribute syntax matches other integer @Spec declarations by design
 internal import Contracts
 internal import Foundation
 
@@ -18,6 +19,7 @@ extension TaskPlanner {
     static func titleSplitCut(length: Int, limit: Int, lastSpace: Int) -> Int {
         length > limit && lastSpace > 0 && lastSpace <= limit ? lastSpace : 0
     }
+    // @dl:enable near-clone
 
     /// Normalizes a single-line title exceeding `ListLimits.titleLength` by moving the word-wrapped overflow into `detail`.
     static func splitOverflowTitle(_ title: String, detail: String) -> (title: String, detail: String) {
