@@ -16,6 +16,8 @@
       "smt2:deadlineMilliseconds",
       "smt2:droppedByteCount",
       "smt2:encodedSize",
+      "smt2:hasRemainingRetryAttempt",
+      "smt2:headGateAcceptsResolution",
       "smt2:headRemainingCapacity",
       "smt2:initialPlaces",
       "smt2:isWithinPositiveBudget",
@@ -36,7 +38,10 @@
       "tla:JobLifecycle!NoOrphanedWaiter",
       "tla:MCPFirstNeed!NoDoubleResume",
       "tla:MCPFirstNeed!NoLostWakeup",
-      "tla:MCPFirstNeed!WaiterSettledInvariant"
+      "tla:MCPFirstNeed!WaiterSettledInvariant",
+      "tla:TransportHeadGate!ConnectionClosedIsRetryable",
+      "tla:TransportHeadGate!EventualRecoveryOnFreshConnection",
+      "tla:TransportHeadGate!HeadGateSingleSettlement"
     ]
   }
 }

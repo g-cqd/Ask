@@ -1,3 +1,5 @@
+internal import Contracts
+
 /// How the loop retries a request that failed transiently.
 ///
 /// Exponential backoff from `baseDelay`, doubling per attempt, capped at `maximumDelay`. A provider's own
@@ -16,6 +18,20 @@ public struct RetryPolicy: Sendable, Equatable {
         self.baseDelay = baseDelay
         self.maximumDelay = maximumDelay
         self.maximumRequestedDelay = maximumRequestedDelay
+    }
+
+    /// Whether another attempt remains after `attempt` failed under `maximumAttempts`.
+    @Proof(.realizes, .smt2("hasRemainingRetryAttempt"))
+    @Proof(.realizes, .tla("TransportHeadGate!EventualRecoveryOnFreshConnection"))
+    @Spec(
+        requires: ["attempt >= 1", "maximumAttempts >= 1"],
+        ensures: [
+            "implies(attempt < maximumAttempts, result)",
+            "implies(attempt >= maximumAttempts, !result)"
+        ]
+    )
+    static func hasRemainingRetryAttempt(attempt: Int, maximumAttempts: Int) -> Bool {
+        attempt < maximumAttempts
     }
 
     /// Five attempts: waits of 1, 2, 4 and 8 seconds, or what the provider asked for, up to two minutes.

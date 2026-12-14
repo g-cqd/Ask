@@ -1,3 +1,4 @@
+internal import Contracts
 internal import Foundation
 internal import HTTPClient
 internal import HTTPCore
@@ -89,6 +90,7 @@ extension AemiHTTPTransport {
 
     static func mapStreamError(_ error: any Error) -> any Error { map(error, stream: true) }
 
+    @Proof(.realizes, .tla("TransportHeadGate!ConnectionClosedIsRetryable"))
     private static func map(_ error: any Error, stream: Bool) -> any Error {
         if error is CancellationError { return CancellationError() }
         if let transport = error as? HTTPTransportError { return transport }

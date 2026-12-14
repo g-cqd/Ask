@@ -1,9 +1,12 @@
+internal import Contracts
+
 /// A provider's response, streamed over HTTP as server-sent events and decoded into neutral ``ModelEvent``s.
 ///
 /// Everything here is the same for every provider; what differs is the decoder, which knows the protocol, and the
 /// statuses the provider calls success.
 enum ProviderStream {
     /// Sends `http` and streams the decoded events. The stream throws a ``ProviderStreamError``.
+    @Proof(.realizes, .tla("TransportHeadGate!ConnectionClosedIsRetryable"))
     static func events<Decoder: ModelEventDecoding>(
         _ http: HTTPRequest,
         over transport: any HTTPTransport,

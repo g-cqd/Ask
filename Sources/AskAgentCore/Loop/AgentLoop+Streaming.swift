@@ -1,4 +1,5 @@
 internal import AskAI
+internal import Contracts
 
 extension AgentLoop {
     /// What to do about a request that failed before its response was complete.
@@ -116,6 +117,7 @@ extension AgentLoop {
     /// Decides what a failed attempt means. A refusal for length is never retried as it was, and teaches the loop
     /// the window when it names one. A transient failure is retried as it was when no text of the attempt reached the
     /// screen, and carried on from what arrived when some did.
+    @Proof(.realizes, .tla("TransportHeadGate!EventualRecoveryOnFreshConnection"))
     private func outcome(of error: any Error, shown: Bool, attempt: Int, partial: AssembledResponse?) -> FailureOutcome
     {
         if Task.isCancelled { return .fail(.cancelled) }
@@ -131,14 +133,18 @@ extension AgentLoop {
         // reasoning shown is sent again whole, as if nothing had been.
         if shown, let partial {
             let drops = drops.dropped()
-            guard drops < retry.maximumAttempts else { return failed }
+            guard RetryPolicy.hasRemainingRetryAttempt(attempt: drops, maximumAttempts: retry.maximumAttempts) else {
+                return failed
+            }
             return .carryOn(
                 after: retry.delay(after: drops, requested: advice.retryAfter),
                 reason: reason,
                 partial: partial
             )
         }
-        guard attempt < retry.maximumAttempts else { return failed }
+        guard RetryPolicy.hasRemainingRetryAttempt(attempt: attempt, maximumAttempts: retry.maximumAttempts) else {
+            return failed
+        }
         return .retry(after: retry.delay(after: attempt, requested: advice.retryAfter), reason: reason)
     }
 }

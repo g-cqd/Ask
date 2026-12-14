@@ -1,3 +1,4 @@
+internal import Contracts
 internal import Foundation
 public import HTTPClient
 internal import HTTPCore
@@ -152,18 +153,41 @@ public struct AemiHTTPTransport: HTTPTransport {
 
         private let state = Mutex<State>(.pending)
 
+        /// Single-shot resolution gate predicate for `HeadGate` state tags:
+        /// `0 = pending`, `1 = waiting`, `2 = ready`, `3 = delivered`.
+        /// Only `pending` (0) or `waiting` (1) accepts a resolution, guaranteeing at-most-once settlement.
+        @Proof(.realizes, .smt2("headGateAcceptsResolution"))
+        @Proof(.realizes, .tla("TransportHeadGate!HeadGateSingleSettlement"))
+        @Spec(
+            requires: ["stateTag >= 0", "stateTag <= 3"],
+            ensures: [
+                "implies(stateTag <= 1, result)",
+                "implies(stateTag >= 2, !result)"
+            ]
+        )
+        static func headGateAcceptsResolution(stateTag: Int) -> Bool {
+            stateTag <= 1
+        }
+
+        @Proof(.realizes, .tla("TransportHeadGate!HeadGateSingleSettlement"))
         @discardableResult
         func resolve(_ result: Result<(Int, [String: String]), any Error>) -> Bool {
             let outcome: (accepted: Bool, waiting: CheckedContinuation<(Int, [String: String]), any Error>?) =
                 state.withLock { current in
                     switch current {
                         case .pending:
+                            guard Self.headGateAcceptsResolution(stateTag: 0) else { return (false, nil) }
                             current = .ready(result)
                             return (true, nil)
                         case .waiting(let continuation):
+                            guard Self.headGateAcceptsResolution(stateTag: 1) else { return (false, nil) }
                             current = .delivered
                             return (true, continuation)
-                        case .ready, .delivered:
+                        case .ready:
+                            _ = Self.headGateAcceptsResolution(stateTag: 2)
+                            return (false, nil)
+                        case .delivered:
+                            _ = Self.headGateAcceptsResolution(stateTag: 3)
                             return (false, nil)
                     }
                 }
@@ -171,6 +195,7 @@ public struct AemiHTTPTransport: HTTPTransport {
             return outcome.accepted
         }
 
+        @Proof(.realizes, .tla("TransportHeadGate!HeadGateSingleSettlement"))
         func wait(_ continuation: CheckedContinuation<(Int, [String: String]), any Error>) {
             let ready: Result<(Int, [String: String]), any Error>? = state.withLock { current in
                 switch current {

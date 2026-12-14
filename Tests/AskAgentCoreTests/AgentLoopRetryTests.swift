@@ -113,5 +113,9 @@ struct AgentLoopRetryTests {
         )
         #expect(policy.delay(after: 1, requested: .seconds(600)) == .seconds(120))
         #expect(policy.delay(after: 1, requested: .seconds(-5)) == .zero)
+        #expect(RetryPolicy.hasRemainingRetryAttempt(attempt: 1, maximumAttempts: 5))
+        #expect(RetryPolicy.hasRemainingRetryAttempt(attempt: 4, maximumAttempts: 5))
+        #expect(!RetryPolicy.hasRemainingRetryAttempt(attempt: 5, maximumAttempts: 5))
+        #expect(!RetryPolicy.hasRemainingRetryAttempt(attempt: 1, maximumAttempts: 1))
     }
 }

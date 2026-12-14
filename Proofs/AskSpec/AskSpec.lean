@@ -23,6 +23,42 @@ theorem uncachedPromptTokens_spec (prompt : Int64) (cached : Int64) :
   unfold uncachedPromptTokens_pre uncachedPromptTokens_post uncachedPromptTokens
   bv_decide
 
+/-- Precondition of `AemiHTTPTransport.HeadGate.headGateAcceptsResolution(stateTag:)`. -/
+def headGateAcceptsResolution_pre (stateTag : Int64) : Prop :=
+  (stateTag ≥ 0) ∧ (stateTag ≤ 3)
+
+/-- Postcondition of `AemiHTTPTransport.HeadGate.headGateAcceptsResolution(stateTag:)`. -/
+def headGateAcceptsResolution_post (stateTag : Int64) (result : Bool) : Prop :=
+  ((stateTag ≤ 1) → (result = true)) ∧ ((stateTag ≥ 2) → (¬ (result = true)))
+
+/-- Executable Lean 4 model lifted from `AemiHTTPTransport.HeadGate.headGateAcceptsResolution(stateTag:)`. -/
+def headGateAcceptsResolution (stateTag : Int64) : Bool :=
+  (decide (stateTag ≤ 1))
+
+/-- Kernel-checked functional specification theorem for `AemiHTTPTransport.HeadGate.headGateAcceptsResolution(stateTag:)`. -/
+theorem headGateAcceptsResolution_spec (stateTag : Int64) :
+    headGateAcceptsResolution_pre stateTag → headGateAcceptsResolution_post stateTag (headGateAcceptsResolution stateTag) := by
+  unfold headGateAcceptsResolution_pre headGateAcceptsResolution_post headGateAcceptsResolution
+  bv_decide
+
+/-- Precondition of `RetryPolicy.hasRemainingRetryAttempt(attempt:maximumAttempts:)`. -/
+def hasRemainingRetryAttempt_pre (attempt : Int64) (maximumAttempts : Int64) : Prop :=
+  (attempt ≥ 1) ∧ (maximumAttempts ≥ 1)
+
+/-- Postcondition of `RetryPolicy.hasRemainingRetryAttempt(attempt:maximumAttempts:)`. -/
+def hasRemainingRetryAttempt_post (attempt : Int64) (maximumAttempts : Int64) (result : Bool) : Prop :=
+  ((attempt < maximumAttempts) → (result = true)) ∧ ((attempt ≥ maximumAttempts) → (¬ (result = true)))
+
+/-- Executable Lean 4 model lifted from `RetryPolicy.hasRemainingRetryAttempt(attempt:maximumAttempts:)`. -/
+def hasRemainingRetryAttempt (attempt : Int64) (maximumAttempts : Int64) : Bool :=
+  (decide (attempt < maximumAttempts))
+
+/-- Kernel-checked functional specification theorem for `RetryPolicy.hasRemainingRetryAttempt(attempt:maximumAttempts:)`. -/
+theorem hasRemainingRetryAttempt_spec (attempt : Int64) (maximumAttempts : Int64) :
+    hasRemainingRetryAttempt_pre attempt maximumAttempts → hasRemainingRetryAttempt_post attempt maximumAttempts (hasRemainingRetryAttempt attempt maximumAttempts) := by
+  unfold hasRemainingRetryAttempt_pre hasRemainingRetryAttempt_post hasRemainingRetryAttempt
+  bv_decide
+
 /-- Precondition of `CodemodeLimiter.initialPlaces(_:)`. -/
 def initialPlaces_pre (places : Int64) : Prop :=
   True

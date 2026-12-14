@@ -8,6 +8,12 @@ on:
       - "Proofs/**"
       - "Sources/AskAI/Claude/ClaudeAccess.swift"
       - "Sources/AskAI/Model/TokenUsage.swift"
+      - "Sources/AskAI/Transport/AemiHTTPTransport.swift"
+      - "Sources/AskAI/Transport/AemiHTTPTransport+Wire.swift"
+      - "Sources/AskAI/Transport/ProviderStream.swift"
+      - "Sources/AskAI/Transport/ProviderStreamError+RetryAdvice.swift"
+      - "Sources/AskAgentCore/Loop/AgentLoop+Streaming.swift"
+      - "Sources/AskAgentCore/Loop/RetryPolicy.swift"
       - "Sources/AskTools/CodemodeLimiter.swift"
       - "Sources/AskTools/CodemodeLimits.swift"
       - "Sources/AskTools/ImageReader.swift"
@@ -25,6 +31,12 @@ on:
       - "Proofs/**"
       - "Sources/AskAI/Claude/ClaudeAccess.swift"
       - "Sources/AskAI/Model/TokenUsage.swift"
+      - "Sources/AskAI/Transport/AemiHTTPTransport.swift"
+      - "Sources/AskAI/Transport/AemiHTTPTransport+Wire.swift"
+      - "Sources/AskAI/Transport/ProviderStream.swift"
+      - "Sources/AskAI/Transport/ProviderStreamError+RetryAdvice.swift"
+      - "Sources/AskAgentCore/Loop/AgentLoop+Streaming.swift"
+      - "Sources/AskAgentCore/Loop/RetryPolicy.swift"
       - "Sources/AskTools/CodemodeLimiter.swift"
       - "Sources/AskTools/CodemodeLimits.swift"
       - "Sources/AskTools/ImageReader.swift"
@@ -94,6 +106,14 @@ jobs:
           /tmp/AemiFormal/.build/release/aformal tlc \
             docs/formal/JobLifecycle.tla \
             docs/formal/JobLifecycle.cfg \
+            --workers 4
+
+      - name: Model-check docs/formal/TransportHeadGate.tla
+        shell: bash
+        run: |
+          /tmp/AemiFormal/.build/release/aformal tlc \
+            docs/formal/TransportHeadGate.tla \
+            docs/formal/TransportHeadGate.cfg \
             --workers 4
 
   lean-check:
