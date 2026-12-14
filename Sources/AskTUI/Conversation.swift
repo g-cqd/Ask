@@ -27,6 +27,15 @@ public protocol Conversation: Sendable {
         update: @escaping @Sendable (ConversationUpdate) -> Void
     )
 
+    /// `sendToThread`, choosing whether a message during a running turn steers at once or waits as a follow-up.
+    func sendToThread(
+        _ id: String,
+        text: String,
+        images: [ToolImage],
+        followUp: Bool,
+        update: @escaping @Sendable (ConversationUpdate) -> Void
+    )
+
     /// A picture the person pasted, as it will be sent (roadmap 0224): bounded as the read tool bounds one, or refused with the
     /// reason, such as a model that takes no images.
     func preparePicture(_ bytes: [UInt8]) async -> PicturePreparation
@@ -57,6 +66,9 @@ public protocol Conversation: Sendable {
     /// for when the list opens, off the input path, and may take as long as a network does; the screen shows what it has meanwhile.
     func choices(for command: String) async -> [ChoiceRow]
 
+    /// `choices(for:)` evaluated explicitly for `lane` (a thread id, or main when nil), avoiding races with lane-focus updates.
+    func choices(for command: String, inLane lane: String?) async -> [ChoiceRow]
+
     /// Commits one value in the interactive configuration editor; updates report the saved rows or the refusal.
     func commitConfig(
         scope: String,
@@ -79,6 +91,14 @@ public protocol Conversation: Sendable {
     func shell(_ command: String, sends: Bool, update: @escaping @Sendable (ConversationUpdate) -> Void) -> Task<
         Void, Never
     >
+
+    /// Runs the person's `!` command in thread `id`'s lane, attaching or sending its result to that thread alone.
+    func threadShell(
+        _ id: String,
+        command: String,
+        sends: Bool,
+        update: @escaping @Sendable (ConversationUpdate) -> Void
+    ) -> Task<Void, Never>
 
     /// Runs the command the person's openers name for `uri`, asking first unless it was allowed (ADR-0148). What it asks and says
     /// arrives through `update`.

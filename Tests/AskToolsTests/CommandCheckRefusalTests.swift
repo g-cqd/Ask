@@ -71,6 +71,7 @@ struct CommandCheckRefusalTests {
         #expect(CommandCheck.refuses("1:1: warning: x is referenced but not assigned. [SC2154]") == false)
         #expect(CommandCheck.refuses("1:1: warning: hold appears unused. [SC2034]") == false)
         #expect(CommandCheck.refuses("1:9: warning: Use semicolon or linefeed before 'done'. [SC1010]") == false)
+        #expect(CommandCheck.refuses("1:1: warning: Don't use ls | grep. [SC2010]") == false)
         #expect(CommandCheck.refuses("1:1: warning: Use 'cd ... || exit'. [SC2164]"))
         var failed = ToolOutput.error("[exit 1]")
         BashTool.annotate(

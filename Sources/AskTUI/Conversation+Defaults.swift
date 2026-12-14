@@ -22,6 +22,16 @@ extension Conversation {
         sendToThread(id, text: text, update: update)
     }
 
+    public func sendToThread(
+        _ id: String,
+        text: String,
+        images: [ToolImage],
+        followUp: Bool,
+        update: @escaping @Sendable (ConversationUpdate) -> Void
+    ) {
+        sendToThread(id, text: text, images: images, update: update)
+    }
+
     public func preparePicture(_ bytes: [UInt8]) async -> PicturePreparation {
         .refused("this conversation takes no pictures")
     }
@@ -45,6 +55,10 @@ extension Conversation {
 
     /// No lists.
     public func choices(for command: String) async -> [ChoiceRow] { [] }
+
+    public func choices(for command: String, inLane lane: String?) async -> [ChoiceRow] {
+        await choices(for: command)
+    }
 
     public func commitConfig(
         scope: String,
@@ -74,6 +88,15 @@ extension Conversation {
         update: @escaping @Sendable (ConversationUpdate) -> Void
     ) -> Task<Void, Never> {
         Task { update(.notice("There is no shell here to run \(command).", isError: true)) }
+    }
+
+    public func threadShell(
+        _ id: String,
+        command: String,
+        sends: Bool,
+        update: @escaping @Sendable (ConversationUpdate) -> Void
+    ) -> Task<Void, Never> {
+        Task { update(.thread(id: id, .notice("There is no shell here to run \(command).", isError: true))) }
     }
 
     /// No openers: the system's choice.

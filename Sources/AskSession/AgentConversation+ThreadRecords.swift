@@ -1,3 +1,4 @@
+internal import AskAI
 internal import AskAgentCore
 internal import AskTUI
 internal import Foundation
@@ -35,6 +36,12 @@ extension AgentConversation {
     func recordModel(_ name: String, _ model: String?) {
         guard let main = session.withLock({ $0 }) else { return }
         saveThreadRecord(.model(name, model), in: main, as: "\(name)'s model")
+    }
+
+    /// Records that `name` works with `thinking` from here (nil: back to the conversation's).
+    func recordThinking(_ name: String, _ thinking: ThinkingLevel?) {
+        guard let main = session.withLock({ $0 }) else { return }
+        saveThreadRecord(.thinking(name, thinking?.rawValue), in: main, as: "\(name)'s thinking")
     }
 
     /// Records that `name` merged, with `summary`, at the leaf of the conversation it merged into.
@@ -83,12 +90,14 @@ extension AgentConversation {
         }
         let merged = records.contains { $0.event == .merged && $0.id == record.id }
         let title = records.last { $0.event == .renamed && $0.id == record.id }?.title
+        let scope = current.withLock { $0.settings.configuration.taskScope.value }
         threads.restore(
             record.id,
             prompt: record.prompt ?? "",
             parent: record.parent,
             recorder: recorder,
-            state: merged ? .merged : .stopped
+            state: merged ? .merged : .stopped,
+            scope: scope
         )
         if let title { threads.rename(record.id, to: title) }
         let label = restoreThreadIdentity(record, recorder: recorder, records: records)
@@ -116,6 +125,9 @@ extension AgentConversation {
         let chosen = records.last(where: { $0.event == .model && $0.id == record.id })
         let model = restoredThreadModel(for: recorder, recorded: chosen)
         threads.setModel(record.id, to: model)
+        if let chosenThinking = records.last(where: { $0.event == .thinking && $0.id == record.id }) {
+            threads.setThinking(record.id, to: chosenThinking.thinking.flatMap(ThinkingLevel.init(rawValue:)))
+        }
         return model ?? recorder.destination.map(Self.destinationLabel)
     }
 
@@ -217,7 +229,7 @@ extension AgentConversation {
                         summary: record.summary ?? ""
                     )
                     return (record.shown(in: branch), merged)
-                case .identity, .renamed, .model: return nil
+                case .identity, .renamed, .model, .thinking: return nil
             }
         }
     }

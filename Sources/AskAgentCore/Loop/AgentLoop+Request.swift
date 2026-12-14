@@ -21,6 +21,7 @@ extension AgentLoop {
     func request(for context: [SessionEntry], clearing: ContextClearing.Clearing?, events: (AgentEvent) -> Void)
         -> ModelRequest
     {
+        if clearing != nil { readCache.invalidate() }
         let built = RequestContext(
             context,
             clearingBefore: clearing?.outputsBefore,

@@ -38,6 +38,10 @@ public struct ScreenController: Sendable {
         case readRunnerOutput(id: String)
         /// What the person typed in a thread's lane (roadmap 0194), for that thread.
         case sendToThread(id: String, text: String)
+        /// A message queued as a follow-up in a thread's lane (`/follow-up TEXT` or Alt+Enter).
+        case followUpThread(id: String, text: String)
+        /// Run the person's `!` or `!!` command in thread `id`'s lane, keeping output and delivery inside that thread.
+        case runThreadShell(id: String, String, sends: Bool)
         /// Ctrl+C in a thread's lane while it works (roadmap 0195).
         case stopThread(id: String)
         /// `/rename TITLE` in a thread's lane.
@@ -138,6 +142,11 @@ public struct ScreenController: Sendable {
             name: "verbose",
             summary: "Show or hide details: the sandbox, the files read, builds that appeared.",
             category: .tools
+        ),
+        SlashCommand(
+            name: "main",
+            summary: "Return to main from a thread or job lane.",
+            category: .session
         )
     ]
 

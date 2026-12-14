@@ -5,7 +5,25 @@
 /// Cuts fall on line boundaries, and inside one huge line on UTF-8 scalar boundaries. A combining mark can be
 /// separated from its base there, but no encoded character is ever broken. Work is on bytes: one pass to
 /// count lines, and walks from each end only as far as the budgets reach.
+internal import Contracts
+
 public struct OutputCap: Sendable, Equatable {
+    /// Proves that non-overlapping scalar prefix/suffix budgets never cross or exceed `maximumBytes`.
+    @Proof(.realizes, .smt2("rawSuffixStart"))
+    @Spec(
+        requires: ["maximumBytes >= 2", "totalBytes > maximumBytes"],
+        ensures: [
+            "result >= 0",
+            "result <= totalBytes",
+            "result >= maximumBytes / 2"
+        ]
+    )
+    static func rawSuffixStart(totalBytes: Int, maximumBytes: Int) -> Int {
+        let half = maximumBytes / 2
+        let prefixEnd = half < totalBytes ? half : totalBytes
+        let candidate = totalBytes - half
+        return candidate > prefixEnd ? candidate : prefixEnd
+    }
     public var maximumLines: Int
     public var maximumBytes: Int
 
@@ -72,7 +90,7 @@ public struct OutputCap: Sendable, Equatable {
     private func scalarCut(_ bytes: [UInt8]) -> String {
         var prefixEnd = Swift.min(maximumBytes / 2, bytes.count)
         while prefixEnd > 0, prefixEnd < bytes.count, bytes[prefixEnd].isContinuation { prefixEnd -= 1 }
-        var suffixStart = Swift.max(bytes.count - maximumBytes / 2, prefixEnd)
+        var suffixStart = Swift.max(Self.rawSuffixStart(totalBytes: bytes.count, maximumBytes: maximumBytes), prefixEnd)
         while suffixStart < bytes.count, bytes[suffixStart].isContinuation { suffixStart += 1 }
         let omitted = suffixStart - prefixEnd
         return String(decoding: bytes[..<prefixEnd], as: UTF8.self) + "[… \(omitted) bytes omitted …]"

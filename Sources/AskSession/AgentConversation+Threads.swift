@@ -47,8 +47,9 @@ extension AgentConversation {
         // Resolve the loop before creating the thread: a model that does not resolve refuses it here, in what is shown.
         // A thread forked from another thread inherits its parent's own model if it has one.
         let inheritedModel = parent.flatMap { threads.thread($0)?.model }
+        let inheritedThinking = parent.flatMap { threads.thread($0)?.thinking }
         let loop: AgentLoop
-        do { loop = try await threadLoop(model: inheritedModel) } catch {
+        do { loop = try await threadLoop(model: inheritedModel, thinking: inheritedThinking) } catch {
             // Say where the model came from: the parent thread's own, threads.model, or the conversation's.
             let configured = current.withLock { $0.settings.configuration.threads.value.threadModel }
             let which =
@@ -74,12 +75,17 @@ extension AgentConversation {
             // Main's session first, so a thread started before any prompt is recorded there too (roadmap 0195).
             if parent == nil, session.withLock({ $0 == nil }) { _ = try recorder() }
             let recorder = try threadSession(from: parent)
-            let name = threads.add(prompt: prompt, recorder: recorder, parent: parent)
+            let scope = current.withLock { $0.settings.configuration.taskScope.value }
+            let name = threads.add(prompt: prompt, recorder: recorder, parent: parent, scope: scope)
             let source = parent.flatMap { threads.thread($0)?.recorder } ?? session.withLock { $0 }
             recordStarted(name, parent: parent, prompt: prompt, recorder: recorder, source: source)
             if let inheritedModel {
                 threads.setModel(name, to: inheritedModel)
                 recordModel(name, inheritedModel)
+            }
+            if let inheritedThinking {
+                threads.setThinking(name, to: inheritedThinking)
+                recordThinking(name, inheritedThinking)
             }
             // Its conversation starts with its task; what is typed in its lane later, the screen shows as it is sent.
             update(.thread(id: name, .userPrompt(prompt)))
@@ -150,6 +156,16 @@ extension AgentConversation {
         images: [ToolImage],
         update: @escaping @Sendable (ConversationUpdate) -> Void
     ) {
+        sendToThread(id, text: text, images: images, followUp: false, update: update)
+    }
+
+    func sendToThread(
+        _ id: String,
+        text: String,
+        images: [ToolImage],
+        followUp: Bool,
+        update: @escaping @Sendable (ConversationUpdate) -> Void
+    ) {
         // A merged thread is read-only (roadmap 0195, ADR-0146). A stopped subagent, resumed or not, is told to go on and stays a
         // subagent: its definition's tools and sandbox, no agent tool (owner, 2026-12-03).
         switch threads.thread(id)?.state {
@@ -165,7 +181,8 @@ extension AgentConversation {
         }
         guard let expanded = expandingSkill(text, update: { update(.thread(id: id, $0)) }) else { return }
         let parts = images.map(\.part)
-        guard !threads.steer(id, with: expanded, images: parts) else { return }
+        let delivery: QueuedPrompt.Delivery = followUp ? .followUp : .steering
+        guard !threads.steer(id, with: expanded, images: parts, delivery: delivery) else { return }
         runThread(id, expanded, images: parts, update: update)
     }
 

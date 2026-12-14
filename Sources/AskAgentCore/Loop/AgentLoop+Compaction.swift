@@ -70,6 +70,7 @@ extension AgentLoop {
                 extraInstructions: extraInstructions,
                 events: events
             )
+            readCache.invalidate()
             try record(.compaction(summary: summary, firstKept: firstKept), in: session)
             events(.compacted(summary: summary, usage: usage))
             for hook in hooks {

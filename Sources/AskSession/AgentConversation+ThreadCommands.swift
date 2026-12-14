@@ -1,4 +1,5 @@
 internal import AskAI
+internal import Contracts
 internal import AskAgentCore
 internal import AskTUI
 internal import Foundation
@@ -16,6 +17,11 @@ extension AgentConversation {
         Task { await runThreadCommand(id, name: name, arguments: arguments, update: update) }
     }
 
+    @Proof(
+        .realizes,
+        .tla("ThreadLaneIsolation!ListIsolation"),
+        note: "thread lane commands mutate and read that thread's SessionTasks and thinking state"
+    )
     func runThreadCommand(
         _ id: String,
         name: String,
@@ -32,12 +38,14 @@ extension AgentConversation {
             }
         }
         switch name {
+            case "thinking":
+                await threadThinking(id, arguments: arguments, update: update)
             case "compact":
                 await compactThread(id, thread: thread, update: update, laneUpdate: laneUpdate)
             case "notes", "notes:all", "notes:show", "notes:edit", "notes:add", "notes:delete", "notes:search":
-                notes(command: name, arguments: arguments, update: laneUpdate)
+                notes(command: name, arguments: arguments, in: thread.lists, update: laneUpdate)
             case "tasks":
-                laneUpdate(.notice(lists.answer(to: arguments, tree: thread.recorder.tree), isError: false))
+                laneUpdate(.notice(thread.lists.answer(to: arguments, tree: thread.recorder.tree), isError: false))
             case "btw":
                 await runAside(
                     arguments,
@@ -52,8 +60,32 @@ extension AgentConversation {
                 laneUpdate(
                     .notice(await SessionSearchCommand.answer(to: arguments, session: thread.recorder), isError: false)
                 )
+            case "config":
+                let scope = arguments.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                if scope == "user" || scope == "project" {
+                    await openConfigEditor(ConfigEditor.Scope(rawValue: scope) ?? .user, update: update)
+                } else if scope.hasPrefix("openers") {
+                    openersCommand(arguments, update: laneUpdate)
+                } else {
+                    await refreshSettings(update: update, noticeUpdate: laneUpdate)
+                    let settings = current.withLock { $0.settings }
+                    let lines = settings.report(userFile: source.loader.userPath, projectFile: source.loader.projectPath)
+                    laneUpdate(.notice(lines.joined(separator: "\n"), isError: false))
+                }
+            case "mcp":
+                mcpCommand(arguments, update: laneUpdate)
+            case "login":
+                await login(arguments: arguments, update: laneUpdate)
+            case "logout":
+                await logout(arguments: arguments, update: laneUpdate)
+            case "encrypt":
+                await encrypt(arguments: arguments, update: laneUpdate)
+            case "threads":
+                showThreads(arguments, update: laneUpdate)
             default:
-                laneUpdate(.notice("There is no command /\(name).", isError: true))
+                if await !workCommand(name, arguments: arguments, update: laneUpdate) {
+                    laneUpdate(.notice("There is no command /\(name).", isError: true))
+                }
         }
     }
 
@@ -108,12 +140,13 @@ extension AgentConversation {
         if threads.isSubagent(thread.name) {
             return try await subagentLoop(for: threads.subagentDefinition(thread.name), parentModel: thread.model).loop
         }
-        return try await threadLoop(model: thread.model)
+        return try await threadLoop(model: thread.model, thinking: thread.thinking, lists: thread.lists)
     }
 
     /// Forwards one agent event from a thread's loop to its lane and accumulates beside-turn token usage.
     func deliverThreadEvent(
         _ event: AgentEvent,
+        thread: ThreadTable.Thread? = nil,
         update: @Sendable (ConversationUpdate) -> Void,
         laneUpdate: @Sendable (ConversationUpdate) -> Void
     ) {
@@ -122,6 +155,9 @@ extension AgentConversation {
             update(.status(usage.withLock { $0.compact }))
         }
         for shown in Self.updates(for: event) { laneUpdate(shown) }
+        if let thread, case .toolFinished(_, "tasks", _) = event {
+            sayTaskSpend(in: thread.lists, tree: thread.recorder.tree, update: laneUpdate)
+        }
     }
 
     /// Compacts thread `id`'s own session on its own loop, keeping main's session and transcript untouched.

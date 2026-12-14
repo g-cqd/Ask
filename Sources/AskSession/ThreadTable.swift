@@ -11,6 +11,7 @@ final class ThreadTable: Sendable {
         let name: String
         let prompt: String
         let recorder: SessionRecorder
+        let lists = SessionTasks()
         let started: ContinuousClock.Instant
         /// The thread it was forked from, which lists it under itself and receives its summary; nil for main's.
         var parent: String?
@@ -23,11 +24,15 @@ final class ThreadTable: Sendable {
         var asking = 0
         /// The summaries of the threads merged into it, for what it is sent next or for its own summary.
         var reports: [String] = []
+        /// The results of the person's `!` commands run inside this thread's lane, attached to its next message.
+        var shellReports: [String] = []
         /// What it is called where it is shown: the on-device model's name or the person's; its id, `thread-N`, when none.
         var title: String?
         /// The model it works with from its next run, as `/model` in its lane wrote it; nil for `threads.model`, else the
         /// conversation's (owner, 2026-11-26).
         var model: String?
+        /// The thinking effort it works with from its next run, as `/thinking` in its lane wrote it; nil for the conversation's.
+        var thinking: ThinkingLevel?
     }
 
     struct State {
@@ -55,11 +60,13 @@ final class ThreadTable: Sendable {
     let state = Mutex(State())
 
     /// A new thread over `recorder`, named `thread-N`, running, under `parent` when it was forked from that thread.
-    func add(prompt: String, recorder: SessionRecorder, parent: String? = nil) -> String {
+    func add(prompt: String, recorder: SessionRecorder, parent: String? = nil, scope: TaskScope = .session) -> String {
         state.withLock { state in
             let name = "thread-\(state.next)"
             state.next += 1
-            state.threads[name] = Thread(name: name, prompt: prompt, recorder: recorder, started: .now, parent: parent)
+            let stored = Thread(name: name, prompt: prompt, recorder: recorder, started: .now, parent: parent)
+            _ = stored.lists.follow(recorder, scope: scope)
+            state.threads[name] = stored
             state.order.append(name)
             return name
         }
@@ -69,6 +76,26 @@ final class ThreadTable: Sendable {
 
     /// Thread `name` works with `model` from its next run; nil goes back to `threads.model`, else the conversation's.
     func setModel(_ name: String, to model: String?) { state.withLock { $0.threads[name]?.model = model } }
+
+    /// Thread `name` works with `thinking` from its next run; nil goes back to the conversation's.
+    func setThinking(_ name: String, to thinking: ThinkingLevel?) {
+        state.withLock { $0.threads[name]?.thinking = thinking }
+    }
+
+    func addShellReport(_ report: String, to name: String) {
+        state.withLock { $0.threads[name]?.shellReports.append(report) }
+    }
+
+    func attachingShellReports(_ text: String, for name: String) -> String {
+        let reports = state.withLock { state -> [String] in
+            guard var thread = state.threads[name] else { return [] }
+            let taken = thread.shellReports
+            thread.shellReports = []
+            state.threads[name] = thread
+            return taken
+        }
+        return reports.isEmpty ? text : reports.joined(separator: "\n") + "\n" + text
+    }
 
     /// The name the next thread is given, for the `thread.start` hook point.
     var nextName: String { state.withLock { "thread-\($0.next)" } }
@@ -92,11 +119,16 @@ final class ThreadTable: Sendable {
         }
     }
 
-    /// Steers a running thread with `text`; false when it is not running, and the message is its next run's.
-    func steer(_ name: String, with text: String, images: [ImagePart] = []) -> Bool {
+    /// Steers or queues a follow-up on a running thread with `text`; false when it is not running, and the message is its next run's.
+    func steer(
+        _ name: String,
+        with text: String,
+        images: [ImagePart] = [],
+        delivery: QueuedPrompt.Delivery = .steering
+    ) -> Bool {
         state.withLock { state in
             guard let queue = state.threads[name]?.queue else { return false }
-            queue.append(QueuedPrompt(id: state.nextPrompt, text: text, images: images))
+            queue.append(QueuedPrompt(id: state.nextPrompt, text: text, delivery: delivery, images: images))
             state.nextPrompt -= 1
             return true
         }
@@ -177,10 +209,12 @@ final class ThreadTable: Sendable {
         prompt: String,
         parent: String?,
         recorder: SessionRecorder,
-        state ended: RunnerInfo.State
+        state ended: RunnerInfo.State,
+        scope: TaskScope = .session
     ) {
         state.withLock { state in
             var thread = Thread(name: name, prompt: prompt, recorder: recorder, started: .now, parent: parent)
+            _ = thread.lists.follow(recorder, scope: scope)
             thread.state = ended
             thread.outcome = ended
             state.threads[name] = thread

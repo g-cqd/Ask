@@ -128,6 +128,11 @@ extension ScreenComposer {
                 StatusSegment(["press \(armed) again to abort", "\(armed.lowercased()) again to abort"], priority: 82)
             )
         }
+        if state.leaveLaneArmedAt != nil {
+            pieces.append(
+                StatusSegment(["press Esc again or /main for main", "esc again for main"], priority: 82)
+            )
+        }
         if state.scrollback > 0 {
             let noun = state.scrollback == 1 ? "line" : "lines"
             pieces.append(StatusSegment("\(state.scrollback) \(noun) below", priority: 60, target: .below))

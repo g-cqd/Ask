@@ -41,10 +41,20 @@ struct ThreadLaneKeysTests {
         #expect(press(0x03, &controller) == [.stopThread(id: "thread-1")])
     }
 
-    @Test func `Esc in an idle thread's lane goes back to main`() {
+    @Test func `Esc in an idle thread's lane arms leaving on the first press, disarms on typing, and leaves on the second`() {
         var controller = inLane(.done)
+        let first = press(0x1B, &controller)
+        #expect(controller.state.lane?.id == "thread-1", "first Esc stays in the thread lane")
+        #expect(first.contains { if case .armQuitTimer = $0 { true } else { false } })
+        #expect(ScreenComposer.status(for: controller.state).line.text.contains("Esc again"))
+
+        _ = press(0x61, &controller)
+        #expect(controller.state.leaveLaneArmedAt == nil, "typing disarms the leave window")
+        #expect(controller.state.lane?.id == "thread-1")
+
         _ = press(0x1B, &controller)
-        #expect(controller.state.lane == nil)
+        _ = press(0x1B, &controller)
+        #expect(controller.state.lane == nil, "confirming second Esc leaves to main")
     }
 
     @Test func `Esc goes back to main when main waits for an answer`() {
@@ -89,7 +99,9 @@ struct ThreadLaneKeysTests {
         _ = press(0x1B, &controller)
         #expect(controller.state.lane?.id == "thread-1", "Esc from a thread's job returns to the parent thread")
         _ = press(0x1B, &controller)
-        #expect(controller.state.lane == nil, "a second Esc leaves the idle thread back to main")
+        #expect(controller.state.lane?.id == "thread-1", "first Esc in idle parent thread arms leaving")
+        _ = press(0x1B, &controller)
+        #expect(controller.state.lane == nil, "confirming second Esc leaves the idle thread back to main")
     }
 
     @Test func `auto-return when a thread's focused job ends goes back to the parent thread`() {

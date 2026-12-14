@@ -43,6 +43,30 @@ struct ThreadLaneCommandsTests {
         }
         #expect(threadNotices.contains { $0.contains("keep this note") })
         #expect(mainNotices.isEmpty, "notes output stayed in \(id)'s lane")
+        let mainList = try fixture.conversation.lists.ideas.current()
+        #expect(mainList?.ideas.isEmpty != false, "thread notes live in the thread's own SessionTasks, not main's")
+        let threadChoices = await fixture.conversation.choices(for: "notes", inLane: id)
+        let mainChoices = await fixture.conversation.choices(for: "notes", inLane: nil)
+        #expect(threadChoices.contains { $0.detail.contains("keep this note") })
+        #expect(!mainChoices.contains { $0.detail.contains("keep this note") })
+    }
+
+    @Test func `thinking in a thread lane updates only that thread, records it, and keeps main's thinking untouched`()
+        async throws
+    {
+        let fixture = try await ConversationFixture()
+        let (id, _) = try thread(fixture)
+        let mainBefore = fixture.conversation.current.withLock { $0.settings.configuration.thinking.value }
+
+        await fixture.conversation.runThreadCommand(id, name: "thinking", arguments: "low", update: fixture.update)
+        #expect(fixture.conversation.threads.thread(id)?.thinking == .low)
+        #expect(fixture.conversation.current.withLock { $0.settings.configuration.thinking.value } == mainBefore)
+
+        let records = fixture.conversation.session.withLock { $0?.tree.threads ?? [] }
+        #expect(records.contains(.thinking(id, "low")))
+
+        await fixture.conversation.runThreadCommand(id, name: "thinking", arguments: "reset", update: fixture.update)
+        #expect(fixture.conversation.threads.thread(id)?.thinking == nil)
     }
 
     @Test func `compact in a thread lane refuses while the thread is active and reports in the thread lane`()

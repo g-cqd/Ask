@@ -16,6 +16,8 @@ struct ThreadLaneTests {
             commands: [
                 SlashCommand(name: "tasks", summary: "t"),
                 SlashCommand(name: "config", summary: "c"),
+                SlashCommand(name: "new", summary: "new session"),
+                SlashCommand(name: "thinking", summary: "th", takesChoices: true),
                 SlashCommand(name: "compact", summary: "cp"),
                 SlashCommand(name: "notes", summary: "n", takesChoices: true),
                 SlashCommand(name: "btw", summary: "b"),
@@ -124,12 +126,41 @@ struct ThreadLaneTests {
         #expect(type("/close", &controller) == [.mergeThread(id: "thread-1")], "/close is the same command")
     }
 
-    @Test func `a main-only command typed in the lane goes back to main`() {
+    @Test func `only explicit main-session commands (/new, /main) leave the thread lane`() {
         var controller = controller()
         _ = controller.enterLane(runner)
-        let effects = type("/config", &controller)
+        let newEffects = type("/new", &controller)
         #expect(controller.state.lane == nil)
-        #expect(effects.contains(.runCommand(name: "config", arguments: "")))
+        #expect(newEffects.contains(.runCommand(name: "new", arguments: "")))
+
+        _ = controller.enterLane(runner)
+        let mainEffects = type("/main", &controller)
+        #expect(controller.state.lane == nil)
+        #expect(mainEffects.isEmpty)
+    }
+
+    @Test func `thinking, config, follow-up, shell !/!!, screen toggles and unknown /commands stay in the thread lane`() {
+        var controller = controller()
+        _ = controller.enterLane(runner)
+
+        #expect(type("/thinking high", &controller) == [.threadCommand(id: "thread-1", name: "thinking", arguments: "high")])
+        #expect(controller.state.lane?.id == "thread-1")
+
+        #expect(type("/config", &controller) == [.threadCommand(id: "thread-1", name: "config", arguments: "")])
+        #expect(controller.state.lane?.id == "thread-1")
+
+        #expect(type("/follow-up check edge cases", &controller) == [.followUpThread(id: "thread-1", text: "check edge cases")])
+        #expect(controller.state.lane?.id == "thread-1")
+
+        #expect(type("!git status", &controller) == [.runThreadShell(id: "thread-1", "git status", sends: false)])
+        #expect(type("!!git diff", &controller) == [.runThreadShell(id: "thread-1", "git diff", sends: true)])
+        #expect(controller.state.lane?.id == "thread-1")
+
+        #expect(type("/verbose", &controller).isEmpty)
+        #expect(controller.state.lane?.id == "thread-1")
+
+        #expect(type("/nonexistent", &controller).isEmpty)
+        #expect(controller.state.lane?.id == "thread-1", "a typo stays in the thread lane instead of ejecting to main")
     }
 
     @Test func `notes, compact, tasks, btw and search stay in the thread lane instead of jumping to main`() {

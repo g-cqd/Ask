@@ -117,6 +117,7 @@ extension ScreenController {
             state.pendingApproval = lane.stashedApproval
             state.pendingQuestions = lane.stashedQuestions
         }
+        state.leaveLaneArmedAt = nil
         state.transcript = lane.stashed
         state.scrollback = lane.stashedScrollback
         state.lane = nil
@@ -143,10 +144,16 @@ extension ScreenController {
 }
 
 extension ScreenController {
-    /// The lists that depend on the lane shown (`/model` marks the model that answers there) are asked for again, not shown from the
-    /// other lane's answer.
+    /// The lists that depend on the lane shown (`/model`, `/thinking`, `/tasks`, `/notes*`) are asked for again, not shown from
+    /// another lane's answer.
+    static let laneScopedChoiceCommands = [
+        "model", "thinking", "tasks", "notes", "notes:show", "notes:edit", "notes:delete"
+    ]
+
     mutating func forgetLaneChoices() {
-        state.choices["model"] = nil
-        asking.remove("model")
+        for name in Self.laneScopedChoiceCommands {
+            state.choices[name] = nil
+            asking.remove(name)
+        }
     }
 }

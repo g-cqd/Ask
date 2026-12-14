@@ -1,4 +1,5 @@
 internal import AskAgentCore
+internal import Contracts
 internal import Synchronization
 
 /// Which threads are subagents (roadmap 0063, ADR-0146), and the `agent` calls waiting for their reports.
@@ -29,6 +30,16 @@ extension ThreadTable {
     }
 
     /// Gives `summary` to the call waiting for subagent `name`; whether one was.
+    @Proof(
+        .realizes,
+        .tla("ThreadMergeTree!NoDoubleWaiterResume"),
+        note: "removes waiter under lock before resuming CheckedContinuation at most once"
+    )
+    @Proof(
+        .realizes,
+        .tla("ThreadMergeTree!WaiterReleasedWhenSettled"),
+        note: "settle and reset drain all registered subagent waiters"
+    )
     @discardableResult
     func report(_ name: String, _ summary: String) -> Bool {
         let waiter = state.withLock { $0.waiters.removeValue(forKey: name) }

@@ -41,6 +41,42 @@ theorem headGateAcceptsResolution_spec (stateTag : Int64) :
   unfold headGateAcceptsResolution_pre headGateAcceptsResolution_post headGateAcceptsResolution
   bv_decide
 
+/-- Precondition of `ContextClearing.nextReasoningBound(previousReasoning:responseIndex:cut:contextCount:)`. -/
+def nextReasoningBound_pre (previousReasoning : Int64) (responseIndex : Int64) (cut : Int64) (contextCount : Int64) : Prop :=
+  (contextCount ≥ 1) ∧ (contextCount ≤ 1_000_000_000) ∧ (responseIndex ≥ 0) ∧ (responseIndex < contextCount) ∧ (cut > 0) ∧ (cut ≤ (responseIndex + 1)) ∧ (previousReasoning ≥ 0) ∧ (previousReasoning ≤ contextCount)
+
+/-- Postcondition of `ContextClearing.nextReasoningBound(previousReasoning:responseIndex:cut:contextCount:)`. -/
+def nextReasoningBound_post (previousReasoning : Int64) (responseIndex : Int64) (cut : Int64) (contextCount : Int64) (result : Int64) : Prop :=
+  (result ≥ cut) ∧ (result ≥ previousReasoning) ∧ (result ≤ contextCount)
+
+/-- Executable Lean 4 model lifted from `ContextClearing.nextReasoningBound(previousReasoning:responseIndex:cut:contextCount:)`. -/
+def nextReasoningBound (previousReasoning : Int64) (responseIndex : Int64) (cut : Int64) (contextCount : Int64) : Int64 :=
+  let after := (responseIndex + 1); let best := (if (previousReasoning ≥ after) then previousReasoning else after); let clamped := (if (best < cut) then cut else best); (if (clamped > contextCount) then contextCount else clamped)
+
+/-- Kernel-checked functional specification theorem for `ContextClearing.nextReasoningBound(previousReasoning:responseIndex:cut:contextCount:)`. -/
+theorem nextReasoningBound_spec (previousReasoning : Int64) (responseIndex : Int64) (cut : Int64) (contextCount : Int64) :
+    nextReasoningBound_pre previousReasoning responseIndex cut contextCount → nextReasoningBound_post previousReasoning responseIndex cut contextCount (nextReasoningBound previousReasoning responseIndex cut contextCount) := by
+  unfold nextReasoningBound_pre nextReasoningBound_post nextReasoningBound
+  bv_decide
+
+/-- Precondition of `Compaction.nextKeepBudget(_:)`. -/
+def nextKeepBudget_pre (keep : Int64) : Prop :=
+  (keep ≥ 1)
+
+/-- Postcondition of `Compaction.nextKeepBudget(_:)`. -/
+def nextKeepBudget_post (keep : Int64) (result : Int64) : Prop :=
+  (result ≥ 0) ∧ (result < keep) ∧ ((keep = 1) → (result = 0)) ∧ ((keep > 1) → (result ≥ 1))
+
+/-- Executable Lean 4 model lifted from `Compaction.nextKeepBudget(_:)`. -/
+def nextKeepBudget (keep : Int64) : Int64 :=
+  (if (keep > 1) then (keep / 2) else 0)
+
+/-- Kernel-checked functional specification theorem for `Compaction.nextKeepBudget(_:)`. -/
+theorem nextKeepBudget_spec (keep : Int64) :
+    nextKeepBudget_pre keep → nextKeepBudget_post keep (nextKeepBudget keep) := by
+  unfold nextKeepBudget_pre nextKeepBudget_post nextKeepBudget
+  bv_decide
+
 /-- Precondition of `RetryPolicy.hasRemainingRetryAttempt(attempt:maximumAttempts:)`. -/
 def hasRemainingRetryAttempt_pre (attempt : Int64) (maximumAttempts : Int64) : Prop :=
   (attempt ≥ 1) ∧ (maximumAttempts ≥ 1)
@@ -57,6 +93,78 @@ def hasRemainingRetryAttempt (attempt : Int64) (maximumAttempts : Int64) : Bool 
 theorem hasRemainingRetryAttempt_spec (attempt : Int64) (maximumAttempts : Int64) :
     hasRemainingRetryAttempt_pre attempt maximumAttempts → hasRemainingRetryAttempt_post attempt maximumAttempts (hasRemainingRetryAttempt attempt maximumAttempts) := by
   unfold hasRemainingRetryAttempt_pre hasRemainingRetryAttempt_post hasRemainingRetryAttempt
+  bv_decide
+
+/-- Precondition of `TaskPlanner.titleSplitCut(length:limit:lastSpace:)`. -/
+def titleSplitCut_pre (length : Int64) (limit : Int64) (lastSpace : Int64) : Prop :=
+  (limit ≥ 1) ∧ (length > limit) ∧ (lastSpace ≥ 0) ∧ (lastSpace ≤ limit)
+
+/-- Postcondition of `TaskPlanner.titleSplitCut(length:limit:lastSpace:)`. -/
+def titleSplitCut_post (length : Int64) (limit : Int64) (lastSpace : Int64) (result : Int64) : Prop :=
+  (result ≥ 0) ∧ (result ≤ limit) ∧ ((lastSpace = 0) → (result = 0)) ∧ ((lastSpace > 0) → (result = lastSpace))
+
+/-- Executable Lean 4 model lifted from `TaskPlanner.titleSplitCut(length:limit:lastSpace:)`. -/
+def titleSplitCut (length : Int64) (limit : Int64) (lastSpace : Int64) : Int64 :=
+  (if (((length > limit) ∧ (lastSpace > 0)) ∧ (lastSpace ≤ limit)) then lastSpace else 0)
+
+/-- Kernel-checked functional specification theorem for `TaskPlanner.titleSplitCut(length:limit:lastSpace:)`. -/
+theorem titleSplitCut_spec (length : Int64) (limit : Int64) (lastSpace : Int64) :
+    titleSplitCut_pre length limit lastSpace → titleSplitCut_post length limit lastSpace (titleSplitCut length limit lastSpace) := by
+  unfold titleSplitCut_pre titleSplitCut_post titleSplitCut
+  bv_decide
+
+/-- Precondition of `OutputCap.rawSuffixStart(totalBytes:maximumBytes:)`. -/
+def rawSuffixStart_pre (totalBytes : Int64) (maximumBytes : Int64) : Prop :=
+  (maximumBytes ≥ 2) ∧ (totalBytes > maximumBytes)
+
+/-- Postcondition of `OutputCap.rawSuffixStart(totalBytes:maximumBytes:)`. -/
+def rawSuffixStart_post (totalBytes : Int64) (maximumBytes : Int64) (result : Int64) : Prop :=
+  (result ≥ 0) ∧ (result ≤ totalBytes) ∧ (result ≥ (maximumBytes / 2))
+
+/-- Executable Lean 4 model lifted from `OutputCap.rawSuffixStart(totalBytes:maximumBytes:)`. -/
+def rawSuffixStart (totalBytes : Int64) (maximumBytes : Int64) : Int64 :=
+  let half := (maximumBytes / 2); let prefixEnd := (if (half < totalBytes) then half else totalBytes); let candidate := (totalBytes - half); (if (candidate > prefixEnd) then candidate else prefixEnd)
+
+/-- Kernel-checked functional specification theorem for `OutputCap.rawSuffixStart(totalBytes:maximumBytes:)`. -/
+theorem rawSuffixStart_spec (totalBytes : Int64) (maximumBytes : Int64) :
+    rawSuffixStart_pre totalBytes maximumBytes → rawSuffixStart_post totalBytes maximumBytes (rawSuffixStart totalBytes maximumBytes) := by
+  unfold rawSuffixStart_pre rawSuffixStart_post rawSuffixStart
+  bv_decide
+
+/-- Precondition of `LaneRouting.targetLane(currentLane:commandScope:)`. -/
+def targetLane_pre (currentLane : Int64) (commandScope : Int64) : Prop :=
+  (currentLane ≥ 0) ∧ (commandScope ≥ 0) ∧ (commandScope ≤ 2)
+
+/-- Postcondition of `LaneRouting.targetLane(currentLane:commandScope:)`. -/
+def targetLane_post (currentLane : Int64) (commandScope : Int64) (result : Int64) : Prop :=
+  (result ≥ 0) ∧ ((currentLane = 0) → (result = 0)) ∧ (((currentLane > 0) ∧ (commandScope = 0)) → (result = 0)) ∧ (((currentLane > 0) ∧ (commandScope ≠ 0)) → (result = currentLane))
+
+/-- Executable Lean 4 model lifted from `LaneRouting.targetLane(currentLane:commandScope:)`. -/
+def targetLane (currentLane : Int64) (commandScope : Int64) : Int64 :=
+  if ((currentLane = 0) ∨ (commandScope = 0)) then 0 else currentLane
+
+/-- Kernel-checked functional specification theorem for `LaneRouting.targetLane(currentLane:commandScope:)`. -/
+theorem targetLane_spec (currentLane : Int64) (commandScope : Int64) :
+    targetLane_pre currentLane commandScope → targetLane_post currentLane commandScope (targetLane currentLane commandScope) := by
+  unfold targetLane_pre targetLane_post targetLane
+  bv_decide
+
+/-- Precondition of `LaneRouting.escapeAction(laneKind:stripSelected:focusedWorks:mainWaits:leaveArmed:)`. -/
+def escapeAction_pre (laneKind : Int64) (stripSelected : Int64) (focusedWorks : Int64) (mainWaits : Int64) (leaveArmed : Int64) : Prop :=
+  (laneKind ≥ 0) ∧ (laneKind ≤ 2) ∧ (stripSelected ≥ 0) ∧ (stripSelected ≤ 1) ∧ (focusedWorks ≥ 0) ∧ (focusedWorks ≤ 1) ∧ (mainWaits ≥ 0) ∧ (mainWaits ≤ 1) ∧ (leaveArmed ≥ 0) ∧ (leaveArmed ≤ 1)
+
+/-- Postcondition of `LaneRouting.escapeAction(laneKind:stripSelected:focusedWorks:mainWaits:leaveArmed:)`. -/
+def escapeAction_post (laneKind : Int64) (stripSelected : Int64) (focusedWorks : Int64) (mainWaits : Int64) (leaveArmed : Int64) (result : Int64) : Prop :=
+  (result ≥ 0) ∧ (result ≤ 5) ∧ ((stripSelected = 1) → (result = 0)) ∧ ((((((stripSelected = 0) ∧ (laneKind = 2)) ∧ (focusedWorks = 0)) ∧ (mainWaits = 0)) ∧ (leaveArmed = 0)) → (result = 3)) ∧ ((((((stripSelected = 0) ∧ (laneKind = 2)) ∧ (focusedWorks = 0)) ∧ (mainWaits = 0)) ∧ (leaveArmed = 1)) → (result = 4))
+
+/-- Executable Lean 4 model lifted from `LaneRouting.escapeAction(laneKind:stripSelected:focusedWorks:mainWaits:leaveArmed:)`. -/
+def escapeAction (laneKind : Int64) (stripSelected : Int64) (focusedWorks : Int64) (mainWaits : Int64) (leaveArmed : Int64) : Int64 :=
+  if (stripSelected = 1) then 0 else if (laneKind = 1) then 1 else if (laneKind = 2) then if (mainWaits = 1) then 2 else if (focusedWorks = 1) then 5 else (if (leaveArmed = 1) then 4 else 3) else (if (focusedWorks = 1) then 5 else 0)
+
+/-- Kernel-checked functional specification theorem for `LaneRouting.escapeAction(laneKind:stripSelected:focusedWorks:mainWaits:leaveArmed:)`. -/
+theorem escapeAction_spec (laneKind : Int64) (stripSelected : Int64) (focusedWorks : Int64) (mainWaits : Int64) (leaveArmed : Int64) :
+    escapeAction_pre laneKind stripSelected focusedWorks mainWaits leaveArmed → escapeAction_post laneKind stripSelected focusedWorks mainWaits leaveArmed (escapeAction laneKind stripSelected focusedWorks mainWaits leaveArmed) := by
+  unfold escapeAction_pre escapeAction_post escapeAction
   bv_decide
 
 /-- Precondition of `CodemodeLimiter.initialPlaces(_:)`. -/

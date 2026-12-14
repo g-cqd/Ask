@@ -72,6 +72,13 @@ extension ScreenController {
         }
         state.abortArmedAt = nil
         state.abortArmedAction = nil
+        if case .key(let key) = event, key.keyCode == 0x1B { return }
+        state.leaveLaneArmedAt = nil
+    }
+
+    /// Disarms the idle-lane Escape window on any key other than Escape itself.
+    mutating func disarmLeaveLane(unlessEscape key: KeyEvent) {
+        if key.keyCode != 0x1B { state.leaveLaneArmedAt = nil }
     }
 
     /// The quit window ended without a second press: the hint goes. A window that was already replaced or ended is left alone.
@@ -80,6 +87,7 @@ extension ScreenController {
             state.quitArmedAt = nil
             state.abortArmedAt = nil
             state.abortArmedAction = nil
+            state.leaveLaneArmedAt = nil
         }
     }
 }

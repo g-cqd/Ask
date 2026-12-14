@@ -7,7 +7,10 @@ internal import Synchronization
 extension AgentConversation {
     /// Reads the configuration again and, when it changed, tells the screen what changed. The loop is rebuilt on the next use, and
     /// a turn running takes it on its next request (roadmap 0113).
-    func refreshSettings(update: @Sendable (ConversationUpdate) -> Void) async {
+    func refreshSettings(
+        update: @Sendable (ConversationUpdate) -> Void,
+        noticeUpdate: (@Sendable (ConversationUpdate) -> Void)? = nil
+    ) async {
         let fresh: RunSettings
         do {
             fresh = try await source.load()
@@ -17,7 +20,10 @@ extension AgentConversation {
                 defer { current.shownError = text }
                 return current.shownError != text
             }
-            if isNew { update(.notice(text, isError: true)) }
+            if isNew {
+                let notice = ConversationUpdate.notice(text, isError: true)
+                if let noticeUpdate { noticeUpdate(notice) } else { update(notice) }
+            }
             return
         }
         let (updates, handOver): ([ConversationUpdate], Bool) = current.withLock { current in

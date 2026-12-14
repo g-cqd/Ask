@@ -17,6 +17,9 @@ extension BashTool {
                 """
         ) {
             ToolProperty.string("command").described("What to run.")
+            ToolProperty.string("cwd", minLength: 1)
+                .described("Directory to run in: absolute, or relative to the working directory.")
+                .optional
             ToolProperty.integer("timeout_seconds", minimum: 1, maximum: 600)
                 .described("Stop the command after this long: 120 unless given.").optional
             ToolProperty.integer("yield_seconds", minimum: 1, maximum: 600)

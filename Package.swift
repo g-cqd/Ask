@@ -58,14 +58,18 @@ let package = Package(
     targets: [
         .target(
             name: "AskCore",
-            dependencies: [.product(name: "AemiJSON", package: "AemiJSON")],
+            dependencies: [
+                .product(name: "AemiJSON", package: "AemiJSON"),
+                .product(name: "Contracts", package: "Contracts")
+            ],
             path: "Sources/AskCore",
             swiftSettings: packageSettings
         ),
         .target(
             name: "AskAgentCore",
             dependencies: [
-                "AskAI", .product(name: "AemiJSON", package: "AemiJSON"), .product(name: "AemiIO", package: "Aemi"),
+                "AskAI", .product(name: "Contracts", package: "Contracts"),
+                .product(name: "AemiJSON", package: "AemiJSON"), .product(name: "AemiIO", package: "Aemi"),
                 "AskCore",
                 .product(name: "AemiRegex", package: "AemiRegex"),
                 .product(name: "AemiDiff", package: "Aemi"),
@@ -110,6 +114,7 @@ let package = Package(
             dependencies: [
                 "AskAgentCore", .product(name: "Contracts", package: "Contracts"), "AskAI", "AskCodemode", "AskCore",
                 "AskMCP", .product(name: "AemiMCP", package: "AemiMCP"),
+                .product(name: "AemiDiff", package: "Aemi"),
                 .product(name: "AemiKernel", package: "Aemi"), .product(name: "AemiJSON", package: "AemiJSON"),
                 .product(name: "AemiJSONRPC", package: "AemiJSON"), .product(name: "AemiSearch", package: "AemiSearch"),
                 .product(name: "AemiHTML", package: "AemiHTML"),
@@ -123,6 +128,7 @@ let package = Package(
             name: "AskTUI",
             dependencies: [
                 "AskCore",
+                .product(name: "Contracts", package: "Contracts"),
                 .product(name: "TerminalKitCodecs", package: "TerminalKit"),
                 .product(name: "TerminalKitIO", package: "TerminalKit"),
                 .product(name: "TerminalKitInput", package: "TerminalKit"),
@@ -147,6 +153,7 @@ let package = Package(
             name: "AskSession",
             dependencies: [
                 .product(name: "AemiSearch", package: "AemiSearch"),
+                .product(name: "Contracts", package: "Contracts"),
                 "AskAI", "AskAgentCore", "AskApple", "AskCore", "AskGateway", "AskTools", "AskTUI",
                 .product(name: "AemiMCP", package: "AemiMCP"),
                 .product(name: "AemiJSON", package: "AemiJSON"),

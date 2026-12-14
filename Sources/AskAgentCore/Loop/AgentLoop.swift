@@ -30,6 +30,8 @@ public struct AgentLoop: Sendable {
     let drops = DropCount()
     /// Repairs already reported, so an old session's damage is said once and not before every request.
     let reportedRepairs = ReportedRepairs()
+    /// Deduplicates unchanged file reads while their outputs remain live in the active context window.
+    let readCache = ReadCache()
 
     /// What the loop sends, as a recorded user message, after a response stopped at the output-token limit.
     public static let continuationPrompt =
@@ -75,7 +77,7 @@ public struct AgentLoop: Sendable {
         self.provider = provider
         self.tools = tools
         self.settings = settings
-        self.context = context
+        self.context = context.withReadCache(readCache)
         self.retry = retry
         self.clock = clock
     }

@@ -90,24 +90,54 @@ extension ScreenController {
         return []
     }
 
-    /// Esc, once the selection and a picker have had it. One step back, never the draft: the strip's selection returns to the input, then a
-    /// lane returns to main, then an open strip closes, then what is shown working is interrupted. A thread's lane is a conversation as
-    /// main is (owner, 2026-11-26): while its thread works, Esc interrupts it as it would main's turn, unless main waits for an answer.
+    /// Esc, once the selection and a picker have had it. One step back, never the draft: the strip's selection returns to the input,
+    /// a job lane returns to its parent thread or main, a thread lane returns at once only when main waits for an answer or on a
+    /// confirming second Esc within two seconds while idle, an open strip closes, and a working turn/thread is interrupted.
     mutating func escapePressed(at instant: ContinuousClock.Instant = .now) -> [Effect] {
-        if state.stripSelection != nil {
-            state.stripSelection = nil
-        } else if let lane = state.lane, !lane.isThread || !ScreenComposer.focusedWorks(state) || mainWaits(lane) {
-            if !lane.isThread {
-                leaveLaneToParent()
-            } else {
-                leaveLane()
-            }
-        } else if state.lane == nil, state.runnersOpen {
-            state.runnersOpen = false
-        } else if ScreenComposer.focusedWorks(state), options.interruptKeys.allowsEscape {
-            return escapeInterrupts(at: instant)
+        let laneKind = state.lane.map { $0.isThread ? 2 : 1 } ?? 0
+        let stripSelected = state.stripSelection != nil ? 1 : 0
+        let works = ScreenComposer.focusedWorks(state) ? 1 : 0
+        let waits = state.lane.map { mainWaits($0) ? 1 : 0 } ?? 0
+        let armed: Int
+        if let since = state.leaveLaneArmedAt, instant - since <= Self.quitWindow {
+            armed = 1
+        } else {
+            armed = 0
         }
-        return []
+        switch LaneRouting.escapeAction(
+            laneKind: laneKind,
+            stripSelected: stripSelected,
+            focusedWorks: works,
+            mainWaits: waits,
+            leaveArmed: armed
+        ) {
+            case 0:
+                if state.stripSelection != nil {
+                    state.stripSelection = nil
+                } else if state.lane == nil, state.runnersOpen {
+                    state.runnersOpen = false
+                }
+                return []
+            case 1:
+                leaveLaneToParent()
+                return []
+            case 2, 4:
+                leaveLane()
+                return []
+            case 3:
+                if state.runnersOpen {
+                    state.runnersOpen = false
+                    return []
+                }
+                state.leaveLaneArmedAt = instant
+                quitGeneration += 1
+                return [.armQuitTimer(generation: quitGeneration)]
+            case 5:
+                guard options.interruptKeys.allowsEscape else { return [] }
+                return escapeInterrupts(at: instant)
+            default:
+                return []
+        }
     }
 
     /// Whether main waits for an answer while `lane` is shown: then Esc goes back to it.

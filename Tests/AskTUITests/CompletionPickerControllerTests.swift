@@ -61,7 +61,7 @@ struct CompletionPickerControllerTests {
         #expect(
             names(screen)
                 == [
-                    "help", "quit", "continue", "follow-up", "jobs", "config", "compact", "reload", "sidebar",
+                    "help", "quit", "continue", "follow-up", "jobs", "main", "config", "compact", "reload", "sidebar",
                     "verbose"
                 ],
             "the session commands, then the tools"
