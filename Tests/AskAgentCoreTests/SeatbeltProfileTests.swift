@@ -60,4 +60,17 @@ struct SeatbeltProfileTests {
         let policy = SandboxPolicy(denyRead: [config, SandboxRule("/h/.config/other", .subpath), key])
         #expect(policy.guardedAncestors == ["/h/.config", "/h", "/h/.ssh"])
     }
+
+    @Test func `protected unix-domain socket subpaths compile to parameterized network-outbound denials`() {
+        let peers = SandboxRule("/h/.local/state/ask/peers", .subpath)
+        let gateway = SandboxRule("/h/.local/state/ask/gateway", .subpath)
+        let profile = SeatbeltProfile(SandboxPolicy(denyUnixSockets: [gateway, peers]))
+        #expect(
+            profile.text.contains(
+                "(deny network-outbound (remote unix-socket (subpath (param \"DU0\"))) (remote unix-socket (subpath (param \"DU1\"))))"
+            )
+        )
+        #expect(!profile.text.contains("/h/.local/state/ask/peers"))
+        #expect(profile.parameters.map(\.value) == [gateway.path, peers.path])
+    }
 }

@@ -32,7 +32,9 @@ extension RunSettings {
             .map { index, key in
                 let shown =
                     switch key {
-                        case "maxContinues": String(hookValues.continues)
+                        case "maxContinues":
+                            hookValues.continues == HooksSection.defaultMaxContinues
+                                ? "null" : String(hookValues.continues)
                         case "checkTimeout": "\(hookValues.checkSeconds) s"
                         default: hookValues.value(forKey: key) ?? "none"
                     }

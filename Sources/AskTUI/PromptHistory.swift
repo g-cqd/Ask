@@ -2,8 +2,8 @@
 /// that was being typed and gives it back at the newest end. Once a recalled entry is edited, there is no going to a newer one: the
 /// edited text is the draft from then on.
 struct PromptHistory: Sendable {
-    /// The most entries kept; the oldest go first.
-    static let limit = 1_000
+    /// Optional entry cap; `nil` keeps all prompts sent in the session without dropping older ones.
+    static let limit: Int? = nil
 
     private(set) var entries: [String] = []
     /// The entry shown now, while browsing.
@@ -16,12 +16,17 @@ struct PromptHistory: Sendable {
     /// Whether the editor shows a recalled entry as it was: the picker stays closed then, so Up and Down keep browsing.
     func isShowing(_ current: String) -> Bool { index != nil && current == recalled }
 
+    /// Ends any active browsing session without altering stored entries (used when switching lanes).
+    mutating func reset() {
+        index = nil
+    }
+
     /// Adds a line that was sent, and ends any browsing. An empty line, or a repeat of the newest entry, is not added.
     mutating func record(_ line: String) {
         index = nil
         guard line.contains(where: { !$0.isWhitespace }), entries.last != line else { return }
         entries.append(line)
-        if entries.count > Self.limit { entries.removeFirst(entries.count - Self.limit) }
+        if let limit = Self.limit, entries.count > limit { entries.removeFirst(entries.count - limit) }
     }
 
     /// The entry before the one shown, given what the editor holds now; nil when there is none.

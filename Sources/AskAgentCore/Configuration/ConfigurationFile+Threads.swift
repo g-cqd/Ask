@@ -16,16 +16,14 @@ extension ConfigurationFile {
                 reason: "takes minutes, hours or days, such as \"30m\", \"2h\" or \"1d\", or \"always\""
             )
         }
-        for (key, value, range) in [
-            ("max", section.max, 1 ... ThreadsSection.mostAtOnce),
-            ("depth", section.depth, 1 ... ThreadsSection.deepest)
-        ] {
-            guard let value, !range.contains(value) else { continue }
-            throw .outOfRange(
-                path: path,
-                key: "threads." + key,
-                reason: "must be from \(range.lowerBound) to \(range.upperBound)"
-            )
+        for (key, value) in [("max", section.max), ("depth", section.depth)] {
+            if let value, value != ThreadsSection.noLimit, value < 1 {
+                throw .outOfRange(
+                    path: path,
+                    key: "threads." + key,
+                    reason: "must be at least 1, or null for no limit"
+                )
+            }
         }
     }
 }

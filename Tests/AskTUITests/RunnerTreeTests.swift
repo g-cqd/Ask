@@ -50,8 +50,8 @@ struct RunnerTreeTests {
         let rows = ScreenComposer.runnerRows(for: state, available: 20, columns: 100).map(\.text)
         #expect(
             rows == [
-                "a  work · running", "b  work · waiting for approval", "c  work · done",
-                "d  work · failed", "e  work · stopped"
+                "a  work · running", "b  work · waiting for approval", "c  work · ✓",
+                "d  work · ✗", "e  work · ⊘"
             ]
         )
     }

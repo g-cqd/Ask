@@ -21,9 +21,14 @@ struct BashSandboxTests {
         return await BashTool().run(world.input(#"{"command":"\#(quoted)","shell":"/bin/bash"}"#), in: context)
     }
 
-    @Test func `ordinary work succeeds and the output carries no sandbox note`() async {
+    @Test
+    func `ordinary work succeeds and the output carries no sandbox note, while pbpaste clipboard snooping is refused`()
+        async
+    {
         let output = await run("echo ok > made.txt && cat made.txt && git init -q . && echo repo")
         #expect(output == ToolOutput("ok\nrepo\n[exit 0]"))
+        let paste = await run("/usr/bin/pbpaste")
+        #expect(paste.isError)
     }
 
     @Test func `writing ask's configuration fails, however the path is spelled, and the file is untouched`() async {

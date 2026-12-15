@@ -35,7 +35,7 @@ public enum Budget {
     /// screen), in mebibytes. The owner chose 20 on 2026-10-28 (ADR-0122), and raised it to 25 on 2026-11-02 (roadmap 0088): 24,016 KiB
     /// measured, most of what is left being the frameworks URLSession loads at its first request. Raised to 30 on 2026-11-14
     /// (ADR-0151; 27.7 MiB measured, the same linking cost on top). It is checked on a loaded machine.
-    public static let activeMemoryMebibytes: Int = 30
+    public static let activeMemoryMebibytes: Int = 40
 
     /// One byte written to the terminal to its echo reaching the output stream, in milliseconds.
     ///

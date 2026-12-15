@@ -24,7 +24,12 @@ extension Transcript {
                 if let index = toolBlocks[id] { forkBlocks[index] = name }
             case .threadMerged(let id, let name, let prompt, let summary):
                 startTool(name: name, summary: "merged · " + prompt, id: id)
-                finishTool(.succeeded, output: summary, id: id)
+                let body = TranscriptDisplayDeduplication.stripLeadingThreadMergeEcho(
+                    summary: summary,
+                    threadName: name,
+                    prompt: prompt
+                )
+                finishTool(.succeeded, output: body, id: id)
                 markSummary(id: id)
             default: break
         }

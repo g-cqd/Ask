@@ -54,6 +54,7 @@ extension AgentConversation {
                     if let thread = threads.thread(runner.id) { try thread.lists.convert(to: format) }
                 }
             }
+            publishPeerMetadata()
             update(
                 .notice(
                     on ? "This session's file is now encrypted." : "This session's file is no longer encrypted.",

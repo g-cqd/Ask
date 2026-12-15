@@ -67,15 +67,19 @@ struct FileHighlightTests {
         #expect(acknowledgement.allSatisfy { $0.1.fg == .default }, "the tool's own sentence is not code")
     }
 
-    @Test func `the read's own line saying which lines it shows is not coloured`() {
+    @Test
+    func `the read's line range note is promoted to the header and a truncation note in the body is not coloured`() {
         let transcript = Self.transcript(
             "read",
             path: "tool.py",
             input: Self.read,
-            output: "x = 1\ny = 2\n[lines 2–3 of 3]"
+            output: "x = 1\ny = 2\n… 4 more lines not shown\n[lines 2–3 of 7]"
         )
-        let trailer = Self.runs(transcript).first { $0.map(\.0).joined().contains("[lines") }
-        #expect(trailer?.count == 1, "one run: the row as it is")
+        let headerText = Self.runs(transcript).first?.map(\.0).joined() ?? ""
+        #expect(headerText.contains("lines 2–3 of 7 · tool.py"))
+        #expect(!Self.runs(transcript).dropFirst().contains { $0.map(\.0).joined().contains("[lines") })
+        let truncation = Self.runs(transcript).first { $0.map(\.0).joined().contains("more lines not shown") }
+        #expect(truncation?.count == 1, "one run: the truncation note row is plain")
     }
 
     @Test func `a file with no extension takes its language from a #! line`() {

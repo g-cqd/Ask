@@ -5,6 +5,9 @@ internal import TerminalKitInput
 public enum ConversationUpdate: Sendable, Equatable {
     /// A prompt the user wrote earlier, shown when a recorded session is resumed.
     case userPrompt(String)
+    /// A replayed `.user` entry whose text was automatic/system-generated (background job ending, `!!` shell report,
+    /// inter-thread/peer message, or forked thread task), so it is drawn in the transcript without entering Up/Down history.
+    case systemPrompt(String)
     /// The pictures pasted into the prompt just replayed (roadmap 0224).
     case promptPictures([ToolImage])
     /// Several updates applied as one, in order, and drawn once: a conversation rebuilt at once (`/rewind`, roadmap 0160) would

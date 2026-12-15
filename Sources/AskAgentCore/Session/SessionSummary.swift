@@ -9,9 +9,20 @@ public struct SessionSummary: Sendable, Equatable {
     /// The user's prompts; ask's own continuation requests are not counted.
     public let prompts: Int
 
-    /// How a session list describes it in at most `limit` characters, on one line: its name, then its first prompt (note n60).
+    /// How a session list describes it in at most `limit` characters, on one line: its name, then its first prompt when distinct.
     public func described(limit: Int) -> String {
-        let parts = [name, firstPrompt].compactMap { $0 }
+        let cleanName = name?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanPrompt = firstPrompt?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let parts: [String]
+        if let cleanName, !cleanName.isEmpty, let cleanPrompt, !cleanPrompt.isEmpty {
+            let singleLinePrompt = cleanPrompt.replacing("\n", with: " ")
+            parts =
+                cleanName.caseInsensitiveCompare(singleLinePrompt) == .orderedSame
+                ? [cleanName]
+                : [cleanName, cleanPrompt]
+        } else {
+            parts = [cleanName, cleanPrompt].compactMap { $0 }.filter { !$0.isEmpty }
+        }
         return SessionOutline.oneLine(parts.joined(separator: " · "), limit: limit)
     }
 
@@ -24,8 +35,10 @@ public struct SessionSummary: Sendable, Equatable {
     public init(_ tree: SessionTree) {
         let prompts = tree.activeBranch()
             .compactMap { entry -> String? in
-                guard case .user(let text, _) = entry.payload, !AgentLoop.isCarryOnPrompt(text) else { return nil }
-                return SkillInvocation.shown(text)
+                guard case .user(let text, _) = entry.payload, let person = PersonPrompt.extract(from: text) else {
+                    return nil
+                }
+                return SkillInvocation.shown(person)
             }
         firstPrompt = prompts.first
         name = tree.conversationName

@@ -81,6 +81,7 @@ extension AgentConversation {
                 takesChoices: true,
                 duringTurn: .afterTurn
             ),
+            // @dl:disable near-clone -- a table of commands is data: each entry a name, a sentence and when it runs
             // @dl:disable structural-clone -- SlashCommand rows match threadCommands by constructor shape
             // @dl:accept -- a table of commands: each entry a name, a sentence and when it runs, as the threads' table
             SlashCommand(
@@ -112,6 +113,7 @@ extension AgentConversation {
                 duringTurn: .atOnce
             )
             // @dl:enable structural-clone
+            // @dl:enable near-clone
         ] + threadCommands + [
             SlashCommand(
                 name: "notes",
@@ -175,6 +177,8 @@ extension AgentConversation {
                 case "btw": await self.aside(arguments, update: update)
                 case "thread": await self.startThread(arguments, update: update)
                 case "threads": self.showThreads(arguments, update: update)
+                case "sessions": self.sessionsCommand(arguments, update: update)
+                case "tell": self.tellCommand(arguments, update: update)
                 case "merge", "close":
                     update(.notice("/\(name) merges a thread back: type it in the thread's lane.", isError: false))
                 case "rename":

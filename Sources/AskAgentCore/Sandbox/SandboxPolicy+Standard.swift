@@ -52,7 +52,8 @@ extension SandboxPolicy {
             (rules(
                 home,
                 StandardProtections.secretDirectories + otherSecrets.directories,
-                StandardProtections.secretFiles + otherSecrets.files
+                StandardProtections.secretFiles + StandardProtections.customSSHSecretFiles(inHome: home)
+                    + otherSecrets.files
             )
             + StandardProtections.secretPrefixes.map { SandboxRule(canonical(home + "/" + $0), .prefix) }
             + (temporaryDirectory.map { folder in
@@ -65,14 +66,24 @@ extension SandboxPolicy {
             + (workspace.flatMap(repositoryRules) ?? []))
             .filter { !writable.contains($0.path.lowercased()) }
         let ownState =
-            [SandboxRule(canonical(stateDirectory + "/sessions"), .subpath)]
+            [
+                SandboxRule(canonical(stateDirectory + "/sessions"), .subpath),
+                SandboxRule(canonical(stateDirectory + "/gateway"), .subpath),
+                SandboxRule(canonical(stateDirectory + "/peers"), .subpath)
+            ]
             + ["keys.json", "session-encryption.json", "stderr.log"]
             .map { SandboxRule(canonical(stateDirectory + "/" + $0), .literal) }
+        let ownSockets = [
+            SandboxRule(canonical(stateDirectory + "/gateway"), .subpath),
+            SandboxRule(canonical(stateDirectory + "/peers"), .subpath)
+        ]
         return SandboxPolicy(
             denyRead: [SandboxRule(canonical(configDirectory), .subpath)] + ownState + secrets
                 + denyRead.map { SandboxRule(canonical($0), .subpath) },
             denyWrite: [SandboxRule(canonical(stateDirectory), .subpath)] + runsLater,
-            askable: secrets + runsLater
+            denyUnixSockets: ownSockets,
+            askable: secrets + runsLater,
+            denyPasteboard: true
         )
     }
 

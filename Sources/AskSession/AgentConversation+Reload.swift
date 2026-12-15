@@ -17,6 +17,7 @@ extension AgentConversation {
         let jobs = jobs
         let mcp = mcp
         let threads = threads
+        startPeerMesh(update: update)
         refreshGitStatus(update)
         refreshForge(update)
         return Task {

@@ -84,9 +84,12 @@ struct RunMessagesTests {
         #expect(fixture.conversation.threads.takeReports(for: nil).joined().contains("the parser is fine"))
     }
 
-    @Test func `a run sends at most five messages`() async throws {
+    @Test func `a run may send any number of messages by default without hitting an artificial per-run cap`()
+        async throws
+    {
+        #expect(RunMessage.perRun == nil)
         let (fixture, name) = try await RecordingConversation.threadStarted("check the tests", Requests())
-        for index in 0 ..< RunMessage.perRun {
+        for index in 0 ..< 12 {
             let outcome = fixture.conversation.sendMessage(
                 "note \(index)",
                 to: "main",
@@ -98,8 +101,6 @@ struct RunMessagesTests {
                 return
             }
         }
-        let refused = fixture.conversation.sendMessage("one more", to: "main", from: name, update: fixture.update)
-        #expect(refused == .refused("This run has sent the 5 messages one run may send."))
     }
 
     @Test func `an unknown recipient, the sender itself and a merged thread are refused`() async throws {

@@ -8,10 +8,9 @@ public struct HooksSection: Sendable, Equatable, CustomStringConvertible, Layere
     /// `hooks.checkTimeout`: how many seconds the check may take before it is stopped and the run simply ends.
     public var checkTimeout: Int?
 
-    /// How many times when nothing says (the owner's choice, 2026-11-02).
-    public static let defaultMaxContinues = 3
-    /// The most a file may ask for.
-    static let mostContinues = 100
+    public static let noLimit = -1
+    /// Uncapped by default unless `hooks.maxContinues` is explicitly configured.
+    public static let defaultMaxContinues = Int.max
     /// The check's deadline when nothing says, and the most: the `bash` tool's own limit (the owner's choice, 2026-11-02).
     public static let defaultCheckSeconds = 600
 
@@ -26,7 +25,10 @@ public struct HooksSection: Sendable, Equatable, CustomStringConvertible, Layere
     public static let keys = settings.all.map(\.name)
 
     /// How many continues a run is allowed.
-    public var continues: Int { maxContinues ?? Self.defaultMaxContinues }
+    public var continues: Int {
+        guard let maxContinues, maxContinues != Self.noLimit else { return Self.defaultMaxContinues }
+        return maxContinues
+    }
     /// How long the check may take.
     // @dl:accept -- every section of the file is decoded and layered by the same idiom; its keys are the data
     public var checkSeconds: Int { checkTimeout ?? Self.defaultCheckSeconds }

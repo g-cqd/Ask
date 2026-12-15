@@ -46,5 +46,6 @@ extension AgentConversation {
             do { handover.offer(try agentLoop()) } catch { report(error, to: update) }
         }
         update(contextUpdate())
+        if !updates.isEmpty { publishPeerMetadata() }
     }
 }

@@ -51,9 +51,10 @@ struct ImageLimitsTests {
         )
     }
 
-    @Test func `a provider that says nothing is held to the default and an allowance of one keeps one`() {
-        let many = (0 ..< (ImagePart.defaultMaximumImages + 1)).map { result("r\($0)", ["image/png"]) }
-        #expect(counts(ImagePart.filtering(many, accepts: true)).reduce(0, +) == ImagePart.defaultMaximumImages / 2)
+    @Test func `a provider that says nothing is uncapped, while an explicit allowance of one keeps one`() {
+        #expect(ImagePart.defaultMaximumImages == nil)
+        let many = (0 ..< 30).map { result("r\($0)", ["image/png"]) }
+        #expect(counts(ImagePart.filtering(many, accepts: true)).reduce(0, +) == 30)
         let two = [result("a", ["image/png"]), result("b", ["image/png"])]
         #expect(counts(ImagePart.filtering(two, accepts: true, limits: ImageLimits(maximumImages: 1))) == [0, 1])
     }

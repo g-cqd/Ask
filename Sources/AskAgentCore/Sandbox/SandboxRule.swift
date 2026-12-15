@@ -38,13 +38,4 @@ public struct SandboxRule: Sendable, Equatable, Hashable {
             case .prefix: return other.hasPrefix(rule)
         }
     }
-
-    /// What Seatbelt calls the kind.
-    var seatbeltName: String {
-        switch kind {
-            case .literal: "literal"
-            case .subpath: "subpath"
-            case .prefix: "prefix"
-        }
-    }
 }

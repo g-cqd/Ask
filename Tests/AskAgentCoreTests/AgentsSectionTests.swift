@@ -9,14 +9,16 @@ struct AgentsSectionTests {
         try ConfigurationFile.parse(Array(#"{"agents": \#(json)}"#.utf8), path: "test", isProject: project).agents
     }
 
-    @Test func `off, read-only and thirty turns when nothing says`() {
+    @Test func `off, read-only and uncapped turns when nothing says`() {
         let section = AgentsSection()
-        #expect(!section.isEnabled && !section.writes && section.turns == 30)
+        #expect(!section.isEnabled && !section.writes && section.turns == Configuration.noTurnLimit)
     }
 
-    @Test func `the person's own file turns them on, and may allow writes and set the turns`() throws {
-        let section = try #require(try agents(#"{"enabled": true, "allowWrites": true, "maxTurns": 12}"#))
-        #expect(section.isEnabled && section.writes && section.turns == 12)
+    @Test func `the person's own file turns them on, and may allow writes and set or clear the turns`() throws {
+        let section = try #require(try agents(#"{"enabled": true, "allowWrites": true, "maxTurns": 500}"#))
+        #expect(section.isEnabled && section.writes && section.turns == 500)
+        let uncapped = try #require(try agents(#"{"maxTurns": null}"#))
+        #expect(uncapped.turns == Configuration.noTurnLimit)
         #expect(throws: ConfigurationError.self) { try agents(#"{"maxTurns": 0}"#) }
     }
 

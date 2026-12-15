@@ -128,4 +128,54 @@ struct PromptHistoryTests {
             "a further Down once back at the draft enters the sidebar"
         )
     }
+
+    @Test
+    func
+        `each lane (main, thread-N, subagent) owns its own Up/Down history and automatic submitPrompts never pollute it`()
+    {
+        var screen = controller(sent: ["main-first"])
+        // Automatic background job endings, `!!` shell reports, and peer/thread messages arrive via `.submitPrompt` or `.systemPrompt`:
+        _ = screen.handle(.submitPrompt("[#7a2f] (make build): exited 0\nall good"))
+        _ = screen.handle(.runEnded)
+        _ = screen.handle(.submitPrompt("$ git status\nOn branch main\n[exit 0]"))
+        _ = screen.handle(.runEnded)
+        _ = screen.handle(.submitPrompt("[message from thread-1: audit]\nfound 0 issues"))
+        _ = screen.handle(.runEnded)
+        _ = screen.handle(.systemPrompt("[message from @peer: build]\ndone"))
+
+        // Register thread-1 and a subagent, with initial forked tasks as `.systemPrompt`:
+        let t1 = RunnerInfo(name: "thread-1", detail: "refactor", id: "thread-1", kind: .agent)
+        let sub = RunnerInfo(name: "subagent-1", detail: "verify", id: "subagent-1", kind: .agent)
+        screen.handle(.runners([t1, sub]))
+        screen.handle(.thread(id: "thread-1", .systemPrompt("forked task for thread-1")))
+        screen.handle(.thread(id: "subagent-1", .systemPrompt("forked task for subagent-1")))
+
+        // Focus thread-1: Up recalls NOTHING yet (neither main-first nor the forked task!), then type inside thread-1:
+        _ = screen.enterLane(t1)
+        press(up, &screen)
+        #expect(screen.state.editor.text.isEmpty, "thread-1 starts with clean empty Up/Down history")
+        var copy = self
+        copy.type("thread-one-msg", into: &screen)
+        press(.key(KeyEvent(keyCode: 0x0D)), &screen)
+        press(up, &screen)
+        #expect(screen.state.editor.text == "thread-one-msg")
+        screen.state.editor.clear()
+
+        // Focus subagent-1: isolated from both main and thread-1!
+        _ = screen.enterLane(sub)
+        press(up, &screen)
+        #expect(screen.state.editor.text.isEmpty, "subagent-1 does not recall main or thread-1 prompts")
+        copy.type("subagent-msg", into: &screen)
+        press(.key(KeyEvent(keyCode: 0x0D)), &screen)
+        press(up, &screen)
+        #expect(screen.state.editor.text == "subagent-msg")
+        screen.state.editor.clear()
+
+        // Leave back to main: Up recalls ONLY `main-first`, never `thread-one-msg`, `subagent-msg`, or automatic submitPrompts!
+        screen.leaveLane()
+        press(up, &screen)
+        #expect(screen.state.editor.text == "main-first")
+        press(up, &screen)
+        #expect(screen.state.editor.text == "main-first", "no system or thread prompt leaked into main history")
+    }
 }

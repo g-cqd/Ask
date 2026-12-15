@@ -16,8 +16,7 @@ extension AgentConversation {
                 )
                 update(
                     .notice(
-                        "Loop \(id): every \(RecurringCommand.describe(every)), \(prompt)\nAt most \(RecurringPrompts.maximumRuns) runs, "
-                            + "for 7 days at most, while ask is open; skipped while a turn runs. /loop stop \(id) ends it.",
+                        "Loop \(id): every \(RecurringCommand.describe(every)), \(prompt)\nRuns while ask is open; skipped while a turn runs. /loop stop \(id) ends it.",
                         isError: false
                     )
                 )

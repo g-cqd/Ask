@@ -4,41 +4,10 @@ internal import TerminalKitText
 /// A tool block's header fills its row (roadmap 0080), and a command block opens in place: the command's first line stays where it was and the
 /// rest of it continues below, so the command is never shown twice.
 extension ScreenComposer {
-    /// Cells between the header text and the status that trails it.
-    static let headerGap = 4
-
-    /// A header that is one row whatever its length: the text takes the row up to the gap before `metadata`, and text wider than that is cut
-    /// with `…`, counted in display cells. A selection takes the text that is shown, not the ellipsis.
-    static func oneRowHeader(
-        _ text: String,
-        metadata: String,
-        block: Int,
-        width: Int,
-        inset: Int,
-        style: Style
-    ) -> [Line] {
-        var flat = text
-        if flat.utf8.contains(where: { $0 == 0x0A || $0 == 0x0D || $0 == 0x09 }) {
-            flat = flat.replacing("\r\n", with: " ").replacing("\r", with: " ").replacing("\n", with: " ")
-                .replacing("\t", with: "    ")
-        }
-        let status = ColumnSlicer.split(metadata, columns: 0 ..< width).selected
-        let statusCells = UnicodeWidth.displayWidth(of: status)
-        let available = Swift.max(0, width - statusCells - (status.isEmpty ? 0 : headerGap))
-        let (shown, mark, cells) = ellipsized(flat, cells: available)
-        let gap = String(repeating: " ", count: Swift.max(0, width - cells - statusCells))
-        return [
-            Line(
-                text: String(repeating: " ", count: inset) + shown + mark + gap + status,
-                style: style,
-                source: Source(block: block, line: 0, offset: 0, col: inset, text: shown)
-            )
-        ]
-    }
-
     /// What a tool block's header shows on its right: its status, duration, size and replacements.
     private static func toolMetadata(
         name: String,
+        summary: String,
         status: Transcript.ToolStatus,
         output: String,
         style: BlockStyle,
@@ -50,7 +19,32 @@ extension ScreenComposer {
             progress: context.progress,
             localizedDurations: style.localizedDurations,
             toolName: name,
+            toolSummary: summary,
             replacements: context.replacements
+        )
+    }
+
+    private static func foldedToolRow(
+        item: Transcript.Item,
+        metadata: String,
+        block: Int,
+        width: Int,
+        inset: Int,
+        context: ToolContext
+    ) -> [Line] {
+        guard case .tool(let name, let summary, let status, let output, let input) = item else { return [] }
+        let fullMeta = pictureSummary(context.images).map { $0 + " · " + metadata } ?? metadata
+        let header =
+            context.command
+            ? Transcript.Item.commandHeader(name: name, parameters: summary, command: input, folded: true)
+            : Transcript.Item.toolHeader(name: name, summary: summary, status: status, output: output, folded: true)
+        return oneRowHeader(
+            header,
+            metadata: fullMeta,
+            block: block,
+            width: width,
+            inset: inset,
+            style: toolStatusStyle(status)
         )
     }
 
@@ -68,21 +62,22 @@ extension ScreenComposer {
         let shownOutput = context.output ?? output
         let inset = style.inset
         let width = Swift.max(1, columns - 2 * inset)
-        var metadata = toolMetadata(name: name, status: status, output: output, style: style, context: context)
+        let metadata = toolMetadata(
+            name: name,
+            summary: summary,
+            status: status,
+            output: output,
+            style: style,
+            context: context
+        )
         if folded {
-            // One line however many pictures it has: what they are goes on the header's right (the owner, 2026-11-12).
-            if let pictures = pictureSummary(context.images) { metadata = pictures + " · " + metadata }
-            let header =
-                context.command
-                ? Transcript.Item.commandHeader(name: name, parameters: summary, command: input, folded: true)
-                : Transcript.Item.toolHeader(name: name, summary: summary, status: status, output: output, folded: true)
-            return oneRowHeader(
-                header,
+            return foldedToolRow(
+                item: item,
                 metadata: metadata,
                 block: block,
                 width: width,
                 inset: inset,
-                style: toolStatusStyle(status)
+                context: context
             )
         }
         if context.command {

@@ -13,7 +13,7 @@ extension MCPHub {
     /// - Parameters:
     ///   - inheriting: the environment a child's minimal one is taken from (ADR-0096): ask's own.
     ///   - jobs: whose watchdog stops each server's process group if ask is killed in a way it cannot see (ADR-0102), or nil for none.
-    ///   - sandbox: the run's sandbox, which a server that ``MCPServerSetting/isSandboxed`` runs inside with the network open.
+    ///   - sandbox: the run's sandbox, which a server that ``MCPServerSetting/isSandboxed`` runs inside, clamped by ``SandboxProofs/mcpEffectiveNetworkLevel(sessionNetwork:serverSandboxed:)``.
     /// - Returns: the factory a hub is made with.
     public static func standardTransport(
         inheriting: [String: String],
@@ -33,8 +33,6 @@ extension MCPHub {
                 throw MCPError.refusedEndpoint("the setting has no usable address")
             }
             let http = URLSessionTransport()
-            // A sign-in kept for it (roadmap 0067), where a token may go: https, or http to this machine. A plain-http server on the
-            // network carries none, and keeps working without one.
             let signIn =
                 EndpointPolicy.refusal(for: url, carriesCredential: true) == nil
                 ? MCPStoredAuthorization(server: MCPOAuthDiscovery.canonical(url), file: credentials, http: http) : nil
@@ -49,8 +47,9 @@ extension MCPHub {
     }
 
     /// How `server` is started: `command` itself, or, when it is sandboxed and the run has a sandbox, `command` inside
-    /// `sandbox-exec` under the run's policy with the network open (security audit 2026-11-22, MED-10): a server talks to its own
-    /// services, but reads and writes only what the model's commands may. `sandbox-exec` looks a bare name up on the server's `PATH`.
+    /// `sandbox-exec` under the run's policy with its network clamped by `SandboxProofs.mcpEffectiveNetworkLevel`:
+    /// under `.none` or `.localhost` the server stays confined to `.none` / `.localhost`; under `.provider` or `.any`
+    /// the server may reach its configured HTTPS upstream directly while all filesystem and Unix-socket locks hold.
     static func launch(
         _ command: String,
         _ server: MCPServerSetting,
@@ -58,9 +57,13 @@ extension MCPHub {
         inheriting: [String: String],
         sandbox: SandboxPolicy
     ) -> StdioLaunch {
+        let sandboxed = server.isSandboxed && !sandbox.isUnrestricted
         var policy = sandbox
-        policy.network = .any
-        let sandboxed = server.isSandboxed && !policy.isUnrestricted
+        let effectiveLevel = SandboxProofs.mcpEffectiveNetworkLevel(
+            sessionNetwork: sandbox.network.rawValue,
+            serverSandboxed: sandboxed ? 1 : 0
+        )
+        policy.network = SandboxPolicy.Network(rawValue: effectiveLevel) ?? sandbox.network
         return StdioLaunch(
             executable: sandboxed ? "/usr/bin/sandbox-exec" : command,
             arguments: sandboxed ? SeatbeltProfile(policy).arguments + [command] + server.args : server.args,

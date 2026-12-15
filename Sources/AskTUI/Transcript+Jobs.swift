@@ -6,11 +6,18 @@ extension Transcript {
         else { return }
         let prefix = "[\(job.label)] "
         let title = summary.hasPrefix(prefix) ? summary : prefix + summary
-        items[index] = .tool(
-            name: name,
+        let cleaned = TranscriptDisplayDeduplication.sanitize(
+            toolName: name,
             summary: title,
             status: job.status,
-            output: keep(job.output, at: index),
+            input: input,
+            keptOutput: keep(job.output, at: index)
+        )
+        items[index] = .tool(
+            name: name,
+            summary: cleaned.updatedSummary ?? title,
+            status: job.status,
+            output: cleaned.output,
             fullInput: input
         )
         var clock = BlockProgress(at: job.startedAt, spinner: progress[index]?.spinner ?? spinnerStyle)
@@ -23,7 +30,19 @@ extension Transcript {
         clock.ended = job.endedAt ?? instant
         progress[index] = clock
         completedJobs.insert(job.id)
-        append(.jobEnded(label: "[\(job.label)] \(job.ending)", status: job.status, lines: job.lines))
+        let label = Self.jobEndingLabel(job)
+        append(.jobEnded(label: label, status: job.status, lines: job.lines))
         progress[items.count - 1] = clock
+    }
+
+    private static func jobEndingLabel(_ job: JobUpdate) -> String {
+        // When `job.ending` is `"failed"` and the right-hand status badge already renders `[N] ✗` or `✗`,
+        // normalize to `"[#id] ended"` instead of repeating failure on both sides.
+        if job.ending == "failed", case .failed(let reason) = job.status,
+            reason.hasPrefix("[exit ") && reason.hasSuffix("]")
+        {
+            return "[\(job.label)] ended"
+        }
+        return "[\(job.label)] \(job.ending)"
     }
 }

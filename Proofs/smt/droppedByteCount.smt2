@@ -1,6 +1,6 @@
 ; id: droppedByteCount
 ; claim: formal contract and trap-freedom proof for OutputBuffer.droppedByteCount(omitted:keptCount:shown:)
-; expect: sat unsat unsat unsat unsat
+; expect: sat unsat unsat unsat unsat unsat unsat
 (set-logic QF_BV)
 (declare-const |omitted| (_ BitVec 64))
 (declare-const |keptCount| (_ BitVec 64))
@@ -33,5 +33,17 @@
 ; obligation: droppedByteCount_ensures_2 (postcondition `result + shown == omitted + keptCount` holds on all exit paths)
 (push)
 (assert (and (and (and (bvsge |omitted| (_ bv0 64)) (bvsle |omitted| (_ bv1000000000 64))) (and (bvsge |keptCount| (_ bv0 64)) (bvsle |keptCount| (_ bv1000000000 64))) (and (bvsge |shown| (_ bv0 64)) (bvsle |shown| |keptCount|))) (not (= (bvadd (bvadd |omitted| (bvsub |keptCount| |shown|)) |shown|) (bvadd |omitted| |keptCount|)))))
+(check-sat)
+(pop)
+
+; obligation: droppedByteCount_trap-freedom_3 (checked `+` does not overflow)
+(push)
+(assert (and (and (and (bvsge |omitted| (_ bv0 64)) (bvsle |omitted| (_ bv1000000000 64))) (and (bvsge |keptCount| (_ bv0 64)) (bvsle |keptCount| (_ bv1000000000 64))) (and (bvsge |shown| (_ bv0 64)) (bvsle |shown| |keptCount|))) (not (= (bvadd ((_ sign_extend 1) (bvadd |omitted| (bvsub |keptCount| |shown|))) ((_ sign_extend 1) |shown|)) ((_ sign_extend 1) ((_ extract 63 0) (bvadd ((_ sign_extend 1) (bvadd |omitted| (bvsub |keptCount| |shown|))) ((_ sign_extend 1) |shown|))))))))
+(check-sat)
+(pop)
+
+; obligation: droppedByteCount_trap-freedom_4 (checked `+` does not overflow)
+(push)
+(assert (and (and (and (bvsge |omitted| (_ bv0 64)) (bvsle |omitted| (_ bv1000000000 64))) (and (bvsge |keptCount| (_ bv0 64)) (bvsle |keptCount| (_ bv1000000000 64))) (and (bvsge |shown| (_ bv0 64)) (bvsle |shown| |keptCount|))) (not (= (bvadd ((_ sign_extend 1) |omitted|) ((_ sign_extend 1) |keptCount|)) ((_ sign_extend 1) ((_ extract 63 0) (bvadd ((_ sign_extend 1) |omitted|) ((_ sign_extend 1) |keptCount|))))))))
 (check-sat)
 (pop)

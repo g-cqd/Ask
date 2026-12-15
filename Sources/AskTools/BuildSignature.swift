@@ -1,5 +1,5 @@
 internal import Foundation
-internal import Security
+public import Security
 
 /// Whether a new build may replace the running one (owner, 2026-10-31; roadmaps 0153 and 0110): a build signed with a team's identity
 /// moves only into a build that meets its own designated requirement, which names the signing certificate, not the code, so every
@@ -50,13 +50,18 @@ public enum BuildSignature {
         return requirement(of: staticCode)
     }
 
-    private static func requirement(of staticCode: SecStaticCode) -> Running {
+    /// Extracts `SecCodeCopySigningInformation` dictionary attributes from `staticCode`, shared with `PeerAuditToken`.
+    public static func signingInformation(of staticCode: SecStaticCode) -> [String: Any]? {
         var information: CFDictionary?
         guard
             SecCodeCopySigningInformation(staticCode, SecCSFlags(rawValue: kSecCSSigningInformation), &information)
-                == errSecSuccess,
-            let values = information as? [String: Any]
-        else { return .unreadable }
+                == errSecSuccess
+        else { return nil }
+        return information as? [String: Any]
+    }
+
+    private static func requirement(of staticCode: SecStaticCode) -> Running {
+        guard let values = signingInformation(of: staticCode) else { return .unreadable }
         guard values[kSecCodeInfoTeamIdentifier as String] is String else { return .unsigned }
         var requirement: SecRequirement?
         var text: CFString?

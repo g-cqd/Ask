@@ -1,15 +1,12 @@
+internal import AemiLisp
 internal import AemiMCP
+internal import AemiSeatbelt
 internal import AskCodemode
 internal import Foundation
 internal import Synchronization
 
 /// The Python a codemode script runs on (ADR-0156): the first `python3` on the `PATH` (the owner, 2026-11-16), in a process
-/// that can reach its own interpreter and nothing else.
-///
-/// JavaScriptCore has no way out of its VM but what it is handed. Python has the whole language: files, sockets, other
-/// programs. So "a script's only capability is the tools" is, for Python, the profile its process runs under: everything denied,
-/// then the interpreter and the system's libraries allowed to be read. Nothing of the person's can be read, nothing written,
-/// no network, no fork. Measured on its first version: every attempt a `PermissionError`, for 6 ms a script.
+/// that can reach its own interpreter and nothing else, compiled through `AemiSeatbelt` (`SeatbeltConfig` / `SeatbeltParameters`).
 enum CodemodePython {
     /// An interpreter as it really is on disk: where a `python3` leads, links followed.
     struct Interpreter: Sendable, Equatable {
@@ -26,19 +23,22 @@ enum CodemodePython {
     /// The first `python3` on `path`.
     static func first(onPath path: String?) -> String? { CommandCheck.executable("python3", path: path) }
 
-    /// What the question runs under, for a `python3` that is not the system's (security audit 2026-11-22, HIGH-09): it may read,
-    /// to find itself, and run what it is (a version manager's shim runs the real one), but write nothing and reach no network, so a
-    /// `python3` planted on the `PATH` learns nothing it can keep and does nothing before ask has looked at its answer.
-    static let questionProfile =
-        "(version 1)(deny default)(allow file-read*)(allow process-exec*)(allow process-fork)(allow file-map-executable)"
-        + "(allow sysctl-read)"
+    /// Hermit read-only discovery profile built via `AemiSeatbelt` for non-system `python3` binaries (security audit 2026-11-22, HIGH-09).
+    static let questionProfile: String = {
+        let config = SeatbeltConfig(.v1, default: .deny) {
+            SBStatement.allow(.fileReadAll)
+            SBStatement.allow(.processExecAll)
+            SBStatement.allow(.processFork)
+            SBStatement.allow(.fileMapExecutable)
+            SBStatement.allow(.sysctlRead)
+        }
+        return config.buildProfile().serialize(style: .compact)
+    }()
 
     /// Asks `python` where it really is; nil when it does not answer as a Python does, or names a root that would let a script read
     /// the person's files: `/`, their home, or a folder above it.
     static func interpreter(_ python: String, home: String = NSHomeDirectory()) async -> Interpreter? {
         let question = ["-I", "-S", "-c", whereItIs]
-        // The system's own `python3` (root's, in a folder only root writes) is asked as it is: Xcode's shim writes a cache, which
-        // the question's profile refuses. Any other is asked under that profile.
         let asked =
             isSystemOwned(python)
             ? await CommandCheck.run(python, question, environment: [:], deadline: .seconds(10))
@@ -71,12 +71,22 @@ enum CodemodePython {
             }
     }
 
-    /// The profile a script's Python runs under, as `sandbox-exec`'s arguments: its text, and the paths it names as parameters
-    /// (`-D NAME=path`), never as text of the profile (ADR-0020).
+    /// Hermit compute Seatbelt profile compiled via `AemiSeatbelt` (`SeatbeltConfig` + `SeatbeltParameters`):
+    /// - Zero raw string concatenation (every dynamic path is a `-D` parameter)
+    /// - `(import "dyld-support.sb")` instead of `(allow file-read-data (literal "/"))`, so dyld's libignition Cryptex
+    ///   graft points work cleanly while `os.listdir("/")`, `/Users`, `/private/etc`, writes, network, and fork all fail!
     static func profile(for interpreter: Interpreter) -> (text: String, arguments: [String]) {
-        var arguments = ["-D", "EXECUTABLE=\(interpreter.executable)"]
-        let roots = named(interpreter.roots, "ROOT", as: "subpath", into: &arguments)
-        // The loader walks down to the interpreter: each directory above it may be looked at, not listed.
+        var params = SeatbeltParameters()
+        let exeParam = SBParam("EXECUTABLE")
+        params.bind(exeParam, to: interpreter.executable)
+
+        let rootFilters = interpreter.roots.enumerated()
+            .map { index, root -> SBFilter in
+                let p = SBParam("ROOT\(index)")
+                params.bind(p, to: root)
+                return .subpath(.param(p))
+            }
+
         var above: [String] = []
         for path in interpreter.roots + [interpreter.executable] {
             var parent = (path as NSString).deletingLastPathComponent
@@ -85,37 +95,48 @@ enum CodemodePython {
                 parent = (parent as NSString).deletingLastPathComponent
             }
         }
-        let looked = named(above.sorted(), "ABOVE", as: "literal", into: &arguments)
-        let system =
-            #"(subpath "/usr/lib") (subpath "/System/Library") (subpath "/System/Cryptexes")"#
-            + #" (subpath "/System/Volumes/Preboot/Cryptexes")"#
-        let text = """
-            (version 1)
-            (deny default)
-            (allow process-exec (literal (param "EXECUTABLE")) \(roots))
-            (allow file-read* \(roots) \(system) (subpath "/private/var/db/dyld") (literal "/dev/null") (literal "/dev/urandom"))
-            (allow file-read* (literal "/private/etc/localtime") (subpath "/private/var/db/timezone") (subpath "/usr/share/zoneinfo"))
-            (allow file-read-data file-read-metadata (literal "/"))
-            (allow file-read-metadata \(looked))
-            (allow file-map-executable \(roots) \(system))
-            """
-        return (text, arguments)
-    }
-
-    /// The profile's words for `paths`, each a parameter `PREFIXn` defined in `arguments`: `(kind (param "PREFIX0")) …`.
-    private static func named(_ paths: [String], _ prefix: String, as kind: String, into arguments: inout [String])
-        -> String
-    {
-        paths.enumerated()
-            .map { index, path -> String in
-                arguments += ["-D", "\(prefix)\(index)=\(path)"]
-                return #"(\#(kind) (param "\#(prefix)\#(index)"))"#
+        let aboveFilters = above.sorted().enumerated()
+            .map { index, dir -> SBFilter in
+                let p = SBParam("ABOVE\(index)")
+                params.bind(p, to: dir)
+                return .literal(.param(p))
             }
-            .joined(separator: " ")
+
+        let staticAncestors: [SBFilter] = [
+            .literal("/private"), .literal("/private/var"), .literal("/private/etc")
+        ]
+        let systemFilters: [SBFilter] = [
+            .subpath("/Library/Apple"), .subpath("/usr/lib"), .subpath("/System/Library")
+        ]
+
+        let config = SeatbeltConfig(.v1, default: .deny, parameters: params) {
+            SBStatement.importProfile("dyld-support.sb")
+            SBStatement.allow([.processExec], filters: [.literal(.param(exeParam))] + rootFilters)
+            SBStatement.allow(
+                [.fileReadAll],
+                filters: rootFilters + systemFilters + [
+                    .subpath("/private/var/db/dyld"),
+                    .literal("/dev/null"),
+                    .literal("/dev/urandom")
+                ]
+            )
+            SBStatement.allow(.fileReadAll) {
+                SBFilter.literal("/private/etc/localtime")
+                SBFilter.subpath("/private/var/db/timezone")
+                SBFilter.subpath("/usr/share/zoneinfo")
+            }
+            SBStatement.allow([.fileReadMetadata], filters: aboveFilters + staticAncestors)
+            SBStatement.allow([.fileMapExecutable], filters: rootFilters + systemFilters)
+        }
+        let text =
+            config.buildProfile().statements.map { LispFormatter.format($0.toLispValue(), style: .compact) }
+            .joined(separator: "\n")
+            + "\n"
+        let args = params.bindings.flatMap { ["-D", "\($0.name)=\($0.value)"] }
+        return (text, args)
     }
 
-    /// What starts a script's Python: `python`, as it really is, under its profile, given the prelude and its memory limit.
-    /// What it learns of the interpreter it learns once. No Python there, or one that will not say where it is, starts nothing.
+    /// Starts `python` under its `AemiSeatbelt`-compiled hermit profile, given the prelude and memory limit.
     static func child(_ python: String) -> CodemodeChild.Start {
         let known = Mutex<Interpreter?>(nil)
         return { memoryMiB in

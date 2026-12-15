@@ -81,8 +81,8 @@ struct FileToolCharacterisationTests {
         return hash
     }
 
-    // Moved on purpose (note n11): a single `/word` outside the root's folders is no longer linked as a path.
+    // Moved on purpose: redundant `[lines X–Y of Z]` and 1-line `Wrote`/`Replaced` footers are promoted/suppressed on screen.
     @Test func `the rows of file tool blocks with highlighting off keep their digest`() {
-        #expect(Self.digest() == 4_547_764_615_977_946_759)
+        #expect(Self.digest() == 13_815_138_690_325_264_387)
     }
 }

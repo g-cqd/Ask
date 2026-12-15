@@ -86,7 +86,7 @@ struct SectionRowsTests {
         #"          maxListed   every skill  [default]"#,
         #"          listBudget  8000  [default]"#,
         #"          sources     every harness  [default]"#,
-        #"hooks     maxContinues  3  [default]"#,
+        #"hooks     maxContinues  null  [default]"#,
         #"          check         none  [default]"#,
         #"          checkTimeout  600 s  [default]"#,
         #"mcp       none"#
@@ -136,7 +136,7 @@ struct SectionRowsTests {
         #"          maxListed   4  [/home/config.json]"#,
         #"          listBudget  8000  [default]"#,
         #"          sources     every harness  [default]"#,
-        #"hooks     maxContinues  3  [default]"#,
+        #"hooks     maxContinues  null  [default]"#,
         #"          check         none  [default]"#,
         #"          checkTimeout  600 s  [default]"#,
         #"mcp       none"#

@@ -1,0 +1,57 @@
+; id: promptHistoryAdmits
+; claim: formal contract and trap-freedom proof for PersonPrompt.promptHistoryAdmits(isPersonOrigin:isBlank:isSystemReport:targetLane:activeLane:)
+; expect: sat unsat unsat unsat unsat unsat unsat unsat
+(set-logic QF_BV)
+(declare-const |isPersonOrigin| (_ BitVec 64))
+(declare-const |isBlank| (_ BitVec 64))
+(declare-const |isSystemReport| (_ BitVec 64))
+(declare-const |targetLane| (_ BitVec 64))
+(declare-const |activeLane| (_ BitVec 64))
+
+; obligation: promptHistoryAdmits_non_vacuity (preconditions of `PersonPrompt.promptHistoryAdmits(isPersonOrigin:isBlank:isSystemReport:targetLane:activeLane:)` are satisfiable (non-vacuous))
+(push)
+(assert (and (bvsge |isPersonOrigin| (_ bv0 64)) (bvsle |isPersonOrigin| (_ bv1 64)) (bvsge |isBlank| (_ bv0 64)) (bvsle |isBlank| (_ bv1 64)) (bvsge |isSystemReport| (_ bv0 64)) (bvsle |isSystemReport| (_ bv1 64)) (bvsge |targetLane| (_ bv0 64)) (bvsge |activeLane| (_ bv0 64))))
+(check-sat)
+(pop)
+
+; obligation: promptHistoryAdmits_ensures_1 (postcondition `result >= 0` holds on all exit paths)
+(push)
+(assert (or (and (and (and (bvsge |isPersonOrigin| (_ bv0 64)) (bvsle |isPersonOrigin| (_ bv1 64)) (bvsge |isBlank| (_ bv0 64)) (bvsle |isBlank| (_ bv1 64)) (bvsge |isSystemReport| (_ bv0 64)) (bvsle |isSystemReport| (_ bv1 64)) (bvsge |targetLane| (_ bv0 64)) (bvsge |activeLane| (_ bv0 64))) (or (or (= |isPersonOrigin| (_ bv0 64)) (= |isBlank| (_ bv1 64))) (= |isSystemReport| (_ bv1 64)))) (not (bvsge (_ bv0 64) (_ bv0 64)))) (and (and (and (bvsge |isPersonOrigin| (_ bv0 64)) (bvsle |isPersonOrigin| (_ bv1 64)) (bvsge |isBlank| (_ bv0 64)) (bvsle |isBlank| (_ bv1 64)) (bvsge |isSystemReport| (_ bv0 64)) (bvsle |isSystemReport| (_ bv1 64)) (bvsge |targetLane| (_ bv0 64)) (bvsge |activeLane| (_ bv0 64))) (not (or (or (= |isPersonOrigin| (_ bv0 64)) (= |isBlank| (_ bv1 64))) (= |isSystemReport| (_ bv1 64))))) (not (bvsge (ite (= |targetLane| |activeLane|) (_ bv1 64) (_ bv0 64)) (_ bv0 64))))))
+(check-sat)
+(pop)
+
+; obligation: promptHistoryAdmits_ensures_2 (postcondition `result <= 1` holds on all exit paths)
+(push)
+(assert (or (and (and (and (bvsge |isPersonOrigin| (_ bv0 64)) (bvsle |isPersonOrigin| (_ bv1 64)) (bvsge |isBlank| (_ bv0 64)) (bvsle |isBlank| (_ bv1 64)) (bvsge |isSystemReport| (_ bv0 64)) (bvsle |isSystemReport| (_ bv1 64)) (bvsge |targetLane| (_ bv0 64)) (bvsge |activeLane| (_ bv0 64))) (or (or (= |isPersonOrigin| (_ bv0 64)) (= |isBlank| (_ bv1 64))) (= |isSystemReport| (_ bv1 64)))) (not (bvsle (_ bv0 64) (_ bv1 64)))) (and (and (and (bvsge |isPersonOrigin| (_ bv0 64)) (bvsle |isPersonOrigin| (_ bv1 64)) (bvsge |isBlank| (_ bv0 64)) (bvsle |isBlank| (_ bv1 64)) (bvsge |isSystemReport| (_ bv0 64)) (bvsle |isSystemReport| (_ bv1 64)) (bvsge |targetLane| (_ bv0 64)) (bvsge |activeLane| (_ bv0 64))) (not (or (or (= |isPersonOrigin| (_ bv0 64)) (= |isBlank| (_ bv1 64))) (= |isSystemReport| (_ bv1 64))))) (not (bvsle (ite (= |targetLane| |activeLane|) (_ bv1 64) (_ bv0 64)) (_ bv1 64))))))
+(check-sat)
+(pop)
+
+; obligation: promptHistoryAdmits_ensures_3 (postcondition `implies(isPersonOrigin == 0, result == 0)` holds on all exit paths)
+(push)
+(assert (or (and (and (and (bvsge |isPersonOrigin| (_ bv0 64)) (bvsle |isPersonOrigin| (_ bv1 64)) (bvsge |isBlank| (_ bv0 64)) (bvsle |isBlank| (_ bv1 64)) (bvsge |isSystemReport| (_ bv0 64)) (bvsle |isSystemReport| (_ bv1 64)) (bvsge |targetLane| (_ bv0 64)) (bvsge |activeLane| (_ bv0 64))) (or (or (= |isPersonOrigin| (_ bv0 64)) (= |isBlank| (_ bv1 64))) (= |isSystemReport| (_ bv1 64)))) (not (=> (= |isPersonOrigin| (_ bv0 64)) (= (_ bv0 64) (_ bv0 64))))) (and (and (and (bvsge |isPersonOrigin| (_ bv0 64)) (bvsle |isPersonOrigin| (_ bv1 64)) (bvsge |isBlank| (_ bv0 64)) (bvsle |isBlank| (_ bv1 64)) (bvsge |isSystemReport| (_ bv0 64)) (bvsle |isSystemReport| (_ bv1 64)) (bvsge |targetLane| (_ bv0 64)) (bvsge |activeLane| (_ bv0 64))) (not (or (or (= |isPersonOrigin| (_ bv0 64)) (= |isBlank| (_ bv1 64))) (= |isSystemReport| (_ bv1 64))))) (not (=> (= |isPersonOrigin| (_ bv0 64)) (= (ite (= |targetLane| |activeLane|) (_ bv1 64) (_ bv0 64)) (_ bv0 64)))))))
+(check-sat)
+(pop)
+
+; obligation: promptHistoryAdmits_ensures_4 (postcondition `implies(isBlank == 1, result == 0)` holds on all exit paths)
+(push)
+(assert (or (and (and (and (bvsge |isPersonOrigin| (_ bv0 64)) (bvsle |isPersonOrigin| (_ bv1 64)) (bvsge |isBlank| (_ bv0 64)) (bvsle |isBlank| (_ bv1 64)) (bvsge |isSystemReport| (_ bv0 64)) (bvsle |isSystemReport| (_ bv1 64)) (bvsge |targetLane| (_ bv0 64)) (bvsge |activeLane| (_ bv0 64))) (or (or (= |isPersonOrigin| (_ bv0 64)) (= |isBlank| (_ bv1 64))) (= |isSystemReport| (_ bv1 64)))) (not (=> (= |isBlank| (_ bv1 64)) (= (_ bv0 64) (_ bv0 64))))) (and (and (and (bvsge |isPersonOrigin| (_ bv0 64)) (bvsle |isPersonOrigin| (_ bv1 64)) (bvsge |isBlank| (_ bv0 64)) (bvsle |isBlank| (_ bv1 64)) (bvsge |isSystemReport| (_ bv0 64)) (bvsle |isSystemReport| (_ bv1 64)) (bvsge |targetLane| (_ bv0 64)) (bvsge |activeLane| (_ bv0 64))) (not (or (or (= |isPersonOrigin| (_ bv0 64)) (= |isBlank| (_ bv1 64))) (= |isSystemReport| (_ bv1 64))))) (not (=> (= |isBlank| (_ bv1 64)) (= (ite (= |targetLane| |activeLane|) (_ bv1 64) (_ bv0 64)) (_ bv0 64)))))))
+(check-sat)
+(pop)
+
+; obligation: promptHistoryAdmits_ensures_5 (postcondition `implies(isSystemReport == 1, result == 0)` holds on all exit paths)
+(push)
+(assert (or (and (and (and (bvsge |isPersonOrigin| (_ bv0 64)) (bvsle |isPersonOrigin| (_ bv1 64)) (bvsge |isBlank| (_ bv0 64)) (bvsle |isBlank| (_ bv1 64)) (bvsge |isSystemReport| (_ bv0 64)) (bvsle |isSystemReport| (_ bv1 64)) (bvsge |targetLane| (_ bv0 64)) (bvsge |activeLane| (_ bv0 64))) (or (or (= |isPersonOrigin| (_ bv0 64)) (= |isBlank| (_ bv1 64))) (= |isSystemReport| (_ bv1 64)))) (not (=> (= |isSystemReport| (_ bv1 64)) (= (_ bv0 64) (_ bv0 64))))) (and (and (and (bvsge |isPersonOrigin| (_ bv0 64)) (bvsle |isPersonOrigin| (_ bv1 64)) (bvsge |isBlank| (_ bv0 64)) (bvsle |isBlank| (_ bv1 64)) (bvsge |isSystemReport| (_ bv0 64)) (bvsle |isSystemReport| (_ bv1 64)) (bvsge |targetLane| (_ bv0 64)) (bvsge |activeLane| (_ bv0 64))) (not (or (or (= |isPersonOrigin| (_ bv0 64)) (= |isBlank| (_ bv1 64))) (= |isSystemReport| (_ bv1 64))))) (not (=> (= |isSystemReport| (_ bv1 64)) (= (ite (= |targetLane| |activeLane|) (_ bv1 64) (_ bv0 64)) (_ bv0 64)))))))
+(check-sat)
+(pop)
+
+; obligation: promptHistoryAdmits_ensures_6 (postcondition `implies(targetLane != activeLane, result == 0)` holds on all exit paths)
+(push)
+(assert (or (and (and (and (bvsge |isPersonOrigin| (_ bv0 64)) (bvsle |isPersonOrigin| (_ bv1 64)) (bvsge |isBlank| (_ bv0 64)) (bvsle |isBlank| (_ bv1 64)) (bvsge |isSystemReport| (_ bv0 64)) (bvsle |isSystemReport| (_ bv1 64)) (bvsge |targetLane| (_ bv0 64)) (bvsge |activeLane| (_ bv0 64))) (or (or (= |isPersonOrigin| (_ bv0 64)) (= |isBlank| (_ bv1 64))) (= |isSystemReport| (_ bv1 64)))) (not (=> (not (= |targetLane| |activeLane|)) (= (_ bv0 64) (_ bv0 64))))) (and (and (and (bvsge |isPersonOrigin| (_ bv0 64)) (bvsle |isPersonOrigin| (_ bv1 64)) (bvsge |isBlank| (_ bv0 64)) (bvsle |isBlank| (_ bv1 64)) (bvsge |isSystemReport| (_ bv0 64)) (bvsle |isSystemReport| (_ bv1 64)) (bvsge |targetLane| (_ bv0 64)) (bvsge |activeLane| (_ bv0 64))) (not (or (or (= |isPersonOrigin| (_ bv0 64)) (= |isBlank| (_ bv1 64))) (= |isSystemReport| (_ bv1 64))))) (not (=> (not (= |targetLane| |activeLane|)) (= (ite (= |targetLane| |activeLane|) (_ bv1 64) (_ bv0 64)) (_ bv0 64)))))))
+(check-sat)
+(pop)
+
+; obligation: promptHistoryAdmits_ensures_7 (postcondition `implies(isPersonOrigin == 1 && isBlank == 0 && isSystemReport == 0 && targetLane == activeLane, result == 1)` holds on all exit paths)
+(push)
+(assert (or (and (and (and (bvsge |isPersonOrigin| (_ bv0 64)) (bvsle |isPersonOrigin| (_ bv1 64)) (bvsge |isBlank| (_ bv0 64)) (bvsle |isBlank| (_ bv1 64)) (bvsge |isSystemReport| (_ bv0 64)) (bvsle |isSystemReport| (_ bv1 64)) (bvsge |targetLane| (_ bv0 64)) (bvsge |activeLane| (_ bv0 64))) (or (or (= |isPersonOrigin| (_ bv0 64)) (= |isBlank| (_ bv1 64))) (= |isSystemReport| (_ bv1 64)))) (not (=> (and (and (and (= |isPersonOrigin| (_ bv1 64)) (= |isBlank| (_ bv0 64))) (= |isSystemReport| (_ bv0 64))) (= |targetLane| |activeLane|)) (= (_ bv0 64) (_ bv1 64))))) (and (and (and (bvsge |isPersonOrigin| (_ bv0 64)) (bvsle |isPersonOrigin| (_ bv1 64)) (bvsge |isBlank| (_ bv0 64)) (bvsle |isBlank| (_ bv1 64)) (bvsge |isSystemReport| (_ bv0 64)) (bvsle |isSystemReport| (_ bv1 64)) (bvsge |targetLane| (_ bv0 64)) (bvsge |activeLane| (_ bv0 64))) (not (or (or (= |isPersonOrigin| (_ bv0 64)) (= |isBlank| (_ bv1 64))) (= |isSystemReport| (_ bv1 64))))) (not (=> (and (and (and (= |isPersonOrigin| (_ bv1 64)) (= |isBlank| (_ bv0 64))) (= |isSystemReport| (_ bv0 64))) (= |targetLane| |activeLane|)) (= (ite (= |targetLane| |activeLane|) (_ bv1 64) (_ bv0 64)) (_ bv1 64)))))))
+(check-sat)
+(pop)

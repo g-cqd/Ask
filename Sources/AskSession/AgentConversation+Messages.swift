@@ -10,8 +10,12 @@ extension AgentConversation {
     var messenger: Messenger {
         Messenger(
             recipients: { [weak self] in self?.messageRecipients(from: JobOwner.current) ?? [] },
+            hasReachablePeers: { [weak self] in self?.hasAnyMessageRecipients(from: JobOwner.current) ?? false },
             send: { [weak self] to, text in
                 guard let self else { return .refused("ask is closing.") }
+                if to.trimmingCharacters(in: .whitespaces).hasPrefix("@") {
+                    return self.sendPeerMessage(text, to: to, from: JobOwner.current, isPerson: false)
+                }
                 guard let update = ApprovalRoute.current?.screen ?? self.approvals.withLock({ $0.ask }) else {
                     return .refused("Nothing can show a message in this run.")
                 }
@@ -32,9 +36,10 @@ extension AgentConversation {
         )
     }
 
-    /// The runs `sender` (main when nil) can write to: main and every open thread and subagent, not its own.
-    func messageRecipients(from sender: String?) -> [MessageRecipient] {
-        ([mainRecipient] + threads.messageRecipients).filter { $0.id != (sender ?? "main") }
+    /// The runs `sender` (main when nil) can write to: main, every open thread and subagent (not its own), plus live peer sessions.
+    func messageRecipients(from sender: String?, includePeers: Bool = true) -> [MessageRecipient] {
+        let local = ([mainRecipient] + threads.messageRecipients).filter { $0.id != (sender ?? "main") }
+        return includePeers ? local + peerMessageRecipients() : local
     }
 
     /// Delivers `text` from `sender`'s run (main when nil) to `target`, main or a thread's id or title: into its running turn, or
@@ -45,8 +50,12 @@ extension AgentConversation {
         from sender: String?,
         update: @escaping @Sendable (ConversationUpdate) -> Void
     ) -> MessageOutcome {
+        let trimmedTarget = target.trimmingCharacters(in: .whitespaces)
+        if trimmedTarget.hasPrefix("@") {
+            return sendPeerMessage(text, to: trimmedTarget, from: sender, isPerson: false)
+        }
         let everyone = [mainRecipient] + threads.messageRecipients
-        let wanted = target.trimmingCharacters(in: .whitespaces).lowercased()
+        let wanted = trimmedTarget.lowercased()
         guard let recipient = everyone.first(where: { $0.id == wanted || $0.title?.lowercased() == wanted }) else {
             return .refused(
                 "No open run is called \"\(target)\": write to main or a thread's id or title (message without \"to\" lists them). "
@@ -58,7 +67,8 @@ extension AgentConversation {
         }
         let slot = threads.takeMessage(from: sender)
         guard slot.allowed else {
-            return .refused("This run has sent the \(RunMessage.perRun) messages one run may send.")
+            let cap = RunMessage.perRun ?? 0
+            return .refused("This run has sent the \(cap) messages one run may send.")
         }
         let delivered = RunMessage.delivered(text, from: author, to: recipient)
         if recipient.kind == .main {

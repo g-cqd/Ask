@@ -43,7 +43,7 @@ extension ConfigurationFile {
                     "maxTurns",
                     .structured,
                     "100",
-                    "100 in the sandbox, no limit with --no-sandbox",
+                    "null",
                     "The most model requests one prompt may make, or null for no limit."
                 ),
                 \.maxTurns

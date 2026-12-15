@@ -44,7 +44,35 @@ extension ScreenController {
     }
 
     /// Shows `runner`'s output in place of the conversation and asks for it.
+    /// Whether the currently focused lane's `PromptHistory` is actively showing `text`.
+    func isActiveHistoryShowing(_ text: String) -> Bool {
+        if let lane = state.lane, lane.isThread {
+            return threadHistories[lane.id]?.isShowing(text) ?? false
+        }
+        return history.isShowing(text)
+    }
+
+    /// Reads or mutates the `PromptHistory` belonging to the currently focused lane (`main` vs `thread-N` / subagent).
+    mutating func withActiveHistory<R>(_ body: (inout PromptHistory) -> R) -> R {
+        guard let lane = state.lane, lane.isThread else {
+            return body(&history)
+        }
+        var laneHistory = threadHistories[lane.id, default: PromptHistory()]
+        defer { threadHistories[lane.id] = laneHistory }
+        return body(&laneHistory)
+    }
+
+    /// Records `text` into a specific lane's `PromptHistory` (`nil` for `main`).
+    mutating func recordHistory(_ text: String, inLane laneID: String?) {
+        guard let laneID else {
+            history.record(text)
+            return
+        }
+        threadHistories[laneID, default: PromptHistory()].record(text)
+    }
+
     mutating func enterLane(_ runner: RunnerInfo) -> [Effect] {
+        withActiveHistory { $0.reset() }
         let returnThreadID: String? =
             if runner.kind != .agent {
                 if let parent = runner.parentID,
@@ -103,6 +131,7 @@ extension ScreenController {
     /// Puts the main conversation back, as it was, and says `notice` there if given. Nothing happens when no lane is focused.
     mutating func leaveLane(notice: String? = nil) {
         guard let lane = state.lane else { return }
+        withActiveHistory { $0.reset() }
         forgetLaneChoices()
         unpopThreadQuestion()
         defer { popThreadQuestion() }
@@ -147,7 +176,7 @@ extension ScreenController {
     /// The lists that depend on the lane shown (`/model`, `/thinking`, `/tasks`, `/notes*`) are asked for again, not shown from
     /// another lane's answer.
     static let laneScopedChoiceCommands = [
-        "model", "thinking", "tasks", "notes", "notes:show", "notes:edit", "notes:delete"
+        "model", "thinking", "tasks", "notes", "notes:show", "notes:edit", "notes:delete", "tell"
     ]
 
     mutating func forgetLaneChoices() {

@@ -113,7 +113,9 @@ extension AgentConversation {
                 case .stoppedAtBound: "stopped at its bound"
                 case .cleared: "cleared"
             }
-        return "Goal (\(state)): \(goal.condition)\n\(goal.turns) of \(goal.maxTurns) turns judged, \(minutes) min"
+        let progress =
+            goal.maxTurns.map { "\(goal.turns) of \($0) turns judged" } ?? "\(goal.turns) turns judged"
+        return "Goal (\(state)): \(goal.condition)\n\(progress), \(minutes) min"
             + (goal.lastReason.map { "\nLast: \($0)" } ?? "")
     }
 }

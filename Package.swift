@@ -31,7 +31,9 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/g-cqd/TerminalKit.git", from: "0.1.2"),
         .package(url: "https://github.com/g-cqd/AemiJSON.git", from: "0.2.9"),
-        .package(url: "https://github.com/g-cqd/Contracts.git", from: "0.1.1"),
+        .package(url: "https://github.com/g-cqd/Contracts.git", from: "0.2.0"),
+        .package(url: "https://github.com/g-cqd/AemiLisp.git", from: "0.1.0"),
+        .package(url: "https://github.com/g-cqd/AemiSeatbelt.git", from: "0.1.0"),
         .package(url: "https://github.com/g-cqd/AemiMCP.git", from: "0.1.2", traits: []),
         .package(url: "https://github.com/g-cqd/AemiRegex.git", from: "0.1.2"),
         .package(url: "https://github.com/g-cqd/AemiMarkdown.git", from: "0.1.2"),
@@ -56,6 +58,8 @@ let package = Package(
             name: "AskAgentCore",
             dependencies: [
                 "AskAI", .product(name: "Contracts", package: "Contracts"),
+                .product(name: "AemiSeatbelt", package: "AemiSeatbelt"),
+                .product(name: "AemiLisp", package: "AemiLisp"),
                 .product(name: "AemiJSON", package: "AemiJSON"), .product(name: "AemiIO", package: "Aemi"),
                 "AskCore",
                 .product(name: "AemiRegex", package: "AemiRegex"),
@@ -99,7 +103,9 @@ let package = Package(
         .target(
             name: "AskTools",
             dependencies: [
-                "AskAgentCore", .product(name: "Contracts", package: "Contracts"), "AskAI", "AskCodemode", "AskCore",
+                "AskAgentCore", .product(name: "Contracts", package: "Contracts"),
+                .product(name: "AemiSeatbelt", package: "AemiSeatbelt"),
+                .product(name: "AemiLisp", package: "AemiLisp"), "AskAI", "AskCodemode", "AskCore",
                 "AskMCP", .product(name: "AemiMCP", package: "AemiMCP"),
                 .product(name: "AemiDiff", package: "Aemi"),
                 .product(name: "AemiKernel", package: "Aemi"), .product(name: "AemiJSON", package: "AemiJSON"),

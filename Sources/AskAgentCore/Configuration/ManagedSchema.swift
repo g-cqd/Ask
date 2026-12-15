@@ -29,7 +29,9 @@ public enum ManagedSchema {
     static let moreTypes: [String: [JSONType]] = [
         "maxTurns": [.integer, .null], "compactAt": [.number, .integer], "ui.pathAncestors": [.integer, .null],
         "ui.historyLimit": [.integer, .null], "sandbox.write": [.string, .array], "sandbox.read": [.string, .array],
-        "jobs.keepFinished": [.integer, .null]
+        "jobs.keepFinished": [.integer, .null], "agents.maxTurns": [.integer, .null],
+        "threads.max": [.integer, .null], "threads.depth": [.integer, .null],
+        "hooks.maxContinues": [.integer, .null]
     ]
 
     /// The keys of `rows`, each typed by its example (the catalog's kinds name what the editor does, not what a value is), or by

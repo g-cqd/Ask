@@ -40,6 +40,7 @@ extension AgentConversation {
             case "tasks": return taskRows(in: activeLists)
             case "notes": return ideaRows(includeAll: true, in: activeLists)
             case "notes:show", "notes:edit", "notes:delete": return ideaRows(includeAll: false, in: activeLists)
+            case "tell": return peerChoiceRows()
             case "#": return referenceRows(in: activeLists)
             case let server where server.hasPrefix("@"): return await resourceRows(String(server.dropFirst()))
             default: return []

@@ -34,18 +34,23 @@ struct RecurringPromptsTests {
         #expect(loops.entries.first?.skipped == 1)
     }
 
-    @Test func `an entry ends after its runs or its lifetime, and can be stopped`() {
+    @Test func `entries run uncapped by default, honor explicit run/lifetime bounds when given, and can be stopped`() {
         var loops = RecurringPrompts()
-        let id = loops.add(every: .seconds(60), prompt: "x", now: .zero)
+        let unbounded = loops.add(every: .seconds(60), prompt: "forever", now: .zero)
+        for minute in 1 ... 40 {
+            _ = loops.tick(now: .seconds(60 * minute), turnRunning: false)
+        }
+        #expect(loops.entries.first?.id == unbounded && loops.entries.first?.runs == 40)
+        #expect(loops.remove(unbounded) && !loops.remove(unbounded))
+
+        let id = loops.add(every: .seconds(60), prompt: "x", now: .zero, maximumRuns: 5)
         var last: [RecurringPrompts.Tick] = []
-        for minute in 1 ... RecurringPrompts.maximumRuns {
+        for minute in 1 ... 5 {
             last = loops.tick(now: .seconds(60 * minute), turnRunning: false)
         }
-        #expect(last.last == .finished(id: id, runs: RecurringPrompts.maximumRuns))
+        #expect(last.last == .finished(id: id, runs: 5))
         #expect(loops.entries.isEmpty)
-        let old = loops.add(every: .seconds(3600), prompt: "y", now: .zero)
-        #expect(loops.tick(now: RecurringPrompts.lifetime, turnRunning: true).last == .finished(id: old, runs: 0))
-        let kept = loops.add(every: .seconds(60), prompt: "z", now: .zero)
-        #expect(loops.remove(kept) && !loops.remove(kept))
+        let old = loops.add(every: .seconds(3600), prompt: "y", now: .zero, lifetime: .seconds(7 * 24 * 3600))
+        #expect(loops.tick(now: .seconds(7 * 24 * 3600), turnRunning: true).last == .finished(id: old, runs: 0))
     }
 }

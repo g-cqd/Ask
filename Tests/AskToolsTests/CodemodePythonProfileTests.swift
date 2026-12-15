@@ -37,15 +37,20 @@ struct CodemodePythonProfileTests {
             )
         )
         let looked =
-            #"(allow file-read-metadata (literal (param "ABOVE0")) (literal (param "ABOVE1")) (literal (param "ABOVE2")))"#
+            #"(allow file-read-metadata (literal (param "ABOVE0")) (literal (param "ABOVE1")) (literal (param "ABOVE2"))"#
         #expect(text.contains(looked))
+        #expect(text.contains(#"(import "dyld-support.sb")"#))
+        #expect(!text.contains(#"(allow file-read-data file-read-metadata (literal "/"))"#))
     }
 
     @Test func `what it reads of the system is libraries and the time zone, by name`() {
         let text = CodemodePython.profile(for: interpreter).text
         #expect(text.contains(#"(subpath "/usr/lib") (subpath "/System/Library")"#))
         #expect(text.contains(#"(literal "/private/etc/localtime")"#))
-        #expect(!text.contains(#""/System")"#) && !text.contains(#""/Users"#) && !text.contains(#""/private/etc")"#))
+        #expect(
+            !text.contains(#"(subpath "/System")"#) && !text.contains(#""/Users"#)
+                && !text.contains(#"(subpath "/private/etc")"#)
+        )
     }
 
     @Test(.enabled(if: PythonOnPath.first != nil, "no python3 on the PATH"))

@@ -1,10 +1,10 @@
-/// `/loop` (roadmap 0228, the owner's answers of 2026-11-12): prompts sent again and again on a schedule, in the main conversation.
+/// `/loop` (roadmap 0228): prompts sent again and again on a schedule, in the main conversation.
 /// Times are offsets from when the schedule began, so the rules can be checked without waiting. A prompt due while a turn runs is
-/// skipped, not stacked. Bounds: at least ``minimumInterval`` apart, at most ``maximumRuns`` runs, gone after ``lifetime``.
+/// skipped, not stacked. Uncapped by default unless an explicit `maximumRuns` or `lifetime` is given.
 public struct RecurringPrompts: Sendable, Equatable {
     public static let minimumInterval: Duration = .seconds(60)
-    public static let maximumRuns = 24
-    public static let lifetime: Duration = .seconds(7 * 24 * 3600)
+    public static let maximumRuns: Int? = nil
+    public static let lifetime: Duration? = nil
 
     public struct Entry: Sendable, Equatable {
         public let id: Int
@@ -14,6 +14,8 @@ public struct RecurringPrompts: Sendable, Equatable {
         public var next: Duration
         public var runs = 0
         public var skipped = 0
+        public var maxRuns: Int?
+        public var maxLifetime: Duration?
     }
 
     /// What became of an entry at a tick.
@@ -32,10 +34,26 @@ public struct RecurringPrompts: Sendable, Equatable {
     public init() {}
 
     /// Adds `prompt` every `every`, first due one interval after `now`; returns its number.
-    public mutating func add(every: Duration, prompt: String, now: Duration) -> Int {
+    public mutating func add(
+        every: Duration,
+        prompt: String,
+        now: Duration,
+        maximumRuns: Int? = Self.maximumRuns,
+        lifetime: Duration? = Self.lifetime
+    ) -> Int {
         let id = nextID
         nextID += 1
-        entries.append(Entry(id: id, every: every, prompt: prompt, created: now, next: now + every))
+        entries.append(
+            Entry(
+                id: id,
+                every: every,
+                prompt: prompt,
+                created: now,
+                next: now + every,
+                maxRuns: maximumRuns,
+                maxLifetime: lifetime
+            )
+        )
         return id
     }
 
@@ -52,7 +70,7 @@ public struct RecurringPrompts: Sendable, Equatable {
     public var nextDue: Duration? { entries.map(\.next).min() }
 
     /// What is due at `now`: each due entry is sent (or skipped while a turn runs), then scheduled one interval later; an entry past
-    /// its runs or lifetime is removed.
+    /// an explicit `maxRuns` or `maxLifetime` is removed.
     public mutating func tick(now: Duration, turnRunning: Bool) -> [Tick] {
         var ticks: [Tick] = []
         for index in entries.indices where entries[index].next <= now {
@@ -66,10 +84,15 @@ public struct RecurringPrompts: Sendable, Equatable {
             // Missed intervals are not caught up: the next is one interval from now.
             entries[index].next = now + entries[index].every
         }
-        for entry in entries where entry.runs >= Self.maximumRuns || now - entry.created >= Self.lifetime {
+        func expired(_ entry: Entry) -> Bool {
+            if let maxRuns = entry.maxRuns, entry.runs >= maxRuns { return true }
+            if let maxLifetime = entry.maxLifetime, now - entry.created >= maxLifetime { return true }
+            return false
+        }
+        for entry in entries where expired(entry) {
             ticks.append(.finished(id: entry.id, runs: entry.runs))
         }
-        entries.removeAll { $0.runs >= Self.maximumRuns || now - $0.created >= Self.lifetime }
+        entries.removeAll(where: expired)
         return ticks
     }
 }

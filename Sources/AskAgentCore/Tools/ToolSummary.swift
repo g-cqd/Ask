@@ -122,9 +122,8 @@ public enum ToolSummary {
         return fields.content ?? fields.newText ?? fields.code ?? ToolProse.details(input, fitting: maximumCharacters)
     }
 
-    /// `512 B`, or the largest IEC unit that keeps the number at least one, to one decimal at most, with the exact count:
-    /// `1.5 KiB (1,536 B)`. The unit is chosen after rounding, so 1,048,575 B reads `1 MiB`, not `1024 KiB`. The decimal mark and the
-    /// thousands separator are `locale`'s: `1,5 KiB (1.536 B)` in German.
+    /// `512 B`, or the largest IEC unit that keeps the number at least one, to one decimal at most (`1.5 KiB`), without repeating
+    /// the raw byte count in parentheses. The unit is chosen after rounding, so 1,048,575 B reads `1 MiB`, not `1024 KiB`.
     static func formatBytes(_ count: Int, locale: Locale = .current) -> String {
         guard count >= 1024 else { return "\(count) B" }
         let units = ["KiB", "MiB", "GiB", "TiB"]
@@ -136,14 +135,7 @@ public enum ToolSummary {
         }
         let decimal = locale.decimalSeparator ?? "."
         let number = "\(tenths / 10)" + (tenths % 10 == 0 ? "" : "\(decimal)\(tenths % 10)")
-        let grouping = locale.groupingSeparator ?? ","
-        var exact = String(count)
-        var offset = exact.count - 3
-        while offset > 0 {
-            exact.insert(contentsOf: grouping, at: exact.index(exact.startIndex, offsetBy: offset))
-            offset -= 3
-        }
-        return "\(number) \(units[unit]) (\(exact) B)"
+        return "\(number) \(units[unit])"
     }
 
     static func compact(_ text: String) -> String {

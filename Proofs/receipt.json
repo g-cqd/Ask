@@ -107,7 +107,7 @@
     {
       "codeFingerprint" : "6891d5599901f54b709906f04fef45384f54e9b9afc71c567968625dd66bdcf2",
       "declaration" : "ContextOccupancy.adjustedOccupancyTokens(recordedTokens:freedTokens:floorTokens:)",
-      "line" : 10,
+      "line" : 13,
       "path" : "Sources/AskAgentCore/Context/ContextOccupancy.swift",
       "reference" : "smt2:adjustedOccupancyTokens",
       "role" : "realizes",
@@ -148,6 +148,67 @@
       "role" : "realizes"
     },
     {
+      "codeFingerprint" : "5e95c84900f4523f64d970b5771b5f23b9e7cb83acd8a9ee1c918a8bd7583b4b",
+      "declaration" : "PeerSecurityGate.interSessionDeliveryGate(isPerson:hopCount:boundaryClear:encryptionDowngrade:recipientRunning:)",
+      "line" : 12,
+      "path" : "Sources/AskAgentCore/Messaging/PeerSecurityGate.swift",
+      "reference" : "smt2:interSessionDeliveryGate",
+      "role" : "realizes",
+      "statementFingerprint" : "b6e2422ad5018c3b664aafd264f0b09761868e55ba30232906a59d50effb6575"
+    },
+    {
+      "codeFingerprint" : "5e95c84900f4523f64d970b5771b5f23b9e7cb83acd8a9ee1c918a8bd7583b4b",
+      "declaration" : "PeerSecurityGate.interSessionDeliveryGate(isPerson:hopCount:boundaryClear:encryptionDowngrade:recipientRunning:)",
+      "line" : 13,
+      "path" : "Sources/AskAgentCore/Messaging/PeerSecurityGate.swift",
+      "reference" : "tla:InterSessionMesh!NoDistributedWakeStorm",
+      "role" : "realizes"
+    },
+    {
+      "codeFingerprint" : "8e40c28052034d93724c9ffc35931d0647c5bda0bc9bf305375b7872b1739b4b",
+      "declaration" : "PeerSecurityGate.peerInboxAdmit(currentCount:currentBytes:incomingBytes:)",
+      "line" : 47,
+      "path" : "Sources/AskAgentCore/Messaging/PeerSecurityGate.swift",
+      "reference" : "smt2:peerInboxAdmit",
+      "role" : "realizes",
+      "statementFingerprint" : "f97b86eb2eac3f596fc5d6600112ac32c08cf512342cf5432eeae13f4fc7498c"
+    },
+    {
+      "codeFingerprint" : "8e40c28052034d93724c9ffc35931d0647c5bda0bc9bf305375b7872b1739b4b",
+      "declaration" : "PeerSecurityGate.peerInboxAdmit(currentCount:currentBytes:incomingBytes:)",
+      "line" : 48,
+      "path" : "Sources/AskAgentCore/Messaging/PeerSecurityGate.swift",
+      "reference" : "tla:InterSessionMesh!BoundedInboxMemory",
+      "role" : "realizes"
+    },
+    {
+      "codeFingerprint" : "9d0be4d18db4d606e0cd1f7e22de5fdb0b22fddb2e47bc8386cb18fca438d4d8",
+      "declaration" : "SandboxProofs.grantPreservesNonAskableLocks(wasDenied:isAskable:requestedLift:)",
+      "line" : 9,
+      "path" : "Sources/AskAgentCore/Sandbox/SandboxProofs.swift",
+      "reference" : "smt2:grantPreservesNonAskableLocks",
+      "role" : "realizes",
+      "statementFingerprint" : "0a6d8914e92b06badedfb73068895989e4aebf640ba869ff839c402749f90767"
+    },
+    {
+      "codeFingerprint" : "7a2d26c1c939e029495593271ca9cf0b678823db1801fbde3be5306ebef89b8e",
+      "declaration" : "SandboxProofs.mcpEffectiveNetworkLevel(sessionNetwork:serverSandboxed:)",
+      "line" : 40,
+      "path" : "Sources/AskAgentCore/Sandbox/SandboxProofs.swift",
+      "reference" : "smt2:mcpEffectiveNetworkLevel",
+      "role" : "realizes",
+      "statementFingerprint" : "d77d84017e2e1b2ae36ce5be84e24323bbc13d60b6874a02cf06fe047a9128a0"
+    },
+    {
+      "codeFingerprint" : "d1c8d3262faee4c457a8cd7e5464a874e31074cb12f2f8ec01ea6468a4ec11fe",
+      "declaration" : "PersonPrompt.promptHistoryAdmits(isPersonOrigin:isBlank:isSystemReport:targetLane:activeLane:)",
+      "line" : 11,
+      "path" : "Sources/AskAgentCore/Session/PersonPrompt.swift",
+      "reference" : "smt2:promptHistoryAdmits",
+      "role" : "realizes",
+      "statementFingerprint" : "2be7256647192a997f1669ae0c8361fc5e546d18d567ff947b27353bf1ff48a5"
+    },
+    {
       "codeFingerprint" : "f35ece971bbcc8ec5731f3a6faded5b5b33ee19af4426ed221c419edc3caa36b",
       "declaration" : "TaskPlanner.titleSplitCut(length:limit:lastSpace:)",
       "line" : 9,
@@ -163,7 +224,7 @@
       "path" : "Sources/AskAgentCore/Tools/OutputCap.swift",
       "reference" : "smt2:rawSuffixStart",
       "role" : "realizes",
-      "statementFingerprint" : "f40d34ea35b50ea575c0722c01dee4c5a8fc13e4d51467dafaba2a78fe30d6b7"
+      "statementFingerprint" : "2d8733f0f2a23e9cb226bcdcf382ce0c8a05df172cb7865958c2b828ba2bf6c0"
     },
     {
       "codeFingerprint" : "39ad00c1c989210fab1c34320d9875c925e90f3e238b8707310d1cc4d2e5bff4",
@@ -182,7 +243,7 @@
       "role" : "realizes"
     },
     {
-      "codeFingerprint" : "a3e76feedc527fa4966756b275776311b2d594ac803633203f9a1d76b2402254",
+      "codeFingerprint" : "535f4742dc81ebfdf94fdecb689db2da14d60641eb1f935b431264e350e0158c",
       "declaration" : "AgentConversation.runThreadCommand(_:name:arguments:update:)",
       "line" : 20,
       "path" : "Sources/AskSession/AgentConversation+ThreadCommands.swift",
@@ -197,6 +258,22 @@
       "reference" : "smt2:canFoldSameRootOffers",
       "role" : "realizes",
       "statementFingerprint" : "ab7434ca057c42f39d94b123e3d8459e99b69647befab5076ca0aa57e239d082"
+    },
+    {
+      "codeFingerprint" : "750ed272f4bf0aebad43b0966b1f803d992533881fff7d643fbbbe8397473190",
+      "declaration" : "PeerEndpoint.init(peerID:directory:handle:)",
+      "line" : 53,
+      "path" : "Sources/AskSession/PeerEndpoint.swift",
+      "reference" : "tla:InterSessionMesh!ZeroDescriptorLeak",
+      "role" : "realizes"
+    },
+    {
+      "codeFingerprint" : "d2d4f8fd5b4be051a67bb403d197e888fd4005eebdf7a595afee44bc0c20f5c4",
+      "declaration" : "PeerEndpoint.send(_:to:)",
+      "line" : 105,
+      "path" : "Sources/AskSession/PeerEndpoint.swift",
+      "reference" : "tla:InterSessionMesh!NoMutualSendDeadlock",
+      "role" : "realizes"
     },
     {
       "codeFingerprint" : "bd41c8dae22a0e66e6fb4bda1bf794153b9559d24106289244a3a98b83bb1df8",
@@ -217,7 +294,7 @@
     {
       "codeFingerprint" : "6af9a76a5dc862bf8ad724e8d425172a31df883a05fbf2ee5f61703199c91217",
       "declaration" : "LaneRouting.targetLane(currentLane:commandScope:)",
-      "line" : 10,
+      "line" : 11,
       "path" : "Sources/AskTUI/LaneRouting.swift",
       "reference" : "smt2:targetLane",
       "role" : "realizes",
@@ -226,7 +303,7 @@
     {
       "codeFingerprint" : "6af9a76a5dc862bf8ad724e8d425172a31df883a05fbf2ee5f61703199c91217",
       "declaration" : "LaneRouting.targetLane(currentLane:commandScope:)",
-      "line" : 11,
+      "line" : 12,
       "path" : "Sources/AskTUI/LaneRouting.swift",
       "reference" : "tla:ThreadLaneIsolation!ListIsolation",
       "role" : "realizes"
@@ -234,7 +311,7 @@
     {
       "codeFingerprint" : "fb36520701feb80638aee6dd0b771d0c428cbad9480edf8dce48bca4a0f7c114",
       "declaration" : "LaneRouting.escapeAction(laneKind:stripSelected:runnersOpen:focusedWorks:mainWaits:leaveArmed:)",
-      "line" : 33,
+      "line" : 34,
       "path" : "Sources/AskTUI/LaneRouting.swift",
       "reference" : "smt2:escapeAction",
       "role" : "realizes",
@@ -243,7 +320,7 @@
     {
       "codeFingerprint" : "30eaee617fab4c1cb357ea49aca5e33ddf19944901286d4ec533f69e05e8b478",
       "declaration" : "LaneRouting.statusOwnerThread(laneKind:threadID:parentThreadID:)",
-      "line" : 77,
+      "line" : 78,
       "path" : "Sources/AskTUI/LaneRouting.swift",
       "reference" : "smt2:statusOwnerThread",
       "role" : "realizes",
@@ -252,7 +329,7 @@
     {
       "codeFingerprint" : "2a94b1c65cbb379148efb42248bb0117bd296f1a264023a0b454ec80b899af40",
       "declaration" : "ScreenController.threadLaneCommand(_:followUp:)",
-      "line" : 16,
+      "line" : 18,
       "path" : "Sources/AskTUI/ScreenController+Submit.swift",
       "reference" : "tla:ThreadLaneIsolation!ListIsolation",
       "role" : "realizes"
@@ -266,13 +343,22 @@
       "role" : "realizes"
     },
     {
+      "codeFingerprint" : "f5d0c253844b8dd22232073d2b4eccca331b10ab01f40cfa75c6bfbce381da61",
+      "declaration" : "TranscriptDisplayDeduplication.shouldSuppressRedundantFooter(headerShowsInfo:footerDuplicatesHeader:isError:)",
+      "line" : 13,
+      "path" : "Sources/AskTUI/TranscriptDisplayDeduplication.swift",
+      "reference" : "smt2:shouldSuppressRedundantFooter",
+      "role" : "realizes",
+      "statementFingerprint" : "3d0e6be4f09ab1791ed516d59c71dad967e67df717dda33a55476a5337f9daa6"
+    },
+    {
       "codeFingerprint" : "cd538fbf3f7e571bd75828c33673a355a38ecac522e3d835b7241f6f38531d00",
       "declaration" : "CodemodeLimiter.initialPlaces(_:)",
       "line" : 17,
       "path" : "Sources/AskTools/CodemodeLimiter.swift",
       "reference" : "smt2:initialPlaces",
       "role" : "realizes",
-      "statementFingerprint" : "f2fb4f78546d3792b091445e1b0c0f57b8f87fc815b493a2cb760be79964ff5e"
+      "statementFingerprint" : "70cdad6aba5693de6c295778155ddd50c8b5f6de1cf8a1bf6646290a57816e87"
     },
     {
       "codeFingerprint" : "634f848af1dbb4b0d5b1d5e612e1d9652867111777ff0a029e4d6fcb1a93c4b4",
@@ -321,7 +407,7 @@
       "path" : "Sources/AskTools/CodemodeLimits.swift",
       "reference" : "smt2:deadlineMilliseconds",
       "role" : "realizes",
-      "statementFingerprint" : "216058e256ec74b086241de9ef851d9721f07a56468d4eaa4f7e18a96201d5db"
+      "statementFingerprint" : "eee9d57ed1bc8bf9793efcf81465047043f68d932c6679c72aab7fcae3cb0098"
     },
     {
       "codeFingerprint" : "3e8d92f0b4baf30fb9a320c62229a0ba8b3f375ce5e9ee1d4e2146af24728e2c",
@@ -339,7 +425,7 @@
       "path" : "Sources/AskTools/ImageReader.swift",
       "reference" : "smt2:encodedSize",
       "role" : "realizes",
-      "statementFingerprint" : "ffec54c096ae064b0f2a7ce0ae865d8bc06ae388fe963c5471c0bb02ae3ec9bf"
+      "statementFingerprint" : "bfb7f02a313a65707401228bdee77c4b16677f34aa49c3d339f83eec67feba64"
     },
     {
       "codeFingerprint" : "a64f04d8d0d04c5aaf5eeb617d5b69bf1e9dbd150dcdfddaf16f1a2665f12919",
@@ -421,7 +507,7 @@
       "path" : "Sources/AskTools/OutputBuffer.swift",
       "reference" : "smt2:headRemainingCapacity",
       "role" : "realizes",
-      "statementFingerprint" : "2fa2e919487fc3898f54bfb9472d0801e95a1d77517721893bdac74a066c07f1"
+      "statementFingerprint" : "e9e9bfc9fa976f3ec6bca93688f45972beba981b915b7b49255c8f838336e4b7"
     },
     {
       "codeFingerprint" : "a39ac31950ae41a3c0212314c346dfed223dee2259a88c0fb14b1c944d1c7270",
@@ -430,7 +516,7 @@
       "path" : "Sources/AskTools/OutputBuffer.swift",
       "reference" : "smt2:droppedByteCount",
       "role" : "realizes",
-      "statementFingerprint" : "7ba631dffb78e9c11fc1ac47e7e10aa5238ad1c21ae232ca6b46a20ba0ed6bee"
+      "statementFingerprint" : "59f6560b2e6c128dd8ce48844389d170a7f9b0b1156ce1c61fb8858b8d5a6df2"
     },
     {
       "codeFingerprint" : "c39847bb62a77603a061ceab227682be7c584644d60099691ef2b8a739208bf1",
@@ -448,7 +534,7 @@
       "path" : "Sources/AskTools/ReadTool.swift",
       "reference" : "smt2:clampedFirstLine",
       "role" : "realizes",
-      "statementFingerprint" : "7653c877d5b7f6f42699c992c79f2dcd9328413a28b8b16236a7a8e8bc7692c2"
+      "statementFingerprint" : "65bf6000002f09b4e06159b1c15edc5d2b82a26187d27873d517384d5a2fafdf"
     },
     {
       "codeFingerprint" : "a59c0ac3b8bd7b5bee8cde9365e5b6c02a506e08d545ad106ae221a03e7bdd21",
@@ -465,14 +551,16 @@
     {
       "mode" : "solver",
       "prover" : "smt2",
-      "solverChecksPassed" : 22,
-      "statementsChecked" : 72,
-      "toolchain" : "aemiformal"
+      "solverChecksPassed" : 28,
+      "statementsChecked" : 99,
+      "toolchain" : "aemiformal",
+      "verificationPath" : "in-process-formalsat"
     },
     {
       "mode" : "syntax",
       "prover" : "tla",
-      "statementsChecked" : 109
+      "statementsChecked" : 123,
+      "verificationPath" : "syntax-only"
     }
   ],
   "schemaVersion" : 1,
@@ -484,5 +572,5 @@
     "smt2 SMT solver (aemiformal)"
   ],
   "tool" : "fcheck",
-  "version" : "0.11.5"
+  "version" : "0.12.6"
 }

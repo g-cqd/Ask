@@ -36,7 +36,7 @@ struct RunnersTests {
     @Test func `a click on the count opens the strip below the input, and the moved count closes it`() {
         var rig = rig()
         rig.click(row: 13, col: 9)
-        #expect(rig.text(row: 12).hasPrefix("job-1  npm run dev · running"))
+        #expect(rig.text(row: 12).hasPrefix("job-1  npm run dev ") && !rig.text(row: 12).contains("· running"))
         #expect(rig.text(row: 13).hasPrefix("job-2  tail -f log second line"))
         #expect(rig.text(row: 10) == "✓ · m · 2 jobs")
         #expect(rig.text(row: 9) == "ask>")
@@ -123,9 +123,8 @@ struct RunnersTests {
         rig.controller.state.runnersOpen = true
         rig.draw()
         #expect(
-            (9 ... 12).map { String(rig.text(row: $0).prefix(24)) } == [
-                "job-1  sleep 1 · running", "job-2  sleep 2 · running", "job-3  sleep 3 · running",
-                "job-4  sleep 4 · running"
+            (9 ... 12).map { String(rig.text(row: $0).prefix(14)) } == [
+                "job-1  sleep 1", "job-2  sleep 2", "job-3  sleep 3", "job-4  sleep 4"
             ]
         )
         #expect(rig.text(row: 13) == "… 4 more")

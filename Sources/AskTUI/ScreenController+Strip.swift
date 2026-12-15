@@ -15,7 +15,7 @@ extension ScreenController {
         guard let id = state.stripSelection else {
             // Entering: at the end of the draft, where Down would go nowhere else; while browsing prompt history, Down goes to the newer entry first.
             guard key.keyCode == Key.down.rawValue, state.editor.cursor == state.editor.text.count,
-                !history.isShowing(state.editor.text)
+                !isActiveHistoryShowing(state.editor.text)
             else { return nil }
             state.stripSelection = rows.first?.row.runner.id
             return []

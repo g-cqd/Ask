@@ -1,6 +1,6 @@
 ; id: headRemainingCapacity
 ; claim: formal contract and trap-freedom proof for OutputBuffer.headRemainingCapacity(headCount:keeping:)
-; expect: sat unsat unsat unsat unsat
+; expect: sat unsat unsat unsat unsat unsat
 (set-logic QF_BV)
 (declare-const |headCount| (_ BitVec 64))
 (declare-const |keeping| (_ BitVec 64))
@@ -32,5 +32,11 @@
 ; obligation: headRemainingCapacity_ensures_3 (postcondition `headCount + result == keeping` holds on all exit paths)
 (push)
 (assert (and (and (bvsge |keeping| (_ bv0 64)) (bvsge |headCount| (_ bv0 64)) (bvsle |headCount| |keeping|)) (not (= (bvadd |headCount| (bvsub |keeping| |headCount|)) |keeping|))))
+(check-sat)
+(pop)
+
+; obligation: headRemainingCapacity_trap-freedom_2 (checked `+` does not overflow)
+(push)
+(assert (and (and (bvsge |keeping| (_ bv0 64)) (bvsge |headCount| (_ bv0 64)) (bvsle |headCount| |keeping|)) (not (= (bvadd ((_ sign_extend 1) |headCount|) ((_ sign_extend 1) (bvsub |keeping| |headCount|))) ((_ sign_extend 1) ((_ extract 63 0) (bvadd ((_ sign_extend 1) |headCount|) ((_ sign_extend 1) (bvsub |keeping| |headCount|)))))))))
 (check-sat)
 (pop)

@@ -61,7 +61,7 @@ struct ConfigurationLoaderTests {
     @Test func `a project file that was never trusted is ignored, with a notice that says how to use it`() throws {
         try write(loader().projectPath, "{maxTurns: 3}")
         let result = try loader().load()
-        #expect(result.configuration.maxTurns.value == 100)
+        #expect(result.configuration.maxTurns.value == Configuration.noTurnLimit)
         #expect(result.notices == ["\(loader().projectPath) is ignored: run `ask trust` here to use it."])
     }
 
@@ -71,7 +71,7 @@ struct ConfigurationLoaderTests {
         #expect(try loader().load().configuration.maxTurns.value == 3)
         try write(loader().projectPath, "{maxTurns: 3000}")
         let result = try loader().load()
-        #expect(result.configuration.maxTurns.value == 100)
+        #expect(result.configuration.maxTurns.value == Configuration.noTurnLimit)
         #expect(result.notices.first?.contains("changed since you trusted it") == true)
     }
 
@@ -91,7 +91,10 @@ struct ConfigurationLoaderTests {
 
     @Test func `an environment value that is not a number in range is ignored and named`() throws {
         let result = try loader(environment: ["ASK_MAX_TURNS": "many", "ASK_COMPACT_AT": "-5"]).load()
-        #expect(result.configuration.maxTurns.value == 100 && result.configuration.compactAt.source == .defaults)
+        #expect(
+            result.configuration.maxTurns.value == Configuration.noTurnLimit
+                && result.configuration.compactAt.source == .defaults
+        )
         #expect(result.notices.count == 2)
         #expect(result.notices[0].contains("$ASK_MAX_TURNS is \"many\""))
     }

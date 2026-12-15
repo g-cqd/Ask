@@ -8,16 +8,17 @@ extension HooksSection: DeclaredSection {
     static let settings = SettingTable<HooksSection>(
         "hooks",
         [
-            .number(
+            .limit(
                 SettingCatalog.row(
                     "hooks.maxContinues",
-                    .integer,
+                    .structured,
                     "3",
-                    "3",
+                    "null",
                     user: true,
-                    "How many times hooks may continue a run that would have ended; each counts against maxTurns."
+                    "How many times hooks may continue a run that would have ended, or null for no limit; each counts against maxTurns."
                 ),
-                \.maxContinues
+                \.maxContinues,
+                least: 0
             ),
             .string(
                 SettingCatalog.row(

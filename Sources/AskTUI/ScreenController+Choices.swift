@@ -115,10 +115,13 @@ extension ScreenController {
     mutating func run(_ row: PickerRow, command: String, arguments: String) -> [Effect] {
         state.picker = nil
         state.editor.clear()
-        if let effects = threadLaneCommand("/\(command) \(arguments)") {
-            history.record("/\(command) \(arguments)")
+        if let laneID = state.lane?.isThread == true ? state.lane?.id : nil,
+            let effects = threadLaneCommand("/\(command) \(arguments)")
+        {
+            recordHistory("/\(command) \(arguments)", inLane: laneID)
             return effects
         }
+        recordHistory("/\(command) \(arguments)", inLane: nil)
         let known = SlashCommand.named(command, in: commands) ?? SlashCommand(name: command, summary: "")
         return runCommand(known, arguments: arguments, line: "/\(command) \(arguments)")
     }

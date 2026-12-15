@@ -113,6 +113,96 @@ theorem hasRemainingRetryAttempt_spec (attempt : Int64) (maximumAttempts : Int64
   unfold hasRemainingRetryAttempt_pre hasRemainingRetryAttempt_post hasRemainingRetryAttempt
   bv_decide
 
+/-- Precondition of `PeerSecurityGate.interSessionDeliveryGate(isPerson:hopCount:boundaryClear:encryptionDowngrade:recipientRunning:)`. -/
+def interSessionDeliveryGate_pre (isPerson : Int64) (hopCount : Int64) (boundaryClear : Int64) (encryptionDowngrade : Int64) (recipientRunning : Int64) : Prop :=
+  (isPerson ≥ 0) ∧ (isPerson ≤ 1) ∧ (hopCount ≥ 0) ∧ (hopCount ≤ 10) ∧ (boundaryClear ≥ 0) ∧ (boundaryClear ≤ 1) ∧ (encryptionDowngrade ≥ 0) ∧ (encryptionDowngrade ≤ 1) ∧ (recipientRunning ≥ 0) ∧ (recipientRunning ≤ 1)
+
+/-- Postcondition of `PeerSecurityGate.interSessionDeliveryGate(isPerson:hopCount:boundaryClear:encryptionDowngrade:recipientRunning:)`. -/
+def interSessionDeliveryGate_post (isPerson : Int64) (hopCount : Int64) (boundaryClear : Int64) (encryptionDowngrade : Int64) (recipientRunning : Int64) (result : Int64) : Prop :=
+  (result ≥ 0) ∧ (result ≤ 3) ∧ (((isPerson = 0) ∧ (encryptionDowngrade = 1)) → (result = 0)) ∧ ((((isPerson = 0) ∧ (encryptionDowngrade = 0)) ∧ (boundaryClear = 0)) → (result = 1)) ∧ (((((isPerson = 0) ∧ (hopCount ≥ 1)) ∧ (recipientRunning = 0)) ∧ (result ≥ 2)) → (result = 2)) ∧ ((isPerson = 1) → (result = 3))
+
+/-- Executable Lean 4 model lifted from `PeerSecurityGate.interSessionDeliveryGate(isPerson:hopCount:boundaryClear:encryptionDowngrade:recipientRunning:)`. -/
+def interSessionDeliveryGate (isPerson : Int64) (hopCount : Int64) (boundaryClear : Int64) (encryptionDowngrade : Int64) (recipientRunning : Int64) : Int64 :=
+  if (isPerson = 1) then 3 else if (encryptionDowngrade = 1) then 0 else if (boundaryClear = 0) then 1 else if ((recipientRunning = 1) ∨ (hopCount = 0)) then 3 else 2
+
+/-- Kernel-checked functional specification theorem for `PeerSecurityGate.interSessionDeliveryGate(isPerson:hopCount:boundaryClear:encryptionDowngrade:recipientRunning:)`. -/
+theorem interSessionDeliveryGate_spec (isPerson : Int64) (hopCount : Int64) (boundaryClear : Int64) (encryptionDowngrade : Int64) (recipientRunning : Int64) :
+    interSessionDeliveryGate_pre isPerson hopCount boundaryClear encryptionDowngrade recipientRunning → interSessionDeliveryGate_post isPerson hopCount boundaryClear encryptionDowngrade recipientRunning (interSessionDeliveryGate isPerson hopCount boundaryClear encryptionDowngrade recipientRunning) := by
+  unfold interSessionDeliveryGate_pre interSessionDeliveryGate_post interSessionDeliveryGate
+  bv_decide
+
+/-- Precondition of `PeerSecurityGate.peerInboxAdmit(currentCount:currentBytes:incomingBytes:)`. -/
+def peerInboxAdmit_pre (currentCount : Int64) (currentBytes : Int64) (incomingBytes : Int64) : Prop :=
+  (currentCount ≥ 0) ∧ (currentCount ≤ 32) ∧ (currentBytes ≥ 0) ∧ (currentBytes ≤ 262_144) ∧ (incomingBytes ≥ 1) ∧ (incomingBytes ≤ 16_384)
+
+/-- Postcondition of `PeerSecurityGate.peerInboxAdmit(currentCount:currentBytes:incomingBytes:)`. -/
+def peerInboxAdmit_post (currentCount : Int64) (currentBytes : Int64) (incomingBytes : Int64) (result : Int64) : Prop :=
+  (result ≥ 0) ∧ (result ≤ 1) ∧ ((currentCount ≥ 32) → (result = 0)) ∧ (((currentBytes + incomingBytes) > 262_144) → (result = 0)) ∧ ((result = 1) → (((currentCount + 1) ≤ 32) ∧ ((currentBytes + incomingBytes) ≤ 262_144)))
+
+/-- Executable Lean 4 model lifted from `PeerSecurityGate.peerInboxAdmit(currentCount:currentBytes:incomingBytes:)`. -/
+def peerInboxAdmit (currentCount : Int64) (currentBytes : Int64) (incomingBytes : Int64) : Int64 :=
+  if (currentCount ≥ 32) then 0 else if ((currentBytes + incomingBytes) > 262_144) then 0 else 1
+
+/-- Kernel-checked functional specification theorem for `PeerSecurityGate.peerInboxAdmit(currentCount:currentBytes:incomingBytes:)`. -/
+theorem peerInboxAdmit_spec (currentCount : Int64) (currentBytes : Int64) (incomingBytes : Int64) :
+    peerInboxAdmit_pre currentCount currentBytes incomingBytes → peerInboxAdmit_post currentCount currentBytes incomingBytes (peerInboxAdmit currentCount currentBytes incomingBytes) := by
+  unfold peerInboxAdmit_pre peerInboxAdmit_post peerInboxAdmit
+  bv_decide
+
+/-- Precondition of `SandboxProofs.grantPreservesNonAskableLocks(wasDenied:isAskable:requestedLift:)`. -/
+def grantPreservesNonAskableLocks_pre (wasDenied : Int64) (isAskable : Int64) (requestedLift : Int64) : Prop :=
+  (wasDenied ≥ 0) ∧ (wasDenied ≤ 1) ∧ (isAskable ≥ 0) ∧ (isAskable ≤ 1) ∧ (requestedLift ≥ 0) ∧ (requestedLift ≤ 1)
+
+/-- Postcondition of `SandboxProofs.grantPreservesNonAskableLocks(wasDenied:isAskable:requestedLift:)`. -/
+def grantPreservesNonAskableLocks_post (wasDenied : Int64) (isAskable : Int64) (requestedLift : Int64) (result : Int64) : Prop :=
+  (result ≥ 0) ∧ (result ≤ 1) ∧ (((wasDenied = 1) ∧ (isAskable = 0)) → (result = 1)) ∧ (((wasDenied = 1) ∧ (requestedLift = 0)) → (result = 1)) ∧ ((wasDenied = 0) → (result = 0))
+
+/-- Executable Lean 4 model lifted from `SandboxProofs.grantPreservesNonAskableLocks(wasDenied:isAskable:requestedLift:)`. -/
+def grantPreservesNonAskableLocks (wasDenied : Int64) (isAskable : Int64) (requestedLift : Int64) : Int64 :=
+  if (wasDenied = 0) then 0 else if ((isAskable = 1) ∧ (requestedLift = 1)) then 0 else 1
+
+/-- Kernel-checked functional specification theorem for `SandboxProofs.grantPreservesNonAskableLocks(wasDenied:isAskable:requestedLift:)`. -/
+theorem grantPreservesNonAskableLocks_spec (wasDenied : Int64) (isAskable : Int64) (requestedLift : Int64) :
+    grantPreservesNonAskableLocks_pre wasDenied isAskable requestedLift → grantPreservesNonAskableLocks_post wasDenied isAskable requestedLift (grantPreservesNonAskableLocks wasDenied isAskable requestedLift) := by
+  unfold grantPreservesNonAskableLocks_pre grantPreservesNonAskableLocks_post grantPreservesNonAskableLocks
+  bv_decide
+
+/-- Precondition of `SandboxProofs.mcpEffectiveNetworkLevel(sessionNetwork:serverSandboxed:)`. -/
+def mcpEffectiveNetworkLevel_pre (sessionNetwork : Int64) (serverSandboxed : Int64) : Prop :=
+  (sessionNetwork ≥ 0) ∧ (sessionNetwork ≤ 3) ∧ (serverSandboxed ≥ 0) ∧ (serverSandboxed ≤ 1)
+
+/-- Postcondition of `SandboxProofs.mcpEffectiveNetworkLevel(sessionNetwork:serverSandboxed:)`. -/
+def mcpEffectiveNetworkLevel_post (sessionNetwork : Int64) (serverSandboxed : Int64) (result : Int64) : Prop :=
+  (result ≥ 0) ∧ (result ≤ 3) ∧ (((serverSandboxed = 1) ∧ (sessionNetwork ≤ 1)) → (result = sessionNetwork)) ∧ (((serverSandboxed = 1) ∧ (sessionNetwork ≥ 2)) → (result = 3)) ∧ ((serverSandboxed = 0) → (result = 3))
+
+/-- Executable Lean 4 model lifted from `SandboxProofs.mcpEffectiveNetworkLevel(sessionNetwork:serverSandboxed:)`. -/
+def mcpEffectiveNetworkLevel (sessionNetwork : Int64) (serverSandboxed : Int64) : Int64 :=
+  if (serverSandboxed = 0) then 3 else if (sessionNetwork ≤ 1) then sessionNetwork else 3
+
+/-- Kernel-checked functional specification theorem for `SandboxProofs.mcpEffectiveNetworkLevel(sessionNetwork:serverSandboxed:)`. -/
+theorem mcpEffectiveNetworkLevel_spec (sessionNetwork : Int64) (serverSandboxed : Int64) :
+    mcpEffectiveNetworkLevel_pre sessionNetwork serverSandboxed → mcpEffectiveNetworkLevel_post sessionNetwork serverSandboxed (mcpEffectiveNetworkLevel sessionNetwork serverSandboxed) := by
+  unfold mcpEffectiveNetworkLevel_pre mcpEffectiveNetworkLevel_post mcpEffectiveNetworkLevel
+  bv_decide
+
+/-- Precondition of `PersonPrompt.promptHistoryAdmits(isPersonOrigin:isBlank:isSystemReport:targetLane:activeLane:)`. -/
+def promptHistoryAdmits_pre (isPersonOrigin : Int64) (isBlank : Int64) (isSystemReport : Int64) (targetLane : Int64) (activeLane : Int64) : Prop :=
+  (isPersonOrigin ≥ 0) ∧ (isPersonOrigin ≤ 1) ∧ (isBlank ≥ 0) ∧ (isBlank ≤ 1) ∧ (isSystemReport ≥ 0) ∧ (isSystemReport ≤ 1) ∧ (targetLane ≥ 0) ∧ (activeLane ≥ 0)
+
+/-- Postcondition of `PersonPrompt.promptHistoryAdmits(isPersonOrigin:isBlank:isSystemReport:targetLane:activeLane:)`. -/
+def promptHistoryAdmits_post (isPersonOrigin : Int64) (isBlank : Int64) (isSystemReport : Int64) (targetLane : Int64) (activeLane : Int64) (result : Int64) : Prop :=
+  (result ≥ 0) ∧ (result ≤ 1) ∧ ((isPersonOrigin = 0) → (result = 0)) ∧ ((isBlank = 1) → (result = 0)) ∧ ((isSystemReport = 1) → (result = 0)) ∧ ((targetLane ≠ activeLane) → (result = 0)) ∧ (((((isPersonOrigin = 1) ∧ (isBlank = 0)) ∧ (isSystemReport = 0)) ∧ (targetLane = activeLane)) → (result = 1))
+
+/-- Executable Lean 4 model lifted from `PersonPrompt.promptHistoryAdmits(isPersonOrigin:isBlank:isSystemReport:targetLane:activeLane:)`. -/
+def promptHistoryAdmits (isPersonOrigin : Int64) (isBlank : Int64) (isSystemReport : Int64) (targetLane : Int64) (activeLane : Int64) : Int64 :=
+  if (((isPersonOrigin = 0) ∨ (isBlank = 1)) ∨ (isSystemReport = 1)) then 0 else (if (targetLane = activeLane) then 1 else 0)
+
+/-- Kernel-checked functional specification theorem for `PersonPrompt.promptHistoryAdmits(isPersonOrigin:isBlank:isSystemReport:targetLane:activeLane:)`. -/
+theorem promptHistoryAdmits_spec (isPersonOrigin : Int64) (isBlank : Int64) (isSystemReport : Int64) (targetLane : Int64) (activeLane : Int64) :
+    promptHistoryAdmits_pre isPersonOrigin isBlank isSystemReport targetLane activeLane → promptHistoryAdmits_post isPersonOrigin isBlank isSystemReport targetLane activeLane (promptHistoryAdmits isPersonOrigin isBlank isSystemReport targetLane activeLane) := by
+  unfold promptHistoryAdmits_pre promptHistoryAdmits_post promptHistoryAdmits
+  bv_decide
+
 /-- Precondition of `TaskPlanner.titleSplitCut(length:limit:lastSpace:)`. -/
 def titleSplitCut_pre (length : Int64) (limit : Int64) (lastSpace : Int64) : Prop :=
   (limit ≥ 1) ∧ (length > limit) ∧ (lastSpace ≥ 0) ∧ (lastSpace ≤ limit)
@@ -219,6 +309,24 @@ def statusOwnerThread (laneKind : Int64) (threadID : Int64) (parentThreadID : In
 theorem statusOwnerThread_spec (laneKind : Int64) (threadID : Int64) (parentThreadID : Int64) :
     statusOwnerThread_pre laneKind threadID parentThreadID → statusOwnerThread_post laneKind threadID parentThreadID (statusOwnerThread laneKind threadID parentThreadID) := by
   unfold statusOwnerThread_pre statusOwnerThread_post statusOwnerThread
+  bv_decide
+
+/-- Precondition of `TranscriptDisplayDeduplication.shouldSuppressRedundantFooter(headerShowsInfo:footerDuplicatesHeader:isError:)`. -/
+def shouldSuppressRedundantFooter_pre (headerShowsInfo : Int64) (footerDuplicatesHeader : Int64) (isError : Int64) : Prop :=
+  (headerShowsInfo ≥ 0) ∧ (headerShowsInfo ≤ 1) ∧ (footerDuplicatesHeader ≥ 0) ∧ (footerDuplicatesHeader ≤ 1) ∧ (isError ≥ 0) ∧ (isError ≤ 1)
+
+/-- Postcondition of `TranscriptDisplayDeduplication.shouldSuppressRedundantFooter(headerShowsInfo:footerDuplicatesHeader:isError:)`. -/
+def shouldSuppressRedundantFooter_post (headerShowsInfo : Int64) (footerDuplicatesHeader : Int64) (isError : Int64) (result : Int64) : Prop :=
+  (result ≥ 0) ∧ (result ≤ 1) ∧ ((isError = 1) → (result = 0)) ∧ ((headerShowsInfo = 0) → (result = 0)) ∧ ((footerDuplicatesHeader = 0) → (result = 0)) ∧ ((((isError = 0) ∧ (headerShowsInfo = 1)) ∧ (footerDuplicatesHeader = 1)) → (result = 1))
+
+/-- Executable Lean 4 model lifted from `TranscriptDisplayDeduplication.shouldSuppressRedundantFooter(headerShowsInfo:footerDuplicatesHeader:isError:)`. -/
+def shouldSuppressRedundantFooter (headerShowsInfo : Int64) (footerDuplicatesHeader : Int64) (isError : Int64) : Int64 :=
+  if (((isError = 1) ∨ (headerShowsInfo = 0)) ∨ (footerDuplicatesHeader = 0)) then 0 else 1
+
+/-- Kernel-checked functional specification theorem for `TranscriptDisplayDeduplication.shouldSuppressRedundantFooter(headerShowsInfo:footerDuplicatesHeader:isError:)`. -/
+theorem shouldSuppressRedundantFooter_spec (headerShowsInfo : Int64) (footerDuplicatesHeader : Int64) (isError : Int64) :
+    shouldSuppressRedundantFooter_pre headerShowsInfo footerDuplicatesHeader isError → shouldSuppressRedundantFooter_post headerShowsInfo footerDuplicatesHeader isError (shouldSuppressRedundantFooter headerShowsInfo footerDuplicatesHeader isError) := by
+  unfold shouldSuppressRedundantFooter_pre shouldSuppressRedundantFooter_post shouldSuppressRedundantFooter
   bv_decide
 
 /-- Precondition of `CodemodeLimiter.initialPlaces(_:)`. -/

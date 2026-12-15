@@ -51,7 +51,9 @@ struct Ask: AsyncParsableCommand {
     )
     var thinking: String?
 
-    @Option(help: "The most model requests one prompt may make before ask stops it. Default: config.json, else 100.")
+    @Option(
+        help: "The most model requests one prompt may make before ask stops it. Default: config.json, else no limit."
+    )
     var maxTurns: Int?
 
     @Option(

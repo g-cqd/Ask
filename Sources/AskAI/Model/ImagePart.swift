@@ -18,8 +18,8 @@ extension ImagePart {
     /// The image as a `data:` URL, which is how OpenAI's chat and Responses wires carry one inline.
     public var dataURL: String { "data:\(mediaType);base64,\(Data(data).base64EncodedString())" }
 
-    /// The most images a request holds when the provider does not say. A guess, kept well under what providers that do say allow.
-    public static let defaultMaximumImages = 20
+    /// Optional fallback image cap when the provider does not declare one; `nil` leaves requests uncapped unless the provider says.
+    public static let defaultMaximumImages: Int? = nil
 
     /// The messages as they may be sent to a model (roadmap 0084), decided once for every wire.
     ///
@@ -50,8 +50,9 @@ extension ImagePart {
                 types.contains(image.mediaType) ? nil : "this model's provider does not take \(image.mediaType)"
             }
         }
+        guard let rawCap = limits?.maximumImages ?? defaultMaximumImages else { return allowed }
         let total = allowed.reduce(0) { $0 + imageCount(in: $1) }
-        let cap = max(1, limits?.maximumImages ?? defaultMaximumImages)
+        let cap = max(1, rawCap)
         guard total > cap else { return allowed }
         var drop = total - max(1, cap / 2)
         return replacing(allowed) { _, _ in

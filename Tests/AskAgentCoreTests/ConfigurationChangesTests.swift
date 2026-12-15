@@ -38,13 +38,14 @@ struct ConfigurationChangesTests {
         #expect(flagged.maxTurns == .init(value: 2, source: .flag("max-turns")))
     }
 
-    @Test func `maxTurns "none" removes the limit from a file or the environment, and shows as null`() throws {
+    @Test func `maxTurns "none" or null removes a limit from a file or the environment, and shows as null`() throws {
+        let forty = Configuration.defaults.applying(ConfigurationFile(maxTurns: 40), from: .file("/u/base.json"))
         let file = try ConfigurationFile.parse(Array(#"{"maxTurns": "none"}"#.utf8), path: "c.json")
         #expect(file.maxTurns == Configuration.noTurnLimit)
-        let unlimited = Configuration.defaults.applying(file, from: .file("/u/config.json"))
-        #expect(unlimited.changes(from: .defaults) == ["maxTurns: 100 → null (/u/config.json)"])
+        let unlimited = forty.applying(file, from: .file("/u/config.json"))
+        #expect(unlimited.changes(from: forty) == ["maxTurns: 40 → null (/u/config.json)"])
         var problems: [String] = []
-        let env = Configuration.defaults.applying(environment: ["ASK_MAX_TURNS": "none"], problems: &problems)
+        let env = forty.applying(environment: ["ASK_MAX_TURNS": "none"], problems: &problems)
         #expect(env.maxTurns.value == Configuration.noTurnLimit && problems.isEmpty)
         #expect(throws: ConfigurationError.self) {
             try ConfigurationFile.parse(Array(#"{"maxTurns": "lots"}"#.utf8), path: "c.json")
@@ -57,20 +58,18 @@ struct ConfigurationChangesTests {
         )
     }
 
-    @Test func `unset, the turn limit is 100 in the sandbox and none outside it; set anywhere, it wins either way`()
-        throws
-    {
-        #expect(Configuration.defaults.turnLimit(sandboxed: true) == 100)
+    @Test func `unset, the turn limit is uncapped everywhere; set anywhere, it wins`() throws {
+        #expect(Configuration.defaults.turnLimit(sandboxed: true) == Configuration.noTurnLimit)
         #expect(Configuration.defaults.turnLimit(sandboxed: false) == Configuration.noTurnLimit)
         let forty = Configuration.defaults.applying(ConfigurationFile(maxTurns: 40), from: .file("/u/config.json"))
         #expect(forty.turnLimit(sandboxed: true) == 40 && forty.turnLimit(sandboxed: false) == 40)
-        let none = Configuration.defaults.applying(
-            try ConfigurationFile.parse(Array(#"{"maxTurns": "none"}"#.utf8), path: "c.json"),
+        let none = forty.applying(
+            try ConfigurationFile.parse(Array(#"{"maxTurns": null}"#.utf8), path: "c.json"),
             from: .file("c.json")
         )
         #expect(none.turnLimit(sandboxed: true) == Configuration.noTurnLimit)
         var problems: [String] = []
         let hundred = Configuration.defaults.applying(environment: ["ASK_MAX_TURNS": "100"], problems: &problems)
-        #expect(hundred.turnLimit(sandboxed: false) == 100, "100 written out is a choice, not the default")
+        #expect(hundred.turnLimit(sandboxed: false) == 100)
     }
 }

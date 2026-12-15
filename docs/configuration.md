@@ -197,7 +197,7 @@ Switches are `true` or `false`; `"on"` and `"off"` are still read.
 | `model` | the provider's default | The model to use. `/model` changes it for the session. |
 | `provider` | the first account that can answer | The connection to use: `anthropic`, `codex`, `agy`, `apple`, a named connection, or an entry of `providers.json`. See [Providers and accounts](providers.md). |
 | `thinking` | `default` | How much the model thinks: `default` (whatever the provider does), `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`. |
-| `maxTurns` | `100` in the sandbox, no limit with `--no-sandbox` | The most model requests one prompt may make before ask stops it, or `null` for no limit (`ASK_MAX_TURNS=none`). A value you set applies in both cases. |
+| `maxTurns` | `null` | The most model requests one prompt may make before ask stops it, or `null` for no limit (`ASK_MAX_TURNS=none`). |
 | `compactAt` | `0.75` | When the conversation is summarised to make room: a share of the model's window up to `1` (`0.75`, in whole percents), a number of tokens above it (`150000`), or `0` for only when the window is full. Whatever you set, ask compacts before a request would not fit. |
 | `keepAwake` | `"working"` | When ask keeps the Mac from sleeping when idle: `"working"` while a prompt runs or a background job does, `"always"` for as long as ask runs, working or not, `"off"` never. Released as soon as there is no reason left, and when ask exits. It keeps the Mac from sleeping, not from restarting: to hold a restart or an update's restart while ask runs, turn on your terminal's own prompt before closing a window that runs a process (Terminal: Settings › Profiles › Shell › Ask before closing). |
 | `keepDisplayAwake` | `false` | Whether the display stays on too, whenever `keepAwake` holds the Mac. |
@@ -344,7 +344,7 @@ the repository's.
 
 | Key | Default | What it does |
 |---|---|---|
-| `maxContinues` | `3` | How many times hooks may continue one run that would have ended, from 0 to 100; 0 never lets them. Each also counts against `maxTurns`. Your own file only. |
+| `maxContinues` | `null` | How many times hooks may continue one run that would have ended, or `null` for no limit; `0` never lets them. Each also counts against `maxTurns`. Your own file only. |
 | `check` | none | A command, such as `"swift test"`, run when a run that wrote, edited or ran a command would end. It runs in the session's sandbox without asking you, shown as a `check` block while it runs, and when it fails its output's end goes back to the model to fix. A pass, or a run that only read, ends the run. |
 | `checkTimeout` | `600` | How many seconds the check may take, from 1 to 600; past it the check is stopped and the run simply ends. |
 
@@ -355,11 +355,11 @@ named; a project's file may set them too, since they only ever limit what runs.
 
 | Key | Default | What it does |
 |---|---|---|
-| `max` | `4` | How many threads may work at once, from 1 to 16; `/thread` past it is refused until one finishes or is stopped. |
-| `depth` | `3` | How deep threads may nest, from 1 to 8; `/thread` in a thread that deep is refused. |
+| `max` | `null` | How many threads may work at once, or `null` for no limit; `/thread` past an explicit limit is refused until one finishes or is stopped. |
+| `depth` | `null` | How deep threads may nest, or `null` for no limit; `/thread` in a thread that deep is refused. |
 | `model` | the conversation's model | The model threads work with and write their summaries with, written as `/model` takes it: `"provider/model"` or a model, such as a cheaper or faster one. A model that does not resolve fails the thread, saying why. |
 | `summaryInstructions` | none | What every thread's summary should also hold, added after the standard merge instruction, such as `"List every file you changed."` |
-| `mergedShownFor` | `"1d"` | How long a merged thread stays in the sidebar: `"30m"`, `"2h"`, `"1d"`, or `"always"`. After it, `/threads` still lists it; the list below the input never shows merged threads. |
+| `mergedShownFor` | `"always"` | How long a merged thread stays in the sidebar: `"30m"`, `"2h"`, `"1d"`, or `"always"`. After it, `/threads` still lists it; the list below the input never shows merged threads. |
 | `questions` | `"focus"` | Where a thread's approval or question appears while you are elsewhere: `"focus"` at once where you are, named for the thread (answering it there answers the thread); `"after"`, the same once it has waited `questionsAfter`; or `"lane"`, only in its lane. Your own conversation's questions come first. |
 | `questionsAfter` | `"30s"` | How long `"after"` waits: seconds, minutes or hours, such as `"30s"` or `"2m"`. |
 | `names` | `"onDevice"` | How threads, and the conversation (so the tab's title), are named: `"onDevice"`, by Apple's on-device model, where it is available (`thread-N` elsewhere, and the conversation unnamed), `"model"`, by a provider's model (`namesModel`), or `"numbered"` (the conversation unnamed). `/rename` in a thread's lane names it yourself. |
@@ -375,7 +375,7 @@ own file turns it on: a project's may turn it off, never on, and may not let sub
 |---|---|---|
 | `enabled` | `false` | Whether the model has the `agent` tool. Off, no request carries it and nothing on screen names one. Your own file only. |
 | `allowWrites` | `false` | Whether subagents may change files; read-only otherwise, whatever the parent may do. Your own file only. |
-| `maxTurns` | `30` | The most turns one subagent may take, from 1 to 200. |
+| `maxTurns` | `null` | The most turns one subagent may take, or `null` for no limit. |
 | `resolveWithModel` | `true` | Whether a definition's model words that no listed model matches (`fable`, say) are classified by the connection's cheapest listed model (`haiku`, `mini`, `flash`, `lite`, `nano` in its id): it is given the word and the listed ids only, its answer counts only when it is one of them, and each answer is kept in `agent-model-words.json` beside your config so a word is asked once. A project's file may turn it off, not on. |
 | `otherHarnesses` | `false` | Whether other tools' agent definitions are read too: `~/.claude/agents/*.md`, `~/.codex/agents/*.toml` and `~/.copilot/agents/*.agent.md`, and a project's `.claude/agents`, `.codex/agents` and `.github/agents` once trusted. Their `tools` only narrow, their `model` is a preference. Your own file only. |
 

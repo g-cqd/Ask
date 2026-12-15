@@ -45,11 +45,11 @@ struct ToolPresentationTests {
         let kb = String(repeating: "a", count: 1024)
         #expect(
             ToolSummary.header(for: try input(#"{"path":"b.txt","content":"\#(kb)"}"#), locale: Self.english)
-                == "1 KiB (1,024 B) · b.txt"
+                == "1 KiB · b.txt"
         )
         #expect(
             ToolSummary.header(for: try input(#"{"path":"b.txt","content":"\#(kb)"}"#), locale: Self.german)
-                == "1 KiB (1.024 B) · b.txt"
+                == "1 KiB · b.txt"
         )
         #expect(ToolSummary.fullInput(for: try input(#"{"path":"a.txt","content":"é\nhello"}"#)) == "é\nhello")
     }
@@ -78,22 +78,22 @@ struct ToolPresentationTests {
         #expect(ToolSummary.header(for: try input(#"{"path":"a","limit":1}"#)) == "line 1 · a", "one line is one line")
     }
 
-    /// IEC units past KiB, one decimal at most, with the exact count beside them (roadmap 0078).
+    /// IEC units past KiB, one decimal at most, without repeating the raw byte count in parentheses.
     @Test func `sizes use the largest IEC unit that keeps a number at least one`() {
         #expect(ToolSummary.formatBytes(1023, locale: Self.english) == "1023 B")
-        #expect(ToolSummary.formatBytes(1536, locale: Self.english) == "1.5 KiB (1,536 B)")
+        #expect(ToolSummary.formatBytes(1536, locale: Self.english) == "1.5 KiB")
         // Rounded to one decimal, 1,048,575 B is 1024.0 KiB: the unit is chosen after rounding.
-        #expect(ToolSummary.formatBytes(1_048_575, locale: Self.english) == "1 MiB (1,048,575 B)")
-        #expect(ToolSummary.formatBytes(1_000_000, locale: Self.english) == "976.6 KiB (1,000,000 B)")
-        #expect(ToolSummary.formatBytes(1_048_576, locale: Self.english) == "1 MiB (1,048,576 B)")
-        #expect(ToolSummary.formatBytes(3_250_586, locale: Self.english) == "3.1 MiB (3,250,586 B)")
-        #expect(ToolSummary.formatBytes(5 << 30, locale: Self.english) == "5 GiB (5,368,709,120 B)")
+        #expect(ToolSummary.formatBytes(1_048_575, locale: Self.english) == "1 MiB")
+        #expect(ToolSummary.formatBytes(1_000_000, locale: Self.english) == "976.6 KiB")
+        #expect(ToolSummary.formatBytes(1_048_576, locale: Self.english) == "1 MiB")
+        #expect(ToolSummary.formatBytes(3_250_586, locale: Self.english) == "3.1 MiB")
+        #expect(ToolSummary.formatBytes(5 << 30, locale: Self.english) == "5 GiB")
     }
 
-    /// The decimal mark and the thousands separator are the locale's, injected here and `.current` on screen (roadmap 0078).
+    /// The decimal mark is the locale's, injected here and `.current` on screen (roadmap 0078).
     @Test func `sizes are written in the locale's numbers`() {
-        #expect(ToolSummary.formatBytes(1536, locale: Self.german) == "1,5 KiB (1.536 B)")
-        #expect(ToolSummary.formatBytes(5 << 30, locale: Self.german) == "5 GiB (5.368.709.120 B)")
+        #expect(ToolSummary.formatBytes(1536, locale: Self.german) == "1,5 KiB")
+        #expect(ToolSummary.formatBytes(5 << 30, locale: Self.german) == "5 GiB")
         #expect(ToolSummary.formatBytes(1023, locale: Self.german) == "1023 B")
     }
 

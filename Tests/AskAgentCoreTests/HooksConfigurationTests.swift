@@ -15,29 +15,21 @@ struct HooksConfigurationTests {
         #expect(try parse("{hooks:{maxContinues:0}}").hooks?.maxContinues == 0)
     }
 
-    @Test func `unset, a run may be continued 3 times`() {
-        #expect(Configuration.defaults.hooks.value.continues == 3)
+    @Test func `unset, hook continues are uncapped`() {
+        #expect(Configuration.defaults.hooks.value.continues == HooksSection.defaultMaxContinues)
+        #expect(HooksSection.defaultMaxContinues == Int.max)
         let settings = AgentSettings(model: "m", maximumTokens: 1, systemPrompt: [], maximumTurns: 1)
         #expect(HooksSection.defaultMaxContinues == settings.maximumHookContinues)
     }
 
-    @Test func `an unknown key, a negative or huge count and a wrong type are refused by name`() throws {
+    @Test
+    func `an unknown key, a negative count and a wrong type are refused by name, while null and large counts work`()
+        throws
+    {
         #expect(throws: ConfigurationError.self) { try parse("{hooks:{claude:true}}") }
-        #expect(
-            throws: ConfigurationError.outOfRange(
-                path: "c.json",
-                key: "hooks.maxContinues",
-                reason: "must be from 0 to 100"
-            )
-        ) { try parse("{hooks:{maxContinues:-1}}") }
-        #expect(
-            throws: ConfigurationError.outOfRange(
-                path: "c.json",
-                key: "hooks.maxContinues",
-                reason: "must be from 0 to 100"
-            )
-        ) { try parse("{hooks:{maxContinues:101}}") }
-        #expect(try parse("{hooks:{maxContinues:100}}").hooks?.maxContinues == 100)
+        #expect(throws: ConfigurationError.self) { try parse("{hooks:{maxContinues:-1}}") }
+        #expect(try parse("{hooks:{maxContinues:500}}").hooks?.continues == 500)
+        #expect(try parse("{hooks:{maxContinues:null}}").hooks?.continues == HooksSection.defaultMaxContinues)
         #expect(throws: ConfigurationError.self) { try parse("{hooks:{maxContinues:'3'}}") }
     }
 

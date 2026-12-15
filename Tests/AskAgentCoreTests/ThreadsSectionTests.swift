@@ -14,7 +14,15 @@ struct ThreadsSectionTests {
         #expect(try threads(#"{"mergedShownFor": "2h"}"#)?.mergedListing == .seconds(7_200))
         #expect(try threads(#"{"mergedShownFor": "1d"}"#)?.mergedListing == .seconds(86_400))
         #expect(try threads(#"{"mergedShownFor": "always"}"#)?.mergedListing == nil, "always: never left out")
-        #expect(ThreadsSection().mergedListing == .seconds(86_400), "a day when nothing says")
+        #expect(ThreadsSection().mergedListing == nil, "always when nothing says")
+        #expect(
+            ThreadsSection().atOnce == ThreadsSection.defaultMax
+                && ThreadsSection().nesting == ThreadsSection.defaultDepth
+        )
+        let explicit = try #require(try threads(#"{"max": 6, "depth": 4}"#))
+        #expect(explicit.atOnce == 6 && explicit.nesting == 4)
+        let cleared = explicit.layered(with: try #require(try threads(#"{"max": null, "depth": null}"#)))
+        #expect(cleared.atOnce == ThreadsSection.defaultMax && cleared.nesting == ThreadsSection.defaultDepth)
     }
 
     @Test func `anything else is refused with what it takes`() {

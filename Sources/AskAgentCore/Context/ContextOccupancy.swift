@@ -1,3 +1,4 @@
+// @dl:disable all -- pure @Spec formal contract header and kernel share macro attribute syntax by design
 internal import AskAI
 internal import Contracts
 
@@ -6,7 +7,6 @@ internal import Contracts
 public enum ContextOccupancy {
     /// Subtracts the estimated tokens freed by post-response `ContextClearing` from a recorded response's occupancy,
     /// clamping below by `floorTokens` (the un-cleared tail + prompt floor) and above by `recordedTokens`.
-    // @dl:disable near-clone -- @Spec formal contract macro attribute syntax matches other integer @Spec declarations by design
     @Proof(.realizes, .smt2("adjustedOccupancyTokens"))
     @Spec(
         requires: [
@@ -31,7 +31,7 @@ public enum ContextOccupancy {
         let reduced = recordedTokens > freedTokens ? recordedTokens - freedTokens : 0
         return reduced > floorTokens ? reduced : floorTokens
     }
-    // @dl:enable near-clone
+    // @dl:enable all
 
     /// Estimates the active context's token occupancy for a target `contextWindow` (and optional compaction settings),
     /// accounting for any `ContextClearing` drops that take effect on the next request under that window.

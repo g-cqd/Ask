@@ -37,10 +37,9 @@ public struct ThreadsSection: Sendable, Equatable, CustomStringConvertible, Laye
         case lane
     }
 
-    public static let defaultMax = 4
-    public static let defaultDepth = 3
-    static let mostAtOnce = 16
-    static let deepest = 8
+    public static let noLimit = -1
+    public static let defaultMax = Int.max
+    public static let defaultDepth = Int.max
 
     public init(max: Int? = nil, depth: Int? = nil, names: Names? = nil) {
         self.max = max
@@ -51,8 +50,14 @@ public struct ThreadsSection: Sendable, Equatable, CustomStringConvertible, Laye
     /// The keys, in the order they are shown.
     public static let keys = settings.all.map(\.name)
 
-    public var atOnce: Int { max ?? Self.defaultMax }
-    public var nesting: Int { depth ?? Self.defaultDepth }
+    public var atOnce: Int {
+        guard let max, max != Self.noLimit else { return Self.defaultMax }
+        return max
+    }
+    public var nesting: Int {
+        guard let depth, depth != Self.noLimit else { return Self.defaultDepth }
+        return depth
+    }
     public var naming: Names { names ?? .onDevice }
     /// What the merge asks beyond its standard instruction; nil when nothing is written.
     public var summaryAddition: String? { Self.written(summaryInstructions) }
@@ -81,10 +86,10 @@ public struct ThreadsSection: Sendable, Equatable, CustomStringConvertible, Laye
     /// The words `threads.questions` takes.
     static let questionWords = ["focus", "after", "lane"]
 
-    /// How long a merged thread stays listed; nil for always.
+    /// How long a merged thread stays listed; `nil` (always) by default unless `threads.mergedShownFor` sets a duration.
     public var mergedListing: Duration? {
-        guard let written = mergedShownFor else { return .seconds(86_400) }
-        return Self.duration(written) ?? .seconds(86_400)
+        guard let written = mergedShownFor else { return nil }
+        return Self.duration(written) ?? nil
     }
 
     /// `"30s"`, `"30m"`, `"2h"` or `"1d"` as a duration, `"always"` as nil (`.some(nil)`); nil when it is neither.

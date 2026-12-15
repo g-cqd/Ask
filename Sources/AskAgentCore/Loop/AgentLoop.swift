@@ -143,30 +143,28 @@ public struct AgentLoop: Sendable {
                 continuing = true
             }
             guard !Task.isCancelled else { throw .cancelled }
+            turn += 1
             if try await acceptInput(
                 input,
                 finished: !continuing,
-                atLimit: turn + 1 == settings.maximumTurns,
+                atLimit: turn == settings.maximumTurns,
                 in: session,
                 events: events
             ) {
-                turn += 1
                 continue
             }
             if !continuing {
                 if try await continuesByHook(
                     response,
-                    atLimit: turn + 1 == settings.maximumTurns,
+                    atLimit: turn == settings.maximumTurns,
                     in: session,
                     events: events
                 ) {
-                    turn += 1
                     continue
                 }
                 events(.finished(response.stopReason))
                 return
             }
-            turn += 1
         }
         throw .turnLimit(settings.maximumTurns)
     }

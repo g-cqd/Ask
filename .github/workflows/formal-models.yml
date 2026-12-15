@@ -14,6 +14,7 @@ on:
       - "Sources/AskAI/Transport/ProviderStreamError+RetryAdvice.swift"
       - "Sources/AskAgentCore/Context/ContextClearing.swift"
       - "Sources/AskAgentCore/Context/ContextOccupancy.swift"
+      - "Sources/AskAgentCore/Messaging/PeerSecurityGate.swift"
       - "Sources/AskAgentCore/Loop/AgentLoop+Streaming.swift"
       - "Sources/AskAgentCore/Loop/Compaction.swift"
       - "Sources/AskAgentCore/Loop/RetryPolicy.swift"
@@ -23,6 +24,8 @@ on:
       - "Sources/AskSession/AgentConversation+Merge.swift"
       - "Sources/AskSession/AgentConversation+ThreadCommands.swift"
       - "Sources/AskSession/ModelChoices+Accounts.swift"
+      - "Sources/AskSession/PeerEndpoint.swift"
+      - "Sources/AskSession/PeerInbox.swift"
       - "Sources/AskSession/ThreadTable+Subagents.swift"
       - "Sources/AskTUI/LaneRouting.swift"
       - "Sources/AskTUI/ScreenController+Submit.swift"
@@ -50,6 +53,7 @@ on:
       - "Sources/AskAI/Transport/ProviderStreamError+RetryAdvice.swift"
       - "Sources/AskAgentCore/Context/ContextClearing.swift"
       - "Sources/AskAgentCore/Context/ContextOccupancy.swift"
+      - "Sources/AskAgentCore/Messaging/PeerSecurityGate.swift"
       - "Sources/AskAgentCore/Loop/AgentLoop+Streaming.swift"
       - "Sources/AskAgentCore/Loop/Compaction.swift"
       - "Sources/AskAgentCore/Loop/RetryPolicy.swift"
@@ -59,6 +63,8 @@ on:
       - "Sources/AskSession/AgentConversation+Merge.swift"
       - "Sources/AskSession/AgentConversation+ThreadCommands.swift"
       - "Sources/AskSession/ModelChoices+Accounts.swift"
+      - "Sources/AskSession/PeerEndpoint.swift"
+      - "Sources/AskSession/PeerInbox.swift"
       - "Sources/AskSession/ThreadTable+Subagents.swift"
       - "Sources/AskTUI/LaneRouting.swift"
       - "Sources/AskTUI/ScreenController+Submit.swift"
@@ -156,6 +162,14 @@ jobs:
           /tmp/AemiFormal/.build/release/aformal tlc \
             docs/formal/ThreadMergeTree.tla \
             docs/formal/ThreadMergeTree.cfg \
+            --workers 4
+
+      - name: Model-check docs/formal/InterSessionMesh.tla
+        shell: bash
+        run: |
+          /tmp/AemiFormal/.build/release/aformal tlc \
+            docs/formal/InterSessionMesh.tla \
+            docs/formal/InterSessionMesh.cfg \
             --workers 4
 
   lean-check:

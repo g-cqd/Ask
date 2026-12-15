@@ -1,3 +1,5 @@
+internal import Foundation
+
 /// What the default policy protects besides ask's own directories (ADR-0035, security audit 2026-10-29), relative to the home unless
 /// said otherwise. Every one is askable: a call may ask the person for it.
 // @dl:accept -- lists of paths are data, like any other table of names
@@ -48,21 +50,45 @@ enum StandardProtections {
         ]
         + ["id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", "id_ecdsa_sk", "id_ed25519_sk"].map { ".ssh/" + $0 }
 
-    /// Places whose contents run later, outside ask's sandbox, kept unwritable: launch agents, login items, fish's and git's
-    /// configuration directories.
-    static let runningDirectories = [
-        "Library/LaunchAgents", "Library/Application Support/com.apple.backgroundtaskmanagementagent", ".config/fish",
-        ".config/git"
+    /// Public, configuration, and metadata filenames inside `~/.ssh` that `git` and `ssh` read directly.
+    /// Any other regular file present in `~/.ssh` (e.g. custom-named private keys `~/.ssh/github_deploy`, `~/.ssh/prod.pem`)
+    /// is discovered dynamically and protected as an askable private key.
+    private static let publicSSHFilenames: Set<String> = [
+        "config", "known_hosts", "known_hosts2", "known_hosts.old", "authorized_keys", "authorized_keys2", "rc",
+        "environment"
     ]
 
-    /// Single files that run later: shell startup files, git's configuration (its hooks and aliases run programs), and what ssh runs
-    /// or lets in. `~/.ssh/known_hosts` stays writable: ssh records a new host there.
+    /// Custom-named SSH private keys discovered inside `<home>/.ssh` (excluding `.pub`, `config`, `known_hosts*`, `authorized_keys*`).
+    static func customSSHSecretFiles(inHome home: String) -> [String] {
+        let sshDir = home + "/.ssh"
+        guard let entries = try? FileManager.default.contentsOfDirectory(atPath: sshDir) else { return [] }
+        let defaults = Set(["id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", "id_ecdsa_sk", "id_ed25519_sk"])
+        return entries.sorted()
+            .compactMap { name -> String? in
+                let folded = name.lowercased()
+                if folded.hasPrefix(".") || folded.hasSuffix(".pub") || folded.hasSuffix("-cert.pub") { return nil }
+                if publicSSHFilenames.contains(folded) || folded.hasPrefix("known_hosts") { return nil }
+                if defaults.contains(folded) { return nil }
+                return ".ssh/" + name
+            }
+    }
+
+    /// Places whose contents run later, outside ask's sandbox, kept unwritable: launch agents, login items, Quick Action
+    /// Services, Application Scripts, Workflows, Folder Action Scripts, and fish/git configuration directories.
+    static let runningDirectories = [
+        "Library/LaunchAgents", "Library/Application Support/com.apple.backgroundtaskmanagementagent",
+        "Library/Services", "Library/Application Scripts", "Library/Workflows",
+        "Library/Scripts/Folder Action Scripts", ".config/fish", ".config/git"
+    ]
+
+    /// Single files that run later: shell startup files, debugger startup files (`.lldbinit`, `.gdbinit`), git's configuration
+    /// (its hooks and aliases run programs), and what ssh runs or lets in. `~/.ssh/known_hosts` stays writable: ssh records a new host there.
     static let runningFiles = [
         // @dl:accept -- a list of file names is data, like any other table of names
         ".zshrc", ".zshenv", ".zprofile", ".zlogin", ".zlogout", ".bashrc", ".bash_profile", ".bash_login",
         ".bash_logout",
-        ".profile", ".gitconfig", ".ssh/authorized_keys", ".ssh/authorized_keys2", ".ssh/config", ".ssh/rc",
-        ".ssh/environment"
+        ".profile", ".lldbinit", ".gdbinit", ".gitconfig", ".ssh/authorized_keys", ".ssh/authorized_keys2",
+        ".ssh/config", ".ssh/rc", ".ssh/environment"
     ]
 
     /// System-wide places that run later, from the root.

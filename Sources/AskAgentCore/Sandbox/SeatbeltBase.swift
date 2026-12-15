@@ -1,40 +1,59 @@
+internal import AemiLisp
+internal import AemiSeatbelt
+
 /// The deny-default base a restricted-read profile starts from (roadmap 0042): what any process needs to start, find
 /// its user, log, trust a certificate, use a terminal and read the system. Everything else is denied, then the
 /// policy's own allowances and protections follow.
 ///
-/// Written by probing, with Codex 0.163.0's base profile as a catalogue (diary 42): SwiftPM, git, Python, curl, cc,
-/// make and rg run under it. Each group says why it is here.
+/// Authored declaratively via `AemiSeatbelt` (`SBStatement` / `SBFilter`) with zero string concatenation.
 enum SeatbeltBase {
-    static let lines: [String] =
-        [
-            "(deny default)",
-            // Child processes inherit the profile; signals and process information stay within it.
-            "(allow process-exec process-fork)",
-            "(allow signal (target same-sandbox))",
-            "(allow process-info* (target same-sandbox))",
-            // The sysctls runtimes read at start: CPU, memory, OS version, limits. Listed, not all.
-            "(allow sysctl-read "
-                + sysctls.map { "(\($0.prefix ? "sysctl-name-prefix" : "sysctl-name") \"\($0.name)\")" }
-                .joined(separator: " ") + ")",
-            // User and group lookup, logging, notifications, certificate trust, preferences, the per-user temp
-            // directory (without dirhelper, clang falls back to ~/.cache and fails).
-            "(allow mach-lookup (global-name " + machServices.map { "\"\($0)\"" }.joined(separator: " ") + "))",
-            "(allow ipc-posix-shm-read* (ipc-posix-name-prefix \"apple.cfprefs.\") (ipc-posix-name \"apple.shm.notification_center\"))",
-            "(allow ipc-posix-sem)",
-            "(allow user-preference-read)",
-            "(allow system-mac-syscall (mac-policy-name \"vnguard\"))",
-            "(allow system-mac-syscall (require-all (mac-policy-name \"Sandbox\") (mac-syscall-number 67)))",
-            "(allow network-outbound (literal \"/private/var/run/syslog\"))",
-            // Terminals and the standard devices.
-            "(allow pseudo-tty)",
-            "(allow file-read* file-write* file-ioctl (literal \"/dev/null\") (literal \"/dev/zero\") (literal \"/dev/tty\") "
-                + "(literal \"/dev/ptmx\") (literal \"/dev/dtracehelper\") (regex #\"^/dev/ttys[0-9]+$\") (subpath \"/dev/fd\"))",
-            // Metadata everywhere, so paths resolve and the working directory is found; contents only below.
-            "(allow file-read-metadata)",
-            "(allow file-read* (literal \"/\"))",
-            "(allow file-read* " + SandboxPolicy.systemReadRoots.map { "(subpath \"\($0)\")" }.joined(separator: " ")
-                + ")"
+    private static let zeroSpan = LispByteSpan(start: 0, end: 0)
+
+    static var statements: [SBStatement] {
+        let sysctlFilters = sysctls.map { item -> SBFilter in
+            item.prefix ? .sysctlNamePrefix(.literal(item.name)) : .sysctlName(.literal(item.name))
+        }
+        return [
+            .allow(.processExec, .processFork),
+            .allow(.signal) { .targetSameSandbox },
+            .allow(.processInfoAll) { .targetSameSandbox },
+            .allow([.sysctlRead], filters: sysctlFilters),
+            .allow(.machLookup) {
+                .globalName(machServices.map(SBStringExpr.literal))
+            },
+            .allow(.ipcPosixShmReadAll) {
+                SBFilter.ipcPosixNamePrefix("apple.cfprefs.")
+                SBFilter.ipcPosixName("apple.shm.notification_center")
+            },
+            .allow(.ipcPosixSem),
+            .allow(.userPreferenceRead),
+            .allow(.systemMacSyscall) {
+                .predicate(name: "mac-policy-name", arguments: [.string("vnguard")], span: zeroSpan)
+            },
+            .allow(.systemMacSyscall) {
+                .requireAll {
+                    SBFilter.predicate(name: "mac-policy-name", arguments: [.string("Sandbox")], span: zeroSpan)
+                    SBFilter.predicate(name: "mac-syscall-number", arguments: [.integer(67)], span: zeroSpan)
+                }
+            },
+            .allow(.networkOutbound) {
+                .literal("/private/var/run/syslog")
+            },
+            .allow(.pseudoTty),
+            .allow(.fileReadAll, .fileWriteAll, .fileIoctl) {
+                SBFilter.literal("/dev/null")
+                SBFilter.literal("/dev/zero")
+                SBFilter.literal("/dev/tty")
+                SBFilter.literal("/dev/ptmx")
+                SBFilter.literal("/dev/dtracehelper")
+                SBFilter.regex(#"^/dev/ttys[0-9]+$"#)
+                SBFilter.subpath("/dev/fd")
+            },
+            .allow(.fileReadMetadata),
+            .allow(.fileReadAll) { .literal("/") },
+            .allow([.fileReadAll], filters: SandboxPolicy.systemReadRoots.map { .subpath(.literal($0)) })
         ]
+    }
 
     /// Mach services a process needs to start, find its user, log, trust a certificate and read preferences.
     private static let machServices = names(

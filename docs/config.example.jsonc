@@ -12,7 +12,7 @@
   // How much the model thinks. Default: default. One of: default, off, minimal, low, medium, high, xhigh, max.
   "thinking": "default",
 
-  // The most model requests one prompt may make, or null for no limit. Default: 100 in the sandbox, no limit with --no-sandbox.
+  // The most model requests one prompt may make, or null for no limit. Default: null.
   "maxTurns": 100,
 
   // When the conversation is summarised: a share of the window up to 1, or a number of tokens. Default: 0.75.
@@ -207,7 +207,7 @@
   },
 
   "hooks": {
-    // How many times hooks may continue a run that would have ended; each counts against maxTurns. Default: 3. Your own file only.
+    // How many times hooks may continue a run that would have ended, or null for no limit; each counts against maxTurns. Default: null. Your own file only.
     "maxContinues": 3,
 
     // A command run when a run that changed things would end; a failure is sent back to the model. Default: none.
@@ -218,10 +218,10 @@
   },
 
   "threads": {
-    // How many threads may work at once, from 1 to 16. Default: 4.
+    // How many threads may work at once, or null for no limit. Default: null.
     "max": 4,
 
-    // How deep threads may nest, from 1 to 8. Default: 3.
+    // How deep threads may nest, or null for no limit. Default: null.
     "depth": 3,
 
     // How threads and the conversation are named: by Apple's on-device model where it is available, by a model, or numbered. Default: onDevice. One of: onDevice, numbered, model.
@@ -236,7 +236,7 @@
     // What a thread's summary should also hold, added after the standard merge instruction. Default: none.
     "summaryInstructions": "List every file you changed.",
 
-    // How long a merged thread stays in the sidebar: "30m", "2h", "1d", or "always". /threads still lists it. Default: 1d.
+    // How long a merged thread stays in the sidebar: "30m", "2h", "1d", or "always". /threads still lists it. Default: always.
     "mergedShownFor": "1d",
 
     // Where a thread's question appears while you are elsewhere: at once, after questionsAfter, or only in its lane. Default: focus. One of: focus, after, lane.
@@ -253,7 +253,7 @@
     // Whether subagents may change files; read-only otherwise. Default: false. Your own file only.
     "allowWrites": true,
 
-    // The most turns one subagent may take, from 1 to 200. Default: 30.
+    // The most turns one subagent may take, or null for no limit. Default: null.
     "maxTurns": 30,
 
     // Whether other coding tools' agent definitions are read too, from their folders. Only your own config file can turn it on. Default: false. Your own file only.

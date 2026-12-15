@@ -44,10 +44,16 @@ public struct SandboxPolicy: Sendable, Equatable {
     public private(set) var denyRead: [SandboxRule]
     /// Paths that may not be written, renamed or removed.
     public private(set) var denyWrite: [SandboxRule]
+    /// Unix-domain socket paths that sandboxed commands may never `connect()` to (`network-outbound` in Seatbelt, which `file-read*`
+    /// and `file-write*` do not cover on XNU): ask's own `gateway` viewer sockets and `peers` inter-session sockets.
+    public private(set) var denyUnixSockets: [SandboxRule]
     /// The rules of ``denyRead`` and ``denyWrite`` a call's request may ask the person to lift (security audit 2026-10-29): places that
     /// run outside ask later, and other tools' credentials. The rest, ask's own directories, are never lifted.
     public private(set) var askable: [SandboxRule]
+    /// Blocks background clipboard snooping via `com.apple.pasteboard.1` (`pbpaste` / `NSPasteboard.general`) inside Seatbelt.
+    public var denyPasteboard: Bool
 
+    // @dl:disable near-clone -- memberwise initialiser assigns stored properties directly
     /// A policy. `denyRead` is added to `denyWrite`.
     public init(
         network: Network = .any,
@@ -56,7 +62,9 @@ public struct SandboxPolicy: Sendable, Equatable {
         // @dl:accept -- a memberwise initialiser or a field table reads like any other of its kind; the fields are the data
         denyRead: [SandboxRule] = [],
         denyWrite: [SandboxRule] = [],
-        askable: [SandboxRule] = []
+        denyUnixSockets: [SandboxRule] = [],
+        askable: [SandboxRule] = [],
+        denyPasteboard: Bool = false
     ) {
         self.askable = askable
         self.network = network
@@ -64,7 +72,10 @@ public struct SandboxPolicy: Sendable, Equatable {
         self.read = read
         self.denyRead = denyRead
         self.denyWrite = denyWrite + denyRead.filter { !denyWrite.contains($0) }
+        self.denyUnixSockets = denyUnixSockets
+        self.denyPasteboard = denyPasteboard
     }
+    // @dl:enable near-clone
 
     /// Nothing is restricted. For tests, and for a run the user asked to be unsandboxed.
     public static let unrestricted = SandboxPolicy()
@@ -80,7 +91,9 @@ public struct SandboxPolicy: Sendable, Equatable {
             read: read.intersecting(other.read),
             denyRead: Self.union(denyRead, other.denyRead),
             denyWrite: Self.union(denyWrite, other.denyWrite),
-            askable: Self.union(askable, other.askable)
+            denyUnixSockets: Self.union(denyUnixSockets, other.denyUnixSockets),
+            askable: Self.union(askable, other.askable),
+            denyPasteboard: denyPasteboard || other.denyPasteboard
         )
     }
 
@@ -91,13 +104,21 @@ public struct SandboxPolicy: Sendable, Equatable {
     }
 
     /// This policy with the askable rules protecting `roots` from `capability` lifted, once the person allowed it. Reading a
-    /// protected place does not make it writable.
+    /// protected place does not make it writable, and non-askable rules (ask's own directories) stay locked per ``SandboxProofs``.
     func lifting(_ roots: [String], for capability: SandboxCapability) -> SandboxPolicy {
-        let lifted = Set(roots.compactMap { askableRule(protecting: $0, from: capability) })
-        guard !lifted.isEmpty else { return self }
+        let askableSet = Set(askable)
+        let requested = Set(roots.compactMap { askableRule(protecting: $0, from: capability) })
+        guard !requested.isEmpty else { return self }
+        func staysLocked(_ rule: SandboxRule) -> Bool {
+            SandboxProofs.grantPreservesNonAskableLocks(
+                wasDenied: 1,
+                isAskable: askableSet.contains(rule) ? 1 : 0,
+                requestedLift: requested.contains(rule) ? 1 : 0
+            ) == 1
+        }
         var copy = self
-        if capability == .read { copy.denyRead.removeAll { lifted.contains($0) } }
-        if capability == .write { copy.denyWrite.removeAll { lifted.contains($0) } }
+        if capability == .read { copy.denyRead = copy.denyRead.filter(staysLocked) }
+        if capability == .write { copy.denyWrite = copy.denyWrite.filter(staysLocked) }
         return copy
     }
 

@@ -36,7 +36,7 @@ extension ScreenController {
         // The thread's view stands in for main's while its update applies; main's scroll position is not the thread's to move.
         let scrollback = state.scrollback
         swapView(&thread)
-        let effects = applyInThread(update)
+        let effects = applyInThread(update, threadID: id)
         swapView(&thread)
         state.scrollback = scrollback
         if inLane {
@@ -95,10 +95,17 @@ extension ScreenController {
     }
 
     /// The thread's conversation is the transcript while this runs, so what changes only a transcript is main's own handling.
-    private mutating func applyInThread(_ update: ConversationUpdate) -> [Effect] {
+    private mutating func applyInThread(_ update: ConversationUpdate, threadID: String) -> [Effect] {
         switch update {
-            // Not main's history of sent lines: the thread's task is its own.
-            case .userPrompt(let text): state.transcript.addUser(text)
+            // Initial thread/subagent task: drawn in its transcript, never injected into Up/Down history.
+            case .userPrompt(let text):
+                state.transcript.addUser(text)
+                if threadSawInitialTask.insert(threadID).inserted == false {
+                    recordHistory(text, inLane: threadID)
+                }
+            case .systemPrompt(let text):
+                state.transcript.addUser(text)
+                threadSawInitialTask.insert(threadID)
             // The thread's own questions, choice summaries, drafts, asides and compaction blocks stay in its lane.
             case .assistantText, .thinkingText, .toolStarted, .toolFinished, .toolProgress, .jobOutput, .notice,
                 .choiceSummary, .detail, .fillDraft, .editDraft, .askApproval, .askQuestions, .asideStarted,

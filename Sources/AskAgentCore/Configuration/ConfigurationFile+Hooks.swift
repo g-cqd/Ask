@@ -16,7 +16,9 @@ extension ConfigurationFile {
                 "says how long hooks keep a run going: only your own config file can choose that"
             )
         }
-        try within(section.maxContinues, 0 ... HooksSection.mostContinues, "maxContinues", "")
+        if let continues = section.maxContinues, continues != HooksSection.noLimit, continues < 0 {
+            throw refuse("maxContinues", "must be 0 or more, or null for no limit")
+        }
         if let check = section.check, check.allSatisfy(\.isWhitespace) { throw refuse("check", "must be a command") }
         try within(section.checkTimeout, 1 ... HooksSection.defaultCheckSeconds, "checkTimeout", " seconds")
     }

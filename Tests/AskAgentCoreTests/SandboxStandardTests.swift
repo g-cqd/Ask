@@ -122,4 +122,27 @@ struct SandboxStandardTests {
         #expect(!allowed(policy, .read, "clients/acme/notes.txt") && !allowed(policy, .write, "clients/x"))
         #expect(allowed(policy, .read, "work/file"))
     }
+
+    @Test
+    func
+        `custom-named ssh private keys, macOS persistence directories, debugger startup files, and pasteboard snooping are blocked`()
+        throws
+    {
+        try Data("PRIVATE KEY".utf8).write(to: URL(fileURLWithPath: home + "/.ssh/github_deploy"))
+        try Data("ssh-ed25519 AAAA".utf8).write(to: URL(fileURLWithPath: home + "/.ssh/github_deploy.pub"))
+        let policy = standard()
+        #expect(!allowed(policy, .read, ".ssh/github_deploy"))
+        #expect(allowed(policy, .read, ".ssh/github_deploy.pub"))
+        for persistence in [
+            "Library/Services/Run.workflow/Contents/Info.plist",
+            "Library/Application Scripts/com.apple.mail/run.scpt",
+            "Library/Workflows/Applications/Folder Actions/act.workflow",
+            ".lldbinit",
+            ".gdbinit"
+        ] {
+            #expect(!allowed(policy, .write, persistence), "\(persistence)")
+        }
+        #expect(policy.denyPasteboard)
+        #expect(SeatbeltProfile(policy).text.contains(#"(deny mach-lookup (global-name "com.apple.pasteboard.1"))"#))
+    }
 }

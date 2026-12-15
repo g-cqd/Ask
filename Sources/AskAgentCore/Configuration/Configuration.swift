@@ -86,7 +86,7 @@ public struct Configuration: Sendable, Equatable {
         model: Setting(value: nil, source: .defaults),
         provider: Setting(value: nil, source: .defaults),
         thinking: Setting(value: .providerDefault, source: .defaults),
-        maxTurns: Setting(value: 100, source: .defaults),
+        maxTurns: Setting(value: noTurnLimit, source: .defaults),
         compactAt: Setting(value: .standard, source: .defaults),
         sandbox: Setting(value: SandboxSection(), source: .defaults),
         ui: Setting(value: UISection(), source: .defaults),

@@ -36,6 +36,7 @@ extension AgentConversation {
     func beginTurn() {
         keepAwake.turnStarted()
         current.withLock { $0.turnRunning = true }
+        publishPeerMetadata()
     }
 
     /// A turn ended: what waited for it goes on.
@@ -46,6 +47,7 @@ extension AgentConversation {
             defer { current.turnEndWaiters = [] }
             return current.turnEndWaiters
         }
+        publishPeerMetadata()
         for waiter in waiters { waiter.resume() }
     }
 

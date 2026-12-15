@@ -11,19 +11,27 @@ extension ThreadsSection: DeclaredSection {
     static let settings = SettingTable<ThreadsSection>(
         "threads",
         [
-            .number(
+            .limit(
                 SettingCatalog.row(
                     "threads.max",
-                    .integer,
+                    .structured,
                     "4",
-                    "4",
-                    "How many threads may work at once, from 1 to 16."
+                    "null",
+                    "How many threads may work at once, or null for no limit."
                 ),
-                \.max
+                \.max,
+                least: 1
             ),
-            .number(
-                SettingCatalog.row("threads.depth", .integer, "3", "3", "How deep threads may nest, from 1 to 8."),
-                \.depth
+            .limit(
+                SettingCatalog.row(
+                    "threads.depth",
+                    .structured,
+                    "3",
+                    "null",
+                    "How deep threads may nest, or null for no limit."
+                ),
+                \.depth,
+                least: 1
             ),
             .choice(
                 SettingCatalog.row(
@@ -70,7 +78,7 @@ extension ThreadsSection: DeclaredSection {
                     "threads.mergedShownFor",
                     .text,
                     #""1d""#,
-                    "1d",
+                    "always",
                     "How long a merged thread stays in the sidebar: \"30m\", \"2h\", \"1d\", or \"always\". /threads still lists it."
                 ),
                 \.mergedShownFor

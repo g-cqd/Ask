@@ -164,11 +164,18 @@ public struct Transcript: Sendable, Equatable {
         finishProgress(at: index, now: now)
         // A tool the person interrupted stays orange whatever it returned, unless it finished its work.
         let status = interrupted.contains(index) && status != .succeeded ? .interrupted : status
-        items[index] = .tool(
-            name: name,
+        let cleaned = TranscriptDisplayDeduplication.sanitize(
+            toolName: name,
             summary: summary,
             status: status,
-            output: keep(output, at: index),
+            input: input,
+            keptOutput: keep(output, at: index)
+        )
+        items[index] = .tool(
+            name: name,
+            summary: cleaned.updatedSummary ?? summary,
+            status: status,
+            output: cleaned.output,
             fullInput: input
         )
         self.replacements[index] = replacements

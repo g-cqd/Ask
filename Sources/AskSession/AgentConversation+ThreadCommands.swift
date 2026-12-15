@@ -72,6 +72,10 @@ extension AgentConversation {
                 await encrypt(arguments: arguments, update: laneUpdate)
             case "threads":
                 showThreads(arguments, update: laneUpdate)
+            case "sessions":
+                sessionsCommand(arguments, update: laneUpdate)
+            case "tell":
+                tellCommand(arguments, update: laneUpdate)
             default:
                 if await !workCommand(name, arguments: arguments, update: laneUpdate) {
                     laneUpdate(.notice("There is no command /\(name).", isError: true))
@@ -109,6 +113,17 @@ extension AgentConversation {
             SlashCommand(
                 name: "main",
                 summary: "Return to main from a thread or job lane.",
+                duringTurn: .atOnce
+            ),
+            SlashCommand(
+                name: "sessions",
+                summary: "List live ask sessions on this Mac, or accept/drop held cross-workspace messages.",
+                duringTurn: .atOnce
+            ),
+            SlashCommand(
+                name: "tell",
+                summary: "Send a message to another live ask session on this Mac: /tell @session TEXT.",
+                takesChoices: true,
                 duringTurn: .atOnce
             ),
             SlashCommand(

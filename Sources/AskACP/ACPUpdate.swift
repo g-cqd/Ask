@@ -10,7 +10,7 @@ enum ACPUpdate {
             case .assistantText(let text): chunk("agent_message_chunk", text)
             case .thinkingText(let text): chunk("agent_thought_chunk", text)
             // Said only when a saved session is shown again: a prompt the person wrote then.
-            case .userPrompt(let text): chunk("user_message_chunk", text)
+            case .userPrompt(let text), .systemPrompt(let text): chunk("user_message_chunk", text)
             case .conversationName(let name):
                 ["sessionUpdate": "session_info_update", "title": name.map { .string($0) } ?? .null]
             // Only when it was measured: a count that is not known is not said to be zero.
@@ -20,13 +20,13 @@ enum ACPUpdate {
             // what became of a message sent during the turn answers that message's request, a tool call is told with its state
             // and its progress, an approval and the model's questions are asked of the client, a line a command wants is declined, and a
             // notice or a compaction is told to a client that shows them.
-            // @dl:accept -- a switch that names every case on purpose: the lists are the decision, and lists of cases look alike
+            // @dl:disable all -- exhaustive switch lists every suppressed update case explicitly on purpose
             case .batch, .runEnded, .returnQueuedPrompts, .promptAccepted, .promptRefused, .notice: nil
             case .toolStarted, .toolFinished, .toolProgress, .askApproval, .askQuestions, .askInput: nil
             case .compacting, .compactionFinished: nil
             // Not built yet (the order of work in `development/research/serve-design-2026-11-14.md`): a job's output, which
             // comes between turns; a prompt's pictures; the commands and the lists they show.
-            // @dl:accept -- a switch that names every case on purpose: the lists are the decision, and lists of cases look alike
+            // @dl:disable structural-clone -- exhaustive switch lists every suppressed update case explicitly on purpose
             case .jobOutput, .promptPictures: nil
             case .skills, .choices, .choicesStale, .submitPrompt, .detail, .choiceSummary: nil
             // The status line's words for what `usage_update` says in numbers, and a context that was not measured.
@@ -40,6 +40,7 @@ enum ACPUpdate {
             case .runners, .runnerActivity, .runnerOutput, .files, .configEditor, .sandboxActive: nil
             case .reconnecting, .connectingMCP, .waitingForNetwork: nil
             case .asideStarted, .asideFinished, .threadStarted, .threadMerged, .focusThread, .thread: nil
+        // @dl:enable structural-clone
         }
     }
 

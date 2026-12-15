@@ -5,9 +5,11 @@ internal import TerminalKitInput
 /// A submitted line: a prompt, a command, or a command that does not exist.
 extension ScreenController {
     /// A prompt of the session being shown again (a resume): in the conversation, and in the history Up browses (roadmap 0111).
-    mutating func replayPrompt(_ text: String) {
+    mutating func replayPrompt(_ text: String, historyText: String? = nil) {
         state.transcript.addUser(text)
-        history.record(text)
+        if let clean = historyText {
+            history.record(clean)
+        }
     }
 
     /// What a submitted line does while a thread's lane is shown: only an explicit main-session command (`LaneRouting.mainSessionCommands`)
@@ -113,13 +115,14 @@ extension ScreenController {
     }
 
     mutating func submit(_ line: String, followUp: Bool) -> [Effect] {
-        if let effects = threadLaneCommand(line, followUp: followUp) {
-            history.record(line)
+        let activeThreadID = state.lane?.isThread == true ? state.lane?.id : nil
+        if let activeThreadID, let effects = threadLaneCommand(line, followUp: followUp) {
+            recordHistory(line, inLane: activeThreadID)
             return effects
         }
         let wasInLane = state.lane != nil
         leaveLane()
-        history.record(line)
+        recordHistory(line, inLane: nil)
         switch SlashInput(line) {
             case .prompt(let text):
                 return submitPrompt(Self.isContinueWord(text) ? Self.continueText : text, followUp: followUp)

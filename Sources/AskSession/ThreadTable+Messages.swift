@@ -15,11 +15,11 @@ extension ThreadTable {
         state.withLock { $0.messageRuns[owner ?? ""] = MessageRun(woken: prompt.hasPrefix(RunMessage.opening)) }
     }
 
-    /// Counts one message `owner`'s run sends; false when it has sent all it may. Whether a message woke that run, too.
-    func takeMessage(from owner: String?) -> (allowed: Bool, woken: Bool) {
+    /// Counts one message `owner`'s run sends; false only when an explicit `perRun` cap is reached. Whether a message woke that run, too.
+    func takeMessage(from owner: String?, limit: Int? = RunMessage.perRun) -> (allowed: Bool, woken: Bool) {
         state.withLock { state in
             var run = state.messageRuns[owner ?? ""] ?? MessageRun()
-            guard run.sent < RunMessage.perRun else { return (false, run.woken) }
+            if let limit, run.sent >= limit { return (false, run.woken) }
             run.sent += 1
             state.messageRuns[owner ?? ""] = run
             return (true, run.woken)

@@ -36,6 +36,7 @@ extension AgentConversation {
                 session.withLock({ $0?.path }) == path
             else { return }
             saveThreadRecord(.renamed(ThreadRecord.conversation, to: name), in: recorder, as: "the conversation's name")
+            publishPeerMetadata()
             update(.conversationName(name))
         }
     }

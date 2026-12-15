@@ -34,6 +34,7 @@ extension ScreenComposer {
                 progress: progress,
                 localizedDurations: style.localizedDurations,
                 toolName: name,
+                toolSummary: summary,
                 replacements: context.replacements
             ),
             block: block,

@@ -7,6 +7,7 @@ public struct TaskDraft: Sendable, Equatable {
     public var blockedBy: [ListRef]
     public var related: [ListRef]
 
+    // @dl:disable near-clone -- memberwise initialiser assigns stored properties directly
     public init(
         title: String,
         detail: String = "",
@@ -23,4 +24,5 @@ public struct TaskDraft: Sendable, Equatable {
         self.blockedBy = blockedBy
         self.related = related
     }
+    // @dl:enable near-clone
 }

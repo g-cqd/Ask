@@ -5,38 +5,56 @@ import Testing
 
 @testable import AskTools
 
-/// A sandboxed MCP server starts inside `sandbox-exec` under the run's policy with the network open (security audit 2026-11-22,
-/// MED-10); an unsandboxed one, or any under `--no-sandbox`, starts as itself.
-@Suite("A sandboxed MCP server starts inside the run's sandbox")
+/// A sandboxed MCP server starts inside `sandbox-exec` under the run's policy with its network clamped by
+/// `SandboxProofs.mcpEffectiveNetworkLevel`: under `.none` or `.localhost` it stays confined to `.none` / `.localhost`;
+/// under `.provider` or `.any` it may reach its upstream service directly; under `--no-sandbox` it runs as itself.
+@Suite("A sandboxed MCP server starts inside the run's sandbox without bypassing network confinement")
 struct MCPSandboxedLaunchTests {
     private let home = FileManager.default.temporaryDirectory.appending(path: "ask-mcp-sb-\(UUID().uuidString)").path
 
-    private func policy() -> SandboxPolicy {
+    private func policy(network: SandboxPolicy.Network) -> SandboxPolicy {
         var policy = SandboxPolicy.standard(
             home: home,
             configDirectory: home + "/.config/ask",
             stateDirectory: home + "/.local/state/ask",
             workspace: home + "/project"
         )
-        policy.network = SandboxPolicy.Network.none
+        policy.network = network
         return policy
     }
 
     @Test
-    func `sandboxed it is sandbox-exec, the profile with the network open, then the command; otherwise the command`() {
+    func
+        `sandboxed MCP server preserves .none and .localhost confinement and opens network only under .provider or .any`()
+    {
         var server = MCPServerSetting(name: "s", command: "npx", args: ["-y", "srv"])
-        let plain = MCPHub.launch("npx", server, environment: [:], inheriting: [:], sandbox: policy())
+        let plain = MCPHub.launch("npx", server, environment: [:], inheriting: [:], sandbox: policy(network: .none))
         #expect(plain.executable == "npx" && plain.arguments == ["-y", "srv"])
+
         server.sandbox = true
-        let inside = MCPHub.launch("npx", server, environment: [:], inheriting: [:], sandbox: policy())
-        #expect(inside.executable == "/usr/bin/sandbox-exec")
-        #expect(Array(inside.arguments.suffix(3)) == ["npx", "-y", "srv"])
-        var open = policy()
-        open.network = .any
-        #expect(
-            Array(inside.arguments.dropLast(3)) == SeatbeltProfile(open).arguments,
-            "the run's policy, its network open"
-        )
+        for (sessionNet, expectedNet) in [
+            (SandboxPolicy.Network.none, SandboxPolicy.Network.none),
+            (.localhost, .localhost),
+            (.provider, .any),
+            (.any, .any)
+        ] {
+            let inside = MCPHub.launch(
+                "npx",
+                server,
+                environment: [:],
+                inheriting: [:],
+                sandbox: policy(network: sessionNet)
+            )
+            #expect(inside.executable == "/usr/bin/sandbox-exec")
+            #expect(Array(inside.arguments.suffix(3)) == ["npx", "-y", "srv"])
+            var expected = policy(network: sessionNet)
+            expected.network = expectedNet
+            #expect(
+                Array(inside.arguments.dropLast(3)) == SeatbeltProfile(expected).arguments,
+                "session \(sessionNet) -> MCP \(expectedNet)"
+            )
+        }
+
         let unrestricted = MCPHub.launch("npx", server, environment: [:], inheriting: [:], sandbox: .unrestricted)
         #expect(unrestricted.executable == "npx", "under --no-sandbox nothing is sandboxed")
     }

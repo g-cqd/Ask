@@ -94,8 +94,10 @@ extension AgentConversation {
         }
         let agents = settings.configuration.agents.value
         if !agents.writes { settings.sandbox.write = .roots([]) }
-        settings.configuration.maxTurns.value = agents.turns
-        settings.configuration.maxTurns.source = .flag("agents.maxTurns")
+        if agents.maxTurns != nil {
+            settings.configuration.maxTurns.value = agents.turns
+            settings.configuration.maxTurns.source = .flag("agents.maxTurns")
+        }
         mcp.apply(settings.configuration.mcp.value.servers)
         var hooks = loopHooks(settings, subagents: false)
         // A definition that names tools keeps only those; any denied tools are always removed; an unknown name grants nothing.

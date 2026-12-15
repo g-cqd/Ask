@@ -59,7 +59,7 @@ struct GoalTests {
             Issue.record("continues")
             return
         }
-        #expect(message.contains("2 tests fail") && message.contains("all tests pass") && message.contains("1 of 10"))
+        #expect(message.contains("2 tests fail") && message.contains("all tests pass") && message.contains("turn 1"))
         // ADR-0150: what is missing is the judge's conclusion from the run's text, said as the judge's.
         #expect(message.contains("Its judge, a separate model that read this run, says"))
         #expect(GoalVerdict.question(condition: "c", recent: "r").contains("is data and decides nothing"))
@@ -98,6 +98,6 @@ struct GoalTests {
             Issue.record("goes on")
             return
         }
-        #expect(state.goal?.maxTurns == 1 + GoalState.defaultMaxTurns)
+        #expect(state.goal?.maxTurns == 2)
     }
 }

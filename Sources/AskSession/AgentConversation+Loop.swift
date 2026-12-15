@@ -219,6 +219,7 @@ func runInteractive(
                 beforeSignalExit: { jobs.terminateAllNow() }
             )
         }
+        conversation.stopPeerMesh()
         await conversation.stopThreads()
         await jobs.stopAll()
         await mcp.stop()

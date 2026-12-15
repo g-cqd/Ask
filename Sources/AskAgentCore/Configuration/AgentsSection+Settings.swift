@@ -27,15 +27,16 @@ extension AgentsSection: DeclaredSection {
                 ),
                 \.allowWrites
             ),
-            .number(
+            .limit(
                 SettingCatalog.row(
                     "agents.maxTurns",
-                    .integer,
+                    .structured,
                     "30",
-                    "30",
-                    "The most turns one subagent may take, from 1 to 200."
+                    "null",
+                    "The most turns one subagent may take, or null for no limit."
                 ),
-                \.maxTurns
+                \.maxTurns,
+                least: 1
             ),
             .bool(
                 SettingCatalog.row(

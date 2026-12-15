@@ -82,13 +82,7 @@ package struct RunSettings: Equatable {
             row("provider", c.provider.value ?? "(the default)", c.provider.source),
             row("model", c.model.value ?? "(the provider's default)", c.model.source),
             row("thinking", c.thinking.value.rawValue + " (\(thinkingStatus))", c.thinking.source),
-            row(
-                "maxTurns",
-                Configuration.describeTurns(limits.maximumTurns)
-                    + (c.maxTurns.source == .defaults
-                        ? (sandbox.isUnrestricted ? " (no sandbox)" : " (sandbox on)") : ""),
-                c.maxTurns.source
-            ),
+            row("maxTurns", Configuration.describeTurns(limits.maximumTurns), c.maxTurns.source),
             row("compactAt", Self.describe(c.compactAt.value), c.compactAt.source),
             row("keepAwake", c.keepAwake.value.rawValue, c.keepAwake.source),
             row("keepDisplayAwake", c.keepDisplayAwake.value ? "true" : "false", c.keepDisplayAwake.source),

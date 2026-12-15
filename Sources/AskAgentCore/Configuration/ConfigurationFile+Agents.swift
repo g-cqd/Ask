@@ -32,11 +32,11 @@ extension ConfigurationFile {
                     "spends requests on your connection: a project's file may turn it off, only yours can turn it on"
             )
         }
-        if let turns = section.maxTurns, !(1 ... AgentsSection.mostTurns).contains(turns) {
+        if let turns = section.maxTurns, turns != AgentsSection.noLimit, turns < 1 {
             throw .outOfRange(
                 path: path,
                 key: "agents.maxTurns",
-                reason: "must be from 1 to \(AgentsSection.mostTurns)"
+                reason: "must be at least 1, or null for no limit"
             )
         }
     }

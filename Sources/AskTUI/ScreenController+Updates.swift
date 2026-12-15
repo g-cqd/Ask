@@ -9,7 +9,8 @@ extension ScreenController {
         if update.showsTheModelIsBack { modelIsBack() }
         switch update {
             case .batch(let updates): return updates.flatMap { apply($0) }
-            case .userPrompt(let text): replayPrompt(text)
+            case .userPrompt(let text): replayPrompt(text, historyText: text)
+            case .systemPrompt(let text): state.transcript.addUser(text)
             case .submitPrompt(let text): return submitPrompt(text, followUp: false)
             case .pictureAttached, .promptPictures: applyPicture(update)
             case .assistantText(let text): state.transcript.addAssistantText(text)
@@ -52,11 +53,7 @@ extension ScreenController {
             case .askApproval(let id, let question, let kind, let detail):
                 return ask(id: id, question: question, kind: kind, detail: detail)
             case .askQuestions(let id, let questions): return askQuestions(id: id, questions: questions)
-            case .asideStarted(let id, let question, let name):
-                state.transcript.startTool(name: name, summary: question, id: id)
-                state.transcript.markAside(id: id)
-            case .asideFinished(let id, let status, let answer):
-                state.transcript.finishTool(status, output: answer, id: id)
+            case .asideStarted, .asideFinished: applyAside(update)
             case .threadStarted, .threadMerged: state.transcript.addThreadBlock(update)
             case .focusThread: break  // the lane's own: see ``deliver(_:)``
             case .compacting, .compactionFinished, .reconnecting, .connectingMCP, .waitingForNetwork:
@@ -68,6 +65,15 @@ extension ScreenController {
             case .promptWithdrawn(let id, let withdrawn): promptWithdrawn(id: id, withdrawn: withdrawn)
         }
         return []
+    }
+
+    private mutating func applyAside(_ update: ConversationUpdate) {
+        if case .asideStarted(let id, let question, let name) = update {
+            state.transcript.startTool(name: name, summary: question, id: id)
+            state.transcript.markAside(id: id)
+        } else if case .asideFinished(let id, let status, let answer) = update {
+            state.transcript.finishTool(status, output: answer, id: id)
+        }
     }
 
     /// A tool's start or end. Called with those two updates only.
@@ -154,6 +160,9 @@ extension ScreenController {
         state.scrollback = 0
         // Another session's threads may reuse the same ids (`thread-1`, ...); clear per-session thread views and metadata so
         // restored history is never appended onto the previous session's thread transcript or stale label.
+        history = PromptHistory()
+        threadHistories.removeAll()
+        threadSawInitialTask.removeAll()
         state.threads.removeAll()
         state.threadLabels.removeAll()
         state.threadContexts.removeAll()

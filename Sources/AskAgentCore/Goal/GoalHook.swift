@@ -55,9 +55,10 @@ public struct GoalHook: AgentHook {
             case .notYet(let missing):
                 state.judged(missing)
                 let turns = (state.goal?.turns ?? 0)
+                let progress = goal.maxTurns.map { "\(turns) of \($0)" } ?? "turn \(turns)"
                 return .continue(
                     // The reason is the judge's, a model that read the run's text: said as such, never as the person's words.
-                    "Goal not met yet (\(turns) of \(goal.maxTurns)). Its judge, a separate model that read this run, says what is "
+                    "Goal not met yet (\(progress)). Its judge, a separate model that read this run, says what is "
                         + "missing: \(missing)\n\nKeep working toward the goal: \(goal.condition)"
                 )
         }

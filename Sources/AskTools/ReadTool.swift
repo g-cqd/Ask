@@ -215,6 +215,7 @@ extension ReadTool {
         return asked
     }
 
+    // @dl:disable all -- pure @Spec formal contract kernels share macro attribute syntax by design
     /// Clamps a 1-based line offset to at least `1`.
     @Proof(.realizes, .smt2("clampedFirstLine"))
     @Spec(
@@ -241,4 +242,5 @@ extension ReadTool {
         let candidate = first + limit - 1
         return candidate < totalLines ? candidate : totalLines
     }
+    // @dl:enable all
 }

@@ -1,7 +1,6 @@
 internal import Synchronization
 
-/// A conversation's goal (roadmap 0227): the condition, its bounds, the turns judged and how it ended. Shared by the hook that
-/// judges it and the command that sets it.
+/// A conversation's goal (roadmap 0227): the condition, optional bounds (uncapped by default), the turns judged and how it ended.
 public final class GoalState: Sendable {
     /// How a goal ended.
     public enum Outcome: Sendable, Equatable {
@@ -16,16 +15,16 @@ public final class GoalState: Sendable {
         public var condition: String
         public var started: ContinuousClock.Instant
         public var turns = 0
-        public var maxTurns: Int
-        public var maxDuration: Duration
+        public var maxTurns: Int?
+        public var maxDuration: Duration?
         public var lastReason: String?
         public var outcome: Outcome?
 
         public var isActive: Bool { outcome == nil }
     }
 
-    public static let defaultMaxTurns = 10
-    public static let defaultMaxDuration: Duration = .seconds(3600)
+    public static let defaultMaxTurns: Int? = nil
+    public static let defaultMaxDuration: Duration? = nil
 
     private let state = Mutex<Goal?>(nil)
 
@@ -34,8 +33,12 @@ public final class GoalState: Sendable {
     /// The goal, active or the last one that ended.
     public var goal: Goal? { state.withLock { $0 } }
 
-    /// Sets `condition` as the goal, replacing any.
-    public func set(_ condition: String, maxTurns: Int = defaultMaxTurns, maxDuration: Duration = defaultMaxDuration) {
+    /// Sets `condition` as the goal, replacing any. Uncapped by default unless `maxTurns` or `maxDuration` is passed.
+    public func set(
+        _ condition: String,
+        maxTurns: Int? = defaultMaxTurns,
+        maxDuration: Duration? = defaultMaxDuration
+    ) {
         state.withLock { $0 = Goal(condition: condition, started: .now, maxTurns: maxTurns, maxDuration: maxDuration) }
     }
 
@@ -57,22 +60,26 @@ public final class GoalState: Sendable {
         }
     }
 
-    /// Extends the active goal's bounds by as much again.
+    /// Extends the active goal's explicit bounds by as much again.
     func extend() {
         state.withLock { goal in
             guard let current = goal, current.isActive else { return }
-            goal?.maxTurns = current.turns + Self.defaultMaxTurns
-            goal?.maxDuration = (ContinuousClock.now - current.started) + Self.defaultMaxDuration
+            if let maxTurns = current.maxTurns {
+                goal?.maxTurns = current.turns + Swift.max(1, maxTurns)
+            }
+            if let maxDuration = current.maxDuration {
+                goal?.maxDuration = (ContinuousClock.now - current.started) + maxDuration
+            }
         }
     }
 
-    /// Whether the active goal has reached a bound, and which.
+    /// Whether the active goal has reached an explicit bound, and which.
     func bound(now: ContinuousClock.Instant = .now) -> String? {
         state.withLock { goal in
             guard let goal, goal.isActive else { return nil }
-            if goal.turns >= goal.maxTurns { return "\(goal.maxTurns) turns" }
-            if now - goal.started >= goal.maxDuration {
-                return "\(Int(goal.maxDuration.components.seconds / 60)) minutes"
+            if let maxTurns = goal.maxTurns, goal.turns >= maxTurns { return "\(maxTurns) turns" }
+            if let maxDuration = goal.maxDuration, now - goal.started >= maxDuration {
+                return "\(Int(maxDuration.components.seconds / 60)) minutes"
             }
             return nil
         }

@@ -38,9 +38,18 @@ extension AgentLoop {
                 accepts: settings.acceptsImages,
                 limits: settings.imageLimits
             ),
-            tools: tools.definitions,
+            tools: activeToolDefinitions(),
             thinking: settings.thinking
         )
+    }
+
+    /// Omits the `message` tool definition on solo turns where neither sibling threads nor peer sessions exist (0 prompt-token tax).
+    func activeToolDefinitions() -> [ToolDefinition] {
+        let defs = tools.definitions
+        if let messenger = context.messenger, !messenger.hasReachablePeers() {
+            return defs.filter { $0.name != "message" }
+        }
+        return defs
     }
 
     /// The model's window in tokens: the one its provider or the configuration declares, or a smaller one a server showed.

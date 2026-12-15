@@ -61,6 +61,8 @@ final class AgentConversation: Conversation {
     let forge = ForgeListing()
     /// The thread whose lane the screen shows, for `/reload` to show it again (roadmap 0195).
     let focusedThread = Mutex<String?>(nil)
+    /// Brokerless XNU peer mesh state (`<stateRoot>/peers`) for inter-session discovery and messaging.
+    let peers: PeerInbox
 
     /// The settings in force, the loop built from them, and the last reload error shown.
     struct Current {
@@ -110,6 +112,12 @@ final class AgentConversation: Conversation {
         self.mcp = mcp
         self.makeLoop = makeLoop
         self.directory = directory
+        let stateRoot = (directory.outputPath as NSString).deletingLastPathComponent
+        let rootDir = (stateRoot as NSString).deletingLastPathComponent
+        peers = PeerInbox(
+            stateRoot: stateRoot.hasSuffix("/output")
+                ? rootDir : SessionDirectory.stateRoot(environment: LaunchEnvironment.values)
+        )
         current = Mutex(Current(settings: settings))
         session.withLock { $0 = resumed }
         _ = lists.follow(resumed, scope: settings.configuration.taskScope.value)

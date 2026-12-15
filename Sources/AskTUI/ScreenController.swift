@@ -95,8 +95,12 @@ public struct ScreenController: Sendable {
     var returningInput = false
     /// Whether the person stopped the turn (Esc or Ctrl+C), not a failure: only then do the queued messages follow `ui.interruptSendsQueued`.
     var interruptedByPerson = false
-    /// What was sent, for Up and Down (roadmap 0111).
+    /// What was sent on main, for Up and Down (roadmap 0111).
     var history = PromptHistory()
+    /// Per-thread / per-subagent lane histories so Up/Down recalls only prompts typed in the focused lane.
+    var threadHistories: [String: PromptHistory] = [:]
+    /// Threads whose initial forked task (`.userPrompt`) has already been drawn, so only subsequent prompts typed inside the lane enter `threadHistories`.
+    var threadSawInitialTask: Set<String> = []
     let options: ScreenOptions
     /// What the last frame drew, set by the driver before it hands over a mouse event.
     var frame = FrameGeometry()
@@ -230,7 +234,8 @@ public struct ScreenController: Sendable {
             case .ignored where key.modifiers.isEmpty && [Key.up.rawValue, Key.down.rawValue].contains(key.keyCode):
                 // Up from the input's first row: the sent line before; Down from its last: the one after (roadmap 0111).
                 let text = state.editor.text
-                let line = key.keyCode == Key.up.rawValue ? history.older(than: text) : history.newer(than: text)
+                let isUp = key.keyCode == Key.up.rawValue
+                let line = withActiveHistory { isUp ? $0.older(than: text) : $0.newer(than: text) }
                 if let line { state.editor.restore(line) }
                 return []
             case .edited, .ignored:

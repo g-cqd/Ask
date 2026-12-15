@@ -47,8 +47,16 @@ struct RunnerStrip {
         for item in rows[first ..< first + shown] {
             let runner = item.row.runner
             let indent = String(repeating: "  ", count: Swift.min(item.row.depth, Swift.max(0, columns / 2)))
-            var text =
-                indent + runner.name + "  " + runner.detail.replacing("\n", with: " ") + " · " + runner.state.rawValue
+            let hasLiveClock = state.runnerProgress[runner.id] != nil
+            let stateBadge: String =
+                switch runner.state {
+                    case .running where hasLiveClock: ""
+                    case .done: " · ✓"
+                    case .failed: " · ✗"
+                    case .stopped: " · ⊘"
+                    default: " · " + runner.state.rawValue
+                }
+            var text = indent + runner.name + "  " + runner.detail.replacing("\n", with: " ") + stateBadge
             if item.hidden > 0 { text += " · \(item.hidden) hidden" }
             if let progress = state.runnerProgress[runner.id] {
                 let duration = progress.duration(localized: state.blocks.localizedDurations)
