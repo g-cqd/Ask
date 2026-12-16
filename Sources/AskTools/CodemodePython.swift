@@ -73,8 +73,9 @@ enum CodemodePython {
 
     /// Hermit compute Seatbelt profile compiled via `AemiSeatbelt` (`SeatbeltConfig` + `SeatbeltParameters`):
     /// - Zero raw string concatenation (every dynamic path is a `-D` parameter)
-    /// - `(import "dyld-support.sb")` instead of `(allow file-read-data (literal "/"))`, so dyld's libignition Cryptex
-    ///   graft points work cleanly while `os.listdir("/")`, `/Users`, `/private/etc`, writes, network, and fork all fail!
+    /// - `(import "dyld-support.sb")` instead of `(allow file-read-data (literal "/"))`, so dyld's Cryptex graft points work
+    ///   while `/Users`, `/private/etc`, `/tmp` writes, network, `subprocess` and `fork` fail (asserted in `CodemodePythonTests`).
+    ///   Whether `os.listdir("/")` fails is not asserted: it is not part of this profile's guarantee.
     static func profile(for interpreter: Interpreter) -> (text: String, arguments: [String]) {
         var params = SeatbeltParameters()
         let exeParam = SBParam("EXECUTABLE")
