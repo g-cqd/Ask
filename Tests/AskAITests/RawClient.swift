@@ -9,7 +9,7 @@ internal import Synchronization
 enum RawClient {
     /// The response to `request`, or nil when nothing could be connected or read.
     static func send(_ request: String, to port: UInt16, timeout: Int = 3) async -> String? {
-        await Task.detached { exchange(Array(request.utf8), port: port, timeout: timeout) }.value
+        await BlockingThread.run { exchange(Array(request.utf8), port: port, timeout: timeout) }
     }
 
     /// A GET for `target` with an allowed host.
@@ -26,7 +26,7 @@ enum RawClient {
         /// Whether the server ends this connection within `seconds`, which is what it does to one that sends nothing.
         func closedByServer(within seconds: Int) async -> Bool {
             // @al:accept -- the capture list copies only an Int32, not self; SO_RCVTIMEO bounds the read, and shutdown releases the peer on failure
-            await Task.detached { [descriptor] in
+            await BlockingThread.run { [descriptor] in
                 var wait = timeval(tv_sec: seconds, tv_usec: 0)
                 unsafe setsockopt(descriptor, SOL_SOCKET, SO_RCVTIMEO, &wait, socklen_t(MemoryLayout<timeval>.size))
                 var chunk = [UInt8](repeating: 0, count: 512)
@@ -38,7 +38,6 @@ enum RawClient {
                     if count <= 0 { return count == 0 }
                 }
             }
-            .value
         }
 
         func close() {

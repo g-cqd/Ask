@@ -82,9 +82,11 @@ struct AemiHTTPTransportRecoveryTests {
             }
             self.listenFD = fd
             self.port = UInt16(bigEndian: assigned.sin_port)
-            self.task = Task.detached {
-                Self.serveOne(listenFD: fd, response: [])
-                Self.serveOne(listenFD: fd, response: secondResponse)
+            self.task = Task {
+                await BlockingThread.run {
+                    Self.serveOne(listenFD: fd, response: [])
+                    Self.serveOne(listenFD: fd, response: secondResponse)
+                }
             }
         }
 
@@ -94,8 +96,7 @@ struct AemiHTTPTransportRecoveryTests {
         }
 
         private static func serveOne(listenFD: Int32, response: [UInt8]) {
-            let clientFD = Darwin.accept(listenFD, nil, nil)
-            guard clientFD >= 0 else { return }
+            guard let clientFD = BlockingThread.accept(listenFD) else { return }
             defer { Darwin.close(clientFD) }
             var buf = [UInt8](repeating: 0, count: 4_096)
             _ = buf.withUnsafeMutableBytes { unsafe Darwin.read(clientFD, $0.baseAddress, $0.count) }

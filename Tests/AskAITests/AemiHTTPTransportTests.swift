@@ -180,35 +180,40 @@ struct AemiHTTPTransportTests {
             }
             self.listenFD = fd
             self.port = UInt16(bigEndian: assigned.sin_port)
-            self.task = Task.detached {
-                let clientFD = Darwin.accept(fd, nil, nil)
-                guard clientFD >= 0 else { throw POSIXError(.ECONNABORTED) }
-                defer { Darwin.close(clientFD) }
-                var data: [UInt8] = []
-                var buf = [UInt8](repeating: 0, count: 8_192)
-                var expectedTotal: Int?
-                while true {
-                    let n = buf.withUnsafeMutableBytes { unsafe Darwin.read(clientFD, $0.baseAddress, $0.count) }
-                    if n <= 0 { break }
-                    data.append(contentsOf: buf.prefix(n))
-                    if expectedTotal == nil, let sep = Self.headerEnd(in: data) {
-                        let head = String(decoding: data[..<sep], as: UTF8.self)
-                        let cl = Self.contentLength(in: head) ?? 0
-                        expectedTotal = sep + 4 + cl
-                    }
-                    if let expectedTotal, data.count >= expectedTotal { break }
+            self.task = Task {
+                try await BlockingThread.run { () throws -> String in
+                    try Self.serve(listenFD: fd, rawResponse: rawResponse)
                 }
-                var sent = 0
-                while sent < rawResponse.count {
-                    let n = rawResponse.withUnsafeBytes { raw in
-                        guard let base = raw.baseAddress else { return -1 }
-                        return unsafe Darwin.write(clientFD, base.advanced(by: sent), rawResponse.count - sent)
-                    }
-                    if n <= 0 { break }
-                    sent += n
-                }
-                return String(decoding: data, as: UTF8.self)
             }
+        }
+
+        private static func serve(listenFD fd: Int32, rawResponse: [UInt8]) throws -> String {
+            guard let clientFD = BlockingThread.accept(fd) else { throw POSIXError(.ETIMEDOUT) }
+            defer { Darwin.close(clientFD) }
+            var data: [UInt8] = []
+            var buf = [UInt8](repeating: 0, count: 8_192)
+            var expectedTotal: Int?
+            while true {
+                let n = buf.withUnsafeMutableBytes { unsafe Darwin.read(clientFD, $0.baseAddress, $0.count) }
+                if n <= 0 { break }
+                data.append(contentsOf: buf.prefix(n))
+                if expectedTotal == nil, let sep = Self.headerEnd(in: data) {
+                    let head = String(decoding: data[..<sep], as: UTF8.self)
+                    let cl = Self.contentLength(in: head) ?? 0
+                    expectedTotal = sep + 4 + cl
+                }
+                if let expectedTotal, data.count >= expectedTotal { break }
+            }
+            var sent = 0
+            while sent < rawResponse.count {
+                let n = rawResponse.withUnsafeBytes { raw in
+                    guard let base = raw.baseAddress else { return -1 }
+                    return unsafe Darwin.write(clientFD, base.advanced(by: sent), rawResponse.count - sent)
+                }
+                if n <= 0 { break }
+                sent += n
+            }
+            return String(decoding: data, as: UTF8.self)
         }
 
         func capturedRequest() async throws -> String { try await task.value }
