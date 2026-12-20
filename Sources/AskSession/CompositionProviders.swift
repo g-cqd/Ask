@@ -155,9 +155,9 @@ func makeLoop(
         )
     )
     let context = ToolContext(
-        workingDirectory: workingDirectory,
-        outputDirectory: SessionDirectory(project: workingDirectory, environment: LaunchEnvironment.values).outputPath,
-        sandbox: sandbox,
+        workingDirectory: run.workspace,
+        outputDirectory: SessionDirectory(project: run.workspace, environment: LaunchEnvironment.values).outputPath,
+        sandbox: run.sandbox,
         approve: approve,
         narrowing: narrowing,
         commandEnvironment: run.commandEnvironment,
@@ -171,7 +171,7 @@ func makeLoop(
     )
     let basalt = run.configuration.basalt.value
     let primary = deferringThinking(
-        makeProvider(resolved, transport: transport, basalt: basalt),
+        makeProvider(run.model, transport: transport, basalt: basalt),
         run: run,
         limit: agent.maximumTokens
     )
