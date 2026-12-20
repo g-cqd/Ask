@@ -12,7 +12,7 @@ carry the same list as a CycloneDX SBOM (`*.sbom.cdx.json`).
 | `aemi` | 0.1.9 | `0ad5f1dd5e4e` | yes | MIT | <https://github.com/g-cqd/Aemi.git> |
 | `aemihmmml` | 0.1.3 | `61e99b6b5cb7` | yes | MIT | <https://github.com/g-cqd/AemiHMMML.git> |
 | `aemihtml` | 0.1.4 | `a11d6db50889` | yes | MIT | <https://github.com/g-cqd/AemiHTML.git> |
-| `aemihttp` | 0.1.10 | `79e9dd73182b` | yes | MIT | <https://github.com/g-cqd/AemiHTTP.git> |
+| `aemihttp` | 0.1.11 | `5da44de9c865` | yes | MIT | <https://github.com/g-cqd/AemiHTTP.git> |
 | `aemijson` | 0.2.9 | `eaa5f84bbc61` | yes | MIT | <https://github.com/g-cqd/AemiJSON.git> |
 | `aemilisp` | 0.2.0 | `829ee2e93c88` | yes | MIT | <https://github.com/g-cqd/AemiLisp.git> |
 | `aemimarkdown` | 0.1.2 | `5057cfdca5e3` | yes | MIT | <https://github.com/g-cqd/AemiMarkdown.git> |
@@ -26,7 +26,7 @@ carry the same list as a CycloneDX SBOM (`*.sbom.cdx.json`).
 | `obfuscation` | 0.1.2 | `81ce744f94de` | yes | MIT | <https://github.com/g-cqd/Obfuscation.git> |
 | `swift-argument-parser` | 1.8.2 | `6a52f3251125` | yes | Apache-2.0 WITH Swift-exception | <https://github.com/apple/swift-argument-parser.git> |
 | `swift-asn1` | 1.7.6 | `811e7af3a182` | no | Apache-2.0 | <https://github.com/apple/swift-asn1.git> |
-| `swift-certificates` | 1.22.0 | `64101f485948` | no | Apache-2.0 | <https://github.com/apple/swift-certificates.git> |
+| `swift-certificates` | 1.23.1 | `a102c24bf341` | no | Apache-2.0 | <https://github.com/apple/swift-certificates.git> |
 | `swift-collections` | 1.7.7 | `1fafba0208bc` | no | Apache-2.0 WITH Swift-exception | <https://github.com/apple/swift-collections.git> |
 | `swift-crypto` | 5.2.0 | `b0b1963823fe` | no | Apache-2.0 | <https://github.com/apple/swift-crypto.git> |
 | `swift-distributed-tracing` | 1.8.0 | `d9acf0253296` | no | Apache-2.0 | <https://github.com/apple/swift-distributed-tracing.git> |
