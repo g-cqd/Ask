@@ -7,7 +7,7 @@
     },
     "tla": {
       "paths": ["docs/formal"],
-      "verify": false
+      "verify": true
     },
     "require": [
       "smt2:adjustedOccupancyTokens",
@@ -19,17 +19,22 @@
       "smt2:droppedByteCount",
       "smt2:encodedSize",
       "smt2:escapeAction",
+      "smt2:grantPreservesNonAskableLocks",
+      "smt2:grantPreservesNonAskableLocks",
       "smt2:hasRemainingRetryAttempt",
       "smt2:headGateAcceptsResolution",
       "smt2:headRemainingCapacity",
       "smt2:initialPlaces",
       "smt2:interSessionDeliveryGate",
       "smt2:isWithinPositiveBudget",
+      "smt2:mcpEffectiveNetworkLevel",
       "smt2:nextKeepBudget",
       "smt2:nextReasoningBound",
       "smt2:nextRingIndex",
       "smt2:peerInboxAdmit",
+      "smt2:promptHistoryAdmits",
       "smt2:rawSuffixStart",
+      "smt2:shouldSuppressRedundantFooter",
       "smt2:statusOwnerThread",
       "smt2:targetLane",
       "smt2:titleSplitCut",

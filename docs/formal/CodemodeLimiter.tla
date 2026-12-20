@@ -97,8 +97,13 @@ Release(t) ==
                /\ UNCHANGED <<waiting, resumes>>
     /\ UNCHANGED <<cancelled, cancelFired>>
 
+DoneStutter ==
+    /\ \A t \in Tasks : pc[t] = "done"
+    /\ UNCHANGED <<free, waiting, pc, cancelled, cancelFired, resumes>>
+
 Next ==
-    \E t \in Tasks :
+    \/ DoneStutter
+    \/ \E t \in Tasks :
         \/ StartAcquire(t)
         \/ RequestCancel(t)
         \/ EnterContinuationLock(t)

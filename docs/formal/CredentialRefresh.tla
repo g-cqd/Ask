@@ -103,7 +103,13 @@ Login ==
     /\ logins' = logins + 1
     /\ UNCHANGED <<spent, lock, pc, cur, fresh>>
 
-Next == \/ \E r \in Runs : Lock(r) \/ Reload(r) \/ Refresh(r) \/ Save(r) \/ SaveFails(r) \/ Release(r)
+DoneStutter ==
+    /\ (\A r \in Runs : pc[r] \in {"done", "refused", "storageError"} \/ (pc[r] = "start" /\ stored = 0))
+    /\ logins >= MaxLogins
+    /\ UNCHANGED vars
+
+Next == \/ DoneStutter
+        \/ \E r \in Runs : Lock(r) \/ Reload(r) \/ Refresh(r) \/ Save(r) \/ SaveFails(r) \/ Release(r)
         \/ Logout \/ Login
 
 Spec == Init /\ [][Next]_vars

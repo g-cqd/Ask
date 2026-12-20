@@ -243,4 +243,4 @@ jobs:
         shell: bash
         run: |
           /tmp/fcheck verify Sources --solver aemiformal --emit-smt2 Proofs/smt --emit-lean-project Proofs/AskSpec --module-name AskSpec --check-generated
-          /tmp/fcheck proofs Sources --verify-smt --strict --receipt /tmp/ci-receipt.json
+          /tmp/fcheck proofs Sources --verify-smt --verify-tla --strict --receipt /tmp/ci-receipt.json
