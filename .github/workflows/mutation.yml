@@ -60,7 +60,7 @@ jobs:
       - name: Setup · Read .swift-version
         run: echo "SWIFT_VERSION=$(cat .swift-version)" >> "$GITHUB_ENV"
       - name: Setup · Install Swift
-        uses: g-cqd/swift-ci/setup-swift@a5ae469d1569f8c9ded871d369bca64bd0cf7ceb # v0.1.11
+        uses: g-cqd/swift-ci/setup-swift@7d49bd6afd24f6a87b496a03b0bda3b7a6c26694 # v0.1.11
         with:
           swift-version: ${{ env.SWIFT_VERSION }}
       # litmus builds through xcrun, which runs Xcode's own Swift (6.3.3 on macos-26, which cannot read a 6.4 manifest) unless
@@ -109,7 +109,7 @@ jobs:
       - name: Setup · Read .swift-version
         run: echo "SWIFT_VERSION=$(cat .swift-version)" >> "$GITHUB_ENV"
       - name: Setup · Install Swift
-        uses: g-cqd/swift-ci/setup-swift@a5ae469d1569f8c9ded871d369bca64bd0cf7ceb # v0.1.11
+        uses: g-cqd/swift-ci/setup-swift@7d49bd6afd24f6a87b496a03b0bda3b7a6c26694 # v0.1.11
         with:
           swift-version: ${{ env.SWIFT_VERSION }}
       # litmus builds through xcrun, which runs Xcode's own Swift (6.3.3 on macos-26, which cannot read a 6.4 manifest) unless
