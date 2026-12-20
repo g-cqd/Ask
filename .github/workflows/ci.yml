@@ -23,7 +23,7 @@ concurrency:
 jobs:
   ci:
     name: Checks
-    uses: g-cqd/swift-ci/.github/workflows/swift-ci.yml@9a92a44a3228108d13bedae9cfba8866fd1ce031 # 1599703 (ProjectKit gates)
+    uses: g-cqd/swift-ci/.github/workflows/swift-ci.yml@a5ae469d1569f8c9ded871d369bca64bd0cf7ceb # 1599703 (ProjectKit gates)
     permissions:
       contents: read
       actions: write # a save prunes the caches it replaces
@@ -58,14 +58,14 @@ jobs:
     name: Release
     needs: [ci, verify-agy-secret]
     if: ${{ needs.ci.outputs.publish == 'true' && needs.ci.result == 'success' && (needs.verify-agy-secret.result == 'success' || needs.verify-agy-secret.result == 'skipped') }}
-    uses: g-cqd/swift-ci/.github/workflows/publish.yml@9a92a44a3228108d13bedae9cfba8866fd1ce031 # 1599703 (ProjectKit gates)
+    uses: g-cqd/swift-ci/.github/workflows/publish.yml@a5ae469d1569f8c9ded871d369bca64bd0cf7ceb # 1599703 (ProjectKit gates)
     permissions:
       contents: write
   attest:
     name: Attest · Build Provenance
     needs: [ci, publish]
     if: ${{ startsWith(github.ref, 'refs/tags/v') && needs.publish.result == 'success' }}
-    uses: g-cqd/swift-ci/.github/workflows/attest-release.yml@9a92a44a3228108d13bedae9cfba8866fd1ce031 # 1599703 (ProjectKit gates)
+    uses: g-cqd/swift-ci/.github/workflows/attest-release.yml@a5ae469d1569f8c9ded871d369bca64bd0cf7ceb # 1599703 (ProjectKit gates)
     permissions:
       contents: read
       id-token: write
@@ -90,7 +90,7 @@ jobs:
       # "Version 6.4 is not available". v3 installs through swiftly, which resolves any published
       # toolchain, and 6.4 is published.
       - name: Setup · Install Swift
-        uses: g-cqd/swift-ci/setup-swift@9a92a44a3228108d13bedae9cfba8866fd1ce031 # v0.1.11
+        uses: g-cqd/swift-ci/setup-swift@a5ae469d1569f8c9ded871d369bca64bd0cf7ceb # v0.1.11
         with:
           swift-version: ${{ env.SWIFT_VERSION }}
       - name: Cache · Restore SwiftPM
@@ -118,7 +118,7 @@ jobs:
 
   scan:
     name: Code Scanning
-    uses: g-cqd/swift-ci/.github/workflows/code-scanning.yml@9a92a44a3228108d13bedae9cfba8866fd1ce031 # 1599703 (ProjectKit gates)
+    uses: g-cqd/swift-ci/.github/workflows/code-scanning.yml@a5ae469d1569f8c9ded871d369bca64bd0cf7ceb # 1599703 (ProjectKit gates)
     permissions:
       contents: read
       security-events: write
