@@ -1,3 +1,4 @@
+internal import AemiKernel
 internal import AemiLexers
 internal import TerminalKitStyle
 internal import TerminalKitText
@@ -45,7 +46,7 @@ struct CommandAccents {
                 }
                 if let entry = bodyLexers[bodyIndex] {
                     tokens.removeAll(keepingCapacity: true)
-                    let next = entry.lexer.scan(line.utf8.span, from: entry.state, into: &tokens)
+                    let next = line.withUTF8Span { entry.lexer.scan($0, from: entry.state, into: &tokens) }
                     bodyLexers[bodyIndex] = (entry.lexer, next)
                     let styled = Self.styled(tokens)
                     rows.append(LexedRow(text: line, ascii: line.utf8.allSatisfy { $0 < 0x80 }, tokens: styled))
@@ -71,7 +72,7 @@ struct CommandAccents {
                 rows.append(LexedRow(text: line, ascii: line.utf8.allSatisfy { $0 < 0x80 }, tokens: styled))
             } else {
                 tokens.removeAll(keepingCapacity: true)
-                shellState = shellLexer.scan(line.utf8.span, from: shellState, into: &tokens)
+                shellState = line.withUTF8Span { shellLexer.scan($0, from: shellState, into: &tokens) }
                 rows.append(
                     LexedRow(text: line, ascii: line.utf8.allSatisfy { $0 < 0x80 }, tokens: Self.styled(tokens))
                 )

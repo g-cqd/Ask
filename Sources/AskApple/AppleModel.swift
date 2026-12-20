@@ -1,8 +1,11 @@
 public import AskAI
-internal import FoundationModels
+
+#if canImport(FoundationModels)
+    internal import FoundationModels
+#endif
 
 /// Apple's on-device language model, the one `SystemLanguageModel.default` names. It is linked, not launched: no helper is compiled,
-/// no process is started, no file is cached and executed (ADR-0116).
+/// no process is started, no file is cached and executed (ADR-0116). Requires macOS 26 or later; reports unavailable on macOS 15 and Linux.
 public enum AppleModel {
     /// The name ask calls the provider by.
     public static let provider = ProviderSettings.apple
@@ -23,19 +26,31 @@ public enum AppleModel {
 
     /// What the system says about the model. A property read, no model is loaded.
     public static func availability() -> Availability {
-        switch SystemLanguageModel.default.availability {
-            case .available: .available
-            case .unavailable(.deviceNotEligible):
-                .unavailable(reason: "this Mac is not eligible for Apple Intelligence")
-            case .unavailable(.appleIntelligenceNotEnabled):
-                .unavailable(reason: "Apple Intelligence is off: turn it on in System Settings")
-            case .unavailable(.modelNotReady): .unavailable(reason: "the model is still downloading")
-            case .unavailable: .unavailable(reason: "the model is unavailable")
-        }
+        #if canImport(FoundationModels)
+            guard #available(macOS 26.0, *) else {
+                return .unavailable(reason: "Apple Foundation Models requires macOS 26 or later")
+            }
+            switch SystemLanguageModel.default.availability {
+                case .available: return .available
+                case .unavailable(.deviceNotEligible):
+                    return .unavailable(reason: "this Mac is not eligible for Apple Intelligence")
+                case .unavailable(.appleIntelligenceNotEnabled):
+                    return .unavailable(reason: "Apple Intelligence is off: turn it on in System Settings")
+                case .unavailable(.modelNotReady): return .unavailable(reason: "the model is still downloading")
+                case .unavailable: return .unavailable(reason: "the model is unavailable")
+            }
+        #else
+            return .unavailable(reason: "Apple Foundation Models is only available on macOS 26 or later")
+        #endif
     }
 
     /// The context window the system reports, else ``fallbackContextWindow``.
-    public static var contextWindow: Int { Swift.max(1, SystemLanguageModel.default.contextSize) }
+    public static var contextWindow: Int {
+        #if canImport(FoundationModels)
+            if #available(macOS 26.0, *) { return Swift.max(1, SystemLanguageModel.default.contextSize) }
+        #endif
+        return fallbackContextWindow
+    }
 
     /// Which variant of Apple's model this Mac runs (`AFM 3 Core Advanced`), from macOS 27; nil before. The system picks it by hardware and offers no
     /// way to choose another, so there is one local chat model per Mac and this names it (ADR-0120).

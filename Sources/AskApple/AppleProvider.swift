@@ -12,10 +12,22 @@ public struct AppleProvider: ModelProvider {
     public func stream(_ request: ModelRequest) -> AsyncThrowingStream<ModelEvent, any Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
-                do {
-                    try await AppleRun(request: request).run { continuation.yield($0) }
-                    continuation.finish()
-                } catch { continuation.finish(throwing: AppleFailure.mapped(error)) }
+                #if canImport(FoundationModels)
+                    if #available(macOS 26.0, *) {
+                        do {
+                            try await AppleRun(request: request).run { continuation.yield($0) }
+                            continuation.finish()
+                        } catch { continuation.finish(throwing: AppleFailure.mapped(error)) }
+                        return
+                    }
+                #endif
+                continuation.finish(
+                    throwing: ProviderFailure(
+                        kind: .notFound,
+                        message:
+                            "The on-device Apple model requires macOS 26 or later. Use `basalt` for local models or `/login` for another provider."
+                    )
+                )
             }
             continuation.onTermination = { _ in task.cancel() }
         }

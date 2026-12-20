@@ -85,7 +85,7 @@ struct AgyClientTests {
         var framer = SSEDecoder()
         var frames: [SSEEvent] = []
         var expected: [ModelEvent] = []
-        try framer.feed(Array(text.utf8).span, into: &frames)
+        try framer.feed(Array(text.utf8), into: &frames)
         for frame in frames { try decoder.decode(frame, into: &expected) }
         try decoder.finish(into: &expected)
         #expect(try await Self.events(SequencedTransport([.json(200, text)])) == expected)

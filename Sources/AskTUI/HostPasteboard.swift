@@ -53,7 +53,7 @@ enum HostPasteboard {
 
     /// The text `pasteboard` holds, unless the person has denied this program access to it.
     static func read(from pasteboard: NSPasteboard) -> Reading {
-        if pasteboard.accessBehavior == .alwaysDeny {
+        if #available(macOS 15.4, *), pasteboard.accessBehavior == .alwaysDeny {
             return .denied(
                 "Paste refused: pasteboard access is denied for this terminal in System Settings, Privacy & Security."
             )

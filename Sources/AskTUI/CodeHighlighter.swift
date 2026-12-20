@@ -1,3 +1,4 @@
+internal import AemiKernel
 internal import AemiLexers
 internal import TerminalKitMarkdown
 internal import TerminalKitStyle
@@ -17,7 +18,7 @@ struct CodeHighlighter: MarkdownCodeHighlighter {
         result.reserveCapacity(lines.count)
         for line in lines {
             tokens.removeAll(keepingCapacity: true)
-            state = lexer.scan(line.utf8.span, from: state, into: &tokens)
+            state = line.withUTF8Span { lexer.scan($0, from: state, into: &tokens) }
             result.append(
                 tokens.compactMap { token in Self.style(of: token.role).map { .init(bytes: token.range, style: $0) } }
             )

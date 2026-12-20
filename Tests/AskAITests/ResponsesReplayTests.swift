@@ -28,7 +28,7 @@ struct ResponsesReplayTests {
         var offset = 0
         while offset < bytes.count {
             let end = Swift.min(bytes.count, offset + Swift.max(1, chunk))
-            try framer.feed(bytes[offset ..< end].span, into: &frames)
+            try framer.feed(Array(bytes[offset ..< end]), into: &frames)
             for frame in frames { try decoder.decode(frame, into: &events) }
             frames.removeAll()
             offset = end

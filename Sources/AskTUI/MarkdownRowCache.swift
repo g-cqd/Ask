@@ -1,3 +1,4 @@
+internal import AemiKernel
 internal import AemiMarkdown
 internal import Synchronization
 
@@ -88,14 +89,14 @@ final class MarkdownRowCache: Sendable, Equatable {
 
     /// How many leading bytes `old` and `new` share; `Int.max` when they are the same text.
     private static func commonPrefix(_ old: String, _ new: String) -> Int {
-        let oldView = old.utf8
-        let newView = new.utf8
-        let lhs = oldView.span
-        let rhs = newView.span
-        let count = Swift.min(lhs.count, rhs.count)
-        var index = 0
-        while index < count, lhs[index] == rhs[index] { index += 1 }
-        // The same text: every block it holds is as it was, the last one too.
-        return index == lhs.count && index == rhs.count ? Int.max : index
+        old.withUTF8Span { lhs in
+            new.withUTF8Span { rhs in
+                let count = Swift.min(lhs.count, rhs.count)
+                var index = 0
+                while index < count, lhs[index] == rhs[index] { index += 1 }
+                // The same text: every block it holds is as it was, the last one too.
+                return index == lhs.count && index == rhs.count ? Int.max : index
+            }
+        }
     }
 }

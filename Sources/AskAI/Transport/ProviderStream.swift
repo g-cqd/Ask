@@ -46,7 +46,7 @@ enum ProviderStream {
         var chunks = body.makeAsyncIterator()
         while let chunk = try await next(of: &chunks, failure: Decoder.Failure.self) {
             do {
-                try framer.feed(chunk.span, into: &frames)
+                try framer.feed(chunk, into: &frames)
             } catch {
                 throw ProviderStreamError<Decoder.Failure>.framing(error)
             }

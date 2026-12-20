@@ -41,6 +41,7 @@ struct HostPasteboardTests {
     }
 
     @Test func `a private pasteboard is never denied`() {
+        guard #available(macOS 15.4, *) else { return }
         withPasteboard { #expect($0.accessBehavior != .alwaysDeny) }
     }
 

@@ -27,7 +27,7 @@ struct ResponsesIdentityTests {
         var frames: [SSEEvent] = []
         var events: [ModelEvent] = []
         for offset in stride(from: 0, to: bytes.count, by: chunk) {
-            try framer.feed(bytes[offset ..< Swift.min(bytes.count, offset + chunk)].span, into: &frames)
+            try framer.feed(Array(bytes[offset ..< Swift.min(bytes.count, offset + chunk)]), into: &frames)
             for frame in frames { try decoder.decode(frame, into: &events) }
             frames.removeAll()
         }

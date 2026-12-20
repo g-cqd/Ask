@@ -10,7 +10,7 @@ struct SSEDecoderTests {
         var events: [SSEEvent] = []
         for chunk in chunks {
             let bytes = Array(chunk.utf8)
-            try decoder.feed(bytes.span, into: &events)
+            try decoder.feed(bytes, into: &events)
         }
         return events
     }
@@ -36,8 +36,8 @@ struct SSEDecoderTests {
         for cut in 0 ... bytes.count {
             var decoder = SSEDecoder()
             var events: [SSEEvent] = []
-            try decoder.feed(Array(bytes[..<cut]).span, into: &events)
-            try decoder.feed(Array(bytes[cut...]).span, into: &events)
+            try decoder.feed(Array(bytes[..<cut]), into: &events)
+            try decoder.feed(Array(bytes[cut...]), into: &events)
             #expect(events == whole, "cut at \(cut)")
         }
     }
@@ -62,7 +62,7 @@ struct SSEDecoderTests {
     private func retry(after text: String) throws -> Duration? {
         var decoder = SSEDecoder()
         var events: [SSEEvent] = []
-        try decoder.feed(Array(text.utf8).span, into: &events)
+        try decoder.feed(Array(text.utf8), into: &events)
         return decoder.retry
     }
 
@@ -128,7 +128,7 @@ struct SSEDecoderTests {
             #expect(throws: SSEError.eventTooLarge(limit: 16), "\(chunks.count) chunks") {
                 for chunk in chunks {
                     let bytes = Array(chunk.utf8)
-                    try decoder.feed(bytes.span, into: &events)
+                    try decoder.feed(bytes, into: &events)
                 }
             }
             #expect(events == [event("message", "a")], "\(chunks.count) chunks")
@@ -141,13 +141,13 @@ struct SSEDecoderTests {
     @Test func `the end of the stream reports an unterminated event`() throws {
         var decoder = SSEDecoder()
         var events: [SSEEvent] = []
-        try decoder.feed(Array("data: done\n\ndata: cut".utf8).span, into: &events)
+        try decoder.feed(Array("data: done\n\ndata: cut".utf8), into: &events)
         #expect(decoder.finish() == .unterminatedEvent)
         var dangling = SSEDecoder()
-        try dangling.feed(Array("data: whole line, no blank line\n".utf8).span, into: &events)
+        try dangling.feed(Array("data: whole line, no blank line\n".utf8), into: &events)
         #expect(dangling.finish() == .unterminatedEvent)
         var clean = SSEDecoder()
-        try clean.feed(Array("data: done\n\n".utf8).span, into: &events)
+        try clean.feed(Array("data: done\n\n".utf8), into: &events)
         #expect(clean.finish() == .complete)
     }
 }

@@ -63,7 +63,11 @@ enum GatewaySessionStarter {
             _ = posix_spawn_file_actions_adddup2(&actions, replica, target)
         }
         if replica > STDERR_FILENO { _ = posix_spawn_file_actions_addclose(&actions, replica) }
-        _ = folder.withCString { unsafe posix_spawn_file_actions_addchdir(&actions, $0) }
+        #if canImport(Darwin)
+            _ = folder.withCString { unsafe posix_spawn_file_actions_addchdir_np(&actions, $0) }
+        #else
+            _ = folder.withCString { unsafe posix_spawn_file_actions_addchdir_np(&actions, $0) }
+        #endif
 
         var attributes: posix_spawnattr_t?
         guard posix_spawnattr_init(&attributes) == 0 else {

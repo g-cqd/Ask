@@ -1,3 +1,5 @@
+internal import AemiKernel
+
 /// Whether a row may hold a link, read from its bytes, before ``PathLinks`` and ``AddressLinks`` walk it character by character
 /// (roadmap 0152): most rows hold none, and a code row's `:` or `//` used to send it through both. Each test only skips a row that
 /// they would find nothing in: every pattern they match starts with ASCII bytes these look for, and a character that matches one of
@@ -12,42 +14,42 @@ enum LinkCandidates {
 
     /// Whether `text` has a `/` not followed by another `/`, or a `~/`, at the start or after what may stand before a path.
     static func mayHoldPath(_ text: String) -> Bool {
-        let view = text.utf8
-        let bytes = view.span
-        var index = 0
-        while index + 1 < bytes.count {
-            let byte = bytes[index]
-            if byte == slash || byte == tilde, index == 0 || isBeforePath(bytes[index - 1]) {
-                let next = bytes[index + 1]
-                // A `/` after the slash is a character of its own unless a non-ASCII byte, a mark, joins it.
-                if byte == tilde
-                    ? next == slash : (next != slash || index + 2 < bytes.count && bytes[index + 2] >= 0x80)
-                {
-                    return true
+        text.withUTF8Span { bytes in
+            var index = 0
+            while index + 1 < bytes.count {
+                let byte = bytes[index]
+                if byte == slash || byte == tilde, index == 0 || isBeforePath(bytes[index - 1]) {
+                    let next = bytes[index + 1]
+                    // A `/` after the slash is a character of its own unless a non-ASCII byte, a mark, joins it.
+                    if byte == tilde
+                        ? next == slash : (next != slash || index + 2 < bytes.count && bytes[index + 2] >= 0x80)
+                    {
+                        return true
+                    }
                 }
+                index += 1
             }
-            index += 1
+            return false
         }
-        return false
     }
 
     /// Whether `text` has an `@` after what an email's local part ends with, or a scheme an address starts with.
     static func mayHoldAddress(_ text: String) -> Bool {
-        let view = text.utf8
-        let bytes = view.span
-        var index = 0
-        while index < bytes.count {
-            switch bytes[index] {
-                case at where index > 0 && isLocal(bytes[index - 1]): return true
-                case UInt8(ascii: "h")
-                where starts(bytes, at: index, with: "http://") || starts(bytes, at: index, with: "https://"):
-                    return true
-                case UInt8(ascii: "m") where starts(bytes, at: index, with: "mailto:"): return true
-                default: break
+        text.withUTF8Span { bytes in
+            var index = 0
+            while index < bytes.count {
+                switch bytes[index] {
+                    case at where index > 0 && isLocal(bytes[index - 1]): return true
+                    case UInt8(ascii: "h")
+                    where starts(bytes, at: index, with: "http://") || starts(bytes, at: index, with: "https://"):
+                        return true
+                    case UInt8(ascii: "m") where starts(bytes, at: index, with: "mailto:"): return true
+                    default: break
+                }
+                index += 1
             }
-            index += 1
+            return false
         }
-        return false
     }
 
     private static func starts(_ bytes: Span<UInt8>, at index: Int, with prefix: StaticString) -> Bool {

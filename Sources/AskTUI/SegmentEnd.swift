@@ -9,10 +9,6 @@ struct SegmentEnd {
     var isASCII: Bool
 
     static func isPrintableASCII(_ text: String) -> Bool {
-        let utf8 = text.utf8
-        let bytes = utf8.span
-        var index = 0
-        while index < bytes.count, bytes[index] &- 0x20 < 0x5F { index += 1 }
-        return index == bytes.count
+        text.utf8.allSatisfy { $0 &- 0x20 < 0x5F }
     }
 }

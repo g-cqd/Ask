@@ -1,3 +1,5 @@
+internal import AemiKernel
+
 /// The draft coloured only around the rows shown, so a keystroke in a long draft costs the window's parse, not the draft's (roadmap 0151:
 /// at 20 KB a whole parse took a keystroke past the 4 ms budget). The window starts at a line where parsing can restart and give the same
 /// result: after a blank line, outside any fence, before a line that is not indented (so a list's continuation or indented code is not
@@ -30,12 +32,13 @@ extension InputMarkdown {
     /// The index of character `offset` of `text`. While the text before it is ASCII, without a carriage return (`\r\n` is one
     /// character), the byte offset is the character offset, found by scanning bytes rather than walking characters.
     private static func index(in text: String, ofCharacter offset: Int) -> String.Index {
-        let utf8 = text.utf8
-        let bytes = utf8.span
-        let end = Swift.min(offset, bytes.count)
-        var scanned = 0
-        while scanned < end, bytes[scanned] < 0x80, bytes[scanned] != 0x0D { scanned += 1 }
-        guard scanned == end, offset <= bytes.count else {
+        let asciiExact = text.withUTF8Span { bytes -> Bool in
+            let end = Swift.min(offset, bytes.count)
+            var scanned = 0
+            while scanned < end, bytes[scanned] < 0x80, bytes[scanned] != 0x0D { scanned += 1 }
+            return scanned == end && offset <= bytes.count
+        }
+        guard asciiExact else {
             return text.index(text.startIndex, offsetBy: offset, limitedBy: text.endIndex) ?? text.endIndex
         }
         return text.utf8.index(text.startIndex, offsetBy: offset)
@@ -45,31 +48,31 @@ extension InputMarkdown {
     /// end, its line feed or the text's end, is at or before `limit`.
     /// - Complexity: O(limit), one pass over the bytes before the window, read in place.
     private static func restart(in text: String, before limit: Int) -> Int {
-        let utf8 = text.utf8
-        let bytes = utf8.span
-        var safe = 0
-        var fence: (byte: UInt8, length: Int)?
-        var previousBlank = true
-        var lineStart = 0
-        while true {
-            var end = lineStart
-            while end < bytes.count, bytes[end] != 0x0A { end += 1 }
-            guard end <= limit else { break }
-            let line = bytes.extracting(lineStart ..< end)
-            var blank = true
-            for index in 0 ..< line.count where line[index] != 0x20 && line[index] != 0x09 && line[index] != 0x0D {
-                blank = false
-                break
+        text.withUTF8Span { bytes in
+            var safe = 0
+            var fence: (byte: UInt8, length: Int)?
+            var previousBlank = true
+            var lineStart = 0
+            while true {
+                var end = lineStart
+                while end < bytes.count, bytes[end] != 0x0A { end += 1 }
+                guard end <= limit else { break }
+                let line = bytes.extracting(lineStart ..< end)
+                var blank = true
+                for index in 0 ..< line.count where line[index] != 0x20 && line[index] != 0x09 && line[index] != 0x0D {
+                    blank = false
+                    break
+                }
+                let indented = line.count > 0 && (line[0] == 0x20 || line[0] == 0x09)
+                // `previousBlank` is false inside a fence, so a line inside one is never a restart.
+                if previousBlank, !blank, !indented { safe = lineStart }
+                fence = step(fence, line)
+                previousBlank = blank && fence == nil
+                guard end < bytes.count else { break }
+                lineStart = end + 1
             }
-            let indented = line.count > 0 && (line[0] == 0x20 || line[0] == 0x09)
-            // `previousBlank` is false inside a fence, so a line inside one is never a restart.
-            if previousBlank, !blank, !indented { safe = lineStart }
-            fence = step(fence, line)
-            previousBlank = blank && fence == nil
-            guard end < bytes.count else { break }
-            lineStart = end + 1
+            return safe
         }
-        return safe
     }
 
     /// The fence open after `line`: one opens on a line of three or more backticks or tildes (up to three spaces in), and closes on a line

@@ -19,7 +19,7 @@ let packageSettings: [SwiftSetting] = strictSettings + fuzzSettings
 
 let package = Package(
     name: "Ask",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS(.v15)],
     products: [
         .executable(name: "ask", targets: ["ask"]),
         .library(name: "AskAgentCore", targets: ["AskAgentCore"]),
@@ -127,6 +127,7 @@ let package = Package(
             name: "AskTUI",
             dependencies: [
                 "AskCore", .product(name: "Contracts", package: "Contracts"),
+                .product(name: "AemiKernel", package: "Aemi"),
                 .product(name: "TerminalKitCodecs", package: "TerminalKit"),
                 .product(name: "TerminalKitIO", package: "TerminalKit"),
                 .product(name: "TerminalKitInput", package: "TerminalKit"),

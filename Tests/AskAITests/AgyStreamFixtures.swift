@@ -25,7 +25,7 @@ enum AgyStreamFixtures {
         var start = 0
         while start < bytes.count {
             let end = min(start + size, bytes.count)
-            try framer.feed(Array(bytes[start ..< end]).span, into: &frames)
+            try framer.feed(Array(bytes[start ..< end]), into: &frames)
             start = end
         }
         for frame in frames { try decoder.decode(frame, into: &events) }

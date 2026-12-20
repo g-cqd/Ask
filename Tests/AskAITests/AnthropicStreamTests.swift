@@ -10,7 +10,7 @@ struct AnthropicStreamTests {
         var sse = SSEDecoder()
         var frames: [SSEEvent] = []
         let bytes = Array(lines.joined(separator: "\n").utf8)
-        do { try sse.feed(bytes.span, into: &frames) } catch { Issue.record("framing: \(error)") }
+        do { try sse.feed(bytes, into: &frames) } catch { Issue.record("framing: \(error)") }
         let decoder = AnthropicStreamDecoder()
         var events: [ModelEvent] = []
         for frame in frames { try decoder.decode(frame, into: &events) }

@@ -115,25 +115,28 @@ struct GzipStreamDecoder {
         index: inout Int,
         capacity: Int
     ) throws(HTTPTransportError) -> (bytes: [UInt8], progress: CodecProgress) {
-        var stepOut: [UInt8] = []
         var stepResult: Result<CodecProgress, InflateError> = .success(.needsInput)
-        stepOut.append(addingCapacity: capacity) { outputSpan in
-            let inputSpan = chunk.span
-            do throws(InflateError) {
-                let progress: CodecProgress
-                switch coding {
-                    case .gzip: progress = try gzip.run(input: inputSpan, from: &index, into: &outputSpan)
-                    case .deflate:
-                        if deflateFormat == .raw {
-                            progress = try raw.run(input: inputSpan, from: &index, into: &outputSpan)
-                        } else {
-                            progress = try zlib.run(input: inputSpan, from: &index, into: &outputSpan)
-                        }
+        let stepOut = [UInt8](unsafeUninitializedCapacity: capacity) { outBuf, initializedCount in
+            var outputSpan = unsafe OutputSpan(buffer: outBuf, initializedCount: 0)
+            chunk.withUnsafeBufferPointer { inBuf in
+                let inputSpan = unsafe inBuf.span
+                do throws(InflateError) {
+                    let progress: CodecProgress
+                    switch coding {
+                        case .gzip: progress = try gzip.run(input: inputSpan, from: &index, into: &outputSpan)
+                        case .deflate:
+                            if deflateFormat == .raw {
+                                progress = try raw.run(input: inputSpan, from: &index, into: &outputSpan)
+                            } else {
+                                progress = try zlib.run(input: inputSpan, from: &index, into: &outputSpan)
+                            }
+                    }
+                    stepResult = .success(progress)
+                } catch {
+                    stepResult = .failure(error)
                 }
-                stepResult = .success(progress)
-            } catch {
-                stepResult = .failure(error)
             }
+            initializedCount = unsafe outputSpan.finalize(for: outBuf)
         }
         switch stepResult {
             case .success(let progress): return (stepOut, progress)
