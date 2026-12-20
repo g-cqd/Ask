@@ -71,6 +71,12 @@ def open_thread(terminal, name):
     terminal.until(lambda: "back to the conversation" in terminal.text())
 
 
+def leave_lane(terminal):
+    """Leaves a thread lane back to main cleanly via `/main` (a single Esc only closes the runner strip or arms the two-Esc guard)."""
+    terminal.send(b"/main\r")
+    terminal.until(lambda: "back to the conversation" not in terminal.text())
+
+
 def merge(terminal, name):
     """Merges thread `name` once its run has ended, the only way a thread merges (note n52): its lane, `/merge`, then back to main."""
     # Listed once its fork block is drawn: /jobs before that finds nothing to show.
@@ -81,5 +87,4 @@ def merge(terminal, name):
     open_lane(terminal, name)
     terminal.send(b"/merge\r")
     terminal.until(lambda: state(terminal, name) in ("merged", None))
-    terminal.send(b"\x1b")
-    terminal.until(lambda: "back to the conversation" not in terminal.text())
+    leave_lane(terminal)

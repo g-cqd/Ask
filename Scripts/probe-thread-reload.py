@@ -85,7 +85,7 @@ def main():
             check("after the reload the same thread's lane is shown again, drawn from its session",
                   "THREAD ANSWER" in terminal.text() and "MAIN ONE" not in terminal.text()
                   and runners.row(terminal, "thread-1") is None)
-            terminal.send(b"\x1b")
+            runners.leave_lane(terminal)
             terminal.until(lambda: "MAIN ONE" in terminal.text() and "merged · look into X" in terminal.text())
             check("and main is there behind it", "thread-1 · merged · look into X" in terminal.text())
         except AssertionError:

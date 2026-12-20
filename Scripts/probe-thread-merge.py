@@ -70,7 +70,7 @@ def main():
             check("/merge merges it, with a summary request", "merging back" in asked)
             check("which carries threads.summaryInstructions after the standard instruction",
                   asked.find("PROBE-EXTRA: name every file.") > asked.find("merging back") > -1)
-            terminal.send(b"\x1b")
+            runners.leave_lane(terminal)
             terminal.until(lambda: "merged · one task" in terminal.text())
             check("and main shows the merge", "thread-1 · merged · one task" in terminal.text())
         except AssertionError:

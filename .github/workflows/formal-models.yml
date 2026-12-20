@@ -15,6 +15,9 @@ on:
       - "Sources/AskAgentCore/Context/ContextClearing.swift"
       - "Sources/AskAgentCore/Context/ContextOccupancy.swift"
       - "Sources/AskAgentCore/Messaging/PeerSecurityGate.swift"
+      - "Sources/AskAgentCore/Sandbox/SandboxProofs.swift"
+      - "Sources/AskAgentCore/Session/PersonPrompt.swift"
+      - "Sources/AskTUI/TranscriptDisplayDeduplication.swift"
       - "Sources/AskAgentCore/Loop/AgentLoop+Streaming.swift"
       - "Sources/AskAgentCore/Loop/Compaction.swift"
       - "Sources/AskAgentCore/Loop/RetryPolicy.swift"
@@ -54,6 +57,9 @@ on:
       - "Sources/AskAgentCore/Context/ContextClearing.swift"
       - "Sources/AskAgentCore/Context/ContextOccupancy.swift"
       - "Sources/AskAgentCore/Messaging/PeerSecurityGate.swift"
+      - "Sources/AskAgentCore/Sandbox/SandboxProofs.swift"
+      - "Sources/AskAgentCore/Session/PersonPrompt.swift"
+      - "Sources/AskTUI/TranscriptDisplayDeduplication.swift"
       - "Sources/AskAgentCore/Loop/AgentLoop+Streaming.swift"
       - "Sources/AskAgentCore/Loop/Compaction.swift"
       - "Sources/AskAgentCore/Loop/RetryPolicy.swift"
@@ -221,12 +227,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install pinned fcheck v0.11.3
+      - name: Install pinned fcheck v0.12.17
         shell: bash
         run: |
           apt-get update -qq && apt-get install -y -qq curl ca-certificates >/dev/null
-          url="https://github.com/g-cqd/fcheck/releases/download/v0.11.3/fcheck-0.11.3-linux-x86_64.tar.gz"
-          sha="e2492aadd8014b8c366f175abf24e75c60599715a5f63ba77a15f7ddbbc762ce"
+          url="https://github.com/g-cqd/fcheck/releases/download/v0.12.17/fcheck-0.12.17-linux-x86_64.tar.gz"
+          sha="4ba759100edf0eff6206dc0eff32318bd1a7a6480bc5d37559c4b2bdad94d7c5"
           curl -fsSL "$url" -o /tmp/fcheck.tar.gz
           echo "$sha  /tmp/fcheck.tar.gz" | sha256sum -c -
           mkdir -p /tmp/fcheck-bin

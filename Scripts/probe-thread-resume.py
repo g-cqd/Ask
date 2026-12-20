@@ -94,8 +94,7 @@ def main():
             terminal.send(b"more?\r")
             terminal.until(lambda: "read-only" in terminal.text())
             check("and it is read-only", "has merged; it is read-only now" in terminal.text())
-            terminal.send(b"\x1b")
-            terminal.until(lambda: "back to the conversation" not in terminal.text())
+            runners.leave_lane(terminal)
             runners.open_lane(terminal, "thread-2")
             terminal.send(b"go on\r")
             terminal.until(lambda: len(server.requests) > 4)
@@ -106,7 +105,7 @@ def main():
             terminal.send(b"/merge\r")
             terminal.until(lambda: len(server.requests) > 5)
             runners.until_merged(terminal, "thread-2")
-            terminal.send(b"\x1b")
+            runners.leave_lane(terminal)
             terminal.until(lambda: "merged · second task" in terminal.text())
             check("and /merge merges it into main like any thread", "thread-2 · merged · second task" in terminal.text())
             # A thread's own session says whose it is: its identity record.

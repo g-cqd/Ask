@@ -92,12 +92,12 @@ def main():
             result = probe.agent.tool_results(server).get("t2", "")
             probe.check("UI streaming does not consume wait output", "STREAM_TWO" in result)
             (project / "finish").touch()
-            terminal.until(lambda: bool(re.search(re.escape("[" + label + "] failed") + r".*\[7\] ✗", terminal.text())))
+            terminal.until(lambda: bool(re.search(re.escape("[" + label + "] ended") + r".*\[7\] ✗", terminal.text())))
             terminal.repaint()
-            completion = [text for text in terminal.screen.display if "[" + label + "] failed" in text]
+            completion = [text for text in terminal.screen.display if "[" + label + "] ended" in text]
             probe.check("exactly one leading completion with trailing exit metadata", len(completion) == 1
                         and completion[0].rstrip().endswith("[7] ✗") and "2 lines" in completion[0])
-            row = next(i for i, text in enumerate(terminal.screen.display) if "[" + label + "] failed" in text)
+            row = next(i for i, text in enumerate(terminal.screen.display) if "[" + label + "] ended" in text)
             cell = terminal.screen.buffer[row][1]
             probe.check("completion is italic", cell.italics)
             probe.check("completed job leaves the active list", "1 job" not in terminal.text())

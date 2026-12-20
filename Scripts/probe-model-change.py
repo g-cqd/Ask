@@ -84,7 +84,7 @@ def main():
                   "claude-probe-thread answers from here." in lane
                   and lane.index("claude-probe-thread answers from here.") < lane.index("THREAD TWO"))
             check("its request went to its model", server.requests[3]["body"].get("model") == "claude-probe-thread")
-            terminal.send(b"\x1b")
+            runners.leave_lane(terminal)
             terminal.until(lambda: "MAIN TWO" in terminal.text())
             terminal.send(b"/quit\r")
             terminal.close()
@@ -104,7 +104,7 @@ def main():
             terminal.until(lambda: "THREAD THREE" in terminal.text())
             check("after the resume, the thread's next request goes to its own model",
                   server.requests[4]["body"].get("model") == "claude-probe-thread")
-            terminal.send(b"\x1b")
+            runners.leave_lane(terminal)
             terminal.until(lambda: "MAIN TWO" in terminal.text())
             terminal.send(b"main after resume\r")
             terminal.until(lambda: "MAIN THREE" in terminal.text())

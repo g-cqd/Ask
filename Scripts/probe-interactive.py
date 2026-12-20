@@ -431,7 +431,7 @@ def probe_reload():
     open(user_file, "w").write("// raised\n{maxTurns: 7, model: 'reloaded-model'}\n")
     results.append(check("a second prompt runs", turn("two", "Answer 2.")))
     results += [check("the change is announced", screen.until("Configuration reloaded.")),
-                check("with each setting and where it came from", screen.until("maxTurns: 100 → 7")),
+                check("with each setting and where it came from", screen.until("maxTurns: null → 7")),
                 check("the status line follows the model", "reloaded-model" in screen.status(), screen.status())]
     if len(server.requests) >= 2:
         results.append(check("and the next request used the new model", server.requests[1]["body"]["model"] == "reloaded-model",
@@ -488,11 +488,11 @@ def slash_checks():
     results.append(check("/compact with nothing recorded says so", screen.until("Nothing to compact yet.")))
     # Bare /config opens the settings editor; /config now is the report.
     line("/config now")
-    results += [check("/config now shows each setting with its source", screen.until("maxTurns  100 (sandbox on)  [default]")),
+    results += [check("/config now shows each setting with its source", screen.until("maxTurns  null  [default]")),
                 check("and the files", screen.until("user file") and screen.until("(none)"))]
     open(os.path.join(config, "ask", "config.json"), "w").write("{maxTurns: 7}")
     line("/config now")
-    results += [check("/config now reads the files again and announces the change", screen.until("maxTurns: 100 → 7")),
+    results += [check("/config now reads the files again and announces the change", screen.until("maxTurns: null → 7")),
                 check("and shows the new value from its file", screen.until("maxTurns  7  [") and screen.until("(applied)"))]
     line("/etc/hosts: what is this file?")
     results.append(check("a path is a prompt for the model", screen.until("Answer 1.") and len(server.requests) == 1

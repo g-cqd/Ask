@@ -67,7 +67,7 @@ def main():
               server.requests[2]["body"].get("model") == "claude-probe-lane")
         check("and the lane stayed the thread's", "MAIN ONE" not in terminal.text().split("THREAD ONE")[-1])
 
-        terminal.send(b"\x1b")
+        runners.leave_lane(terminal)
         terminal.until(lambda: "MAIN ONE" in terminal.text())
         terminal.send(b"main again\r")
         terminal.until(lambda: "MAIN TWO" in terminal.text())

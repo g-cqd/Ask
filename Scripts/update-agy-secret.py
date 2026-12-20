@@ -211,6 +211,33 @@ def decode_http_body(body: bytes, encoding: str | None) -> bytes:
     return body
 
 
+MAX_TOKEN_BODY_BYTES = 64 * 1024
+MAX_META_BODY_BYTES = 1024 * 1024
+MAX_ARCHIVE_BYTES = 512 * 1024 * 1024
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(req.full_url, code, f"redirect refused ({code})", headers, fp)
+
+
+_SAFE_OPENER = urllib.request.build_opener(_NoRedirectHandler())
+
+
+def _read_bounded(stream, limit: int) -> bytes:
+    data = stream.read(limit + 1)
+    if len(data) > limit:
+        raise RuntimeError(f"HTTP response exceeded {limit} bytes")
+    return data
+
+
+def _require_https(request_or_url) -> None:
+    target = request_or_url.full_url if isinstance(request_or_url, urllib.request.Request) else str(request_or_url)
+    parsed = urllib.parse.urlparse(target)
+    if parsed.scheme != "https" or not parsed.netloc:
+        raise RuntimeError(f"refusing non-HTTPS URL: {target!r}")
+
+
 def probe_google(candidate: str, timeout: float = 15.0) -> tuple[int, str | None]:
     """Probes Google's OAuth token endpoint identically to `AgyClientSecret.verified`."""
     form = urllib.parse.urlencode(
@@ -232,13 +259,14 @@ def probe_google(candidate: str, timeout: float = 15.0) -> tuple[int, str | None
             "Accept-Encoding": "gzip",
         },
     )
+    _require_https(req)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with _SAFE_OPENER.open(req, timeout=timeout) as resp:
             status = resp.status
-            raw = decode_http_body(resp.read(), resp.headers.get("Content-Encoding"))
+            raw = decode_http_body(_read_bounded(resp, MAX_TOKEN_BODY_BYTES), resp.headers.get("Content-Encoding"))
     except urllib.error.HTTPError as err:
         status = err.code
-        raw = decode_http_body(err.read(), err.headers.get("Content-Encoding"))
+        raw = decode_http_body(_read_bounded(err, MAX_TOKEN_BODY_BYTES), err.headers.get("Content-Encoding"))
     try:
         parsed = json.loads(raw.decode("utf-8"))
         error = parsed.get("error") if isinstance(parsed, dict) and isinstance(parsed.get("error"), str) else None
@@ -272,19 +300,31 @@ def parse_cask_metadata(payload: dict) -> tuple[str, str, str]:
     return raw_version, url, digest
 
 
-def _download_with_retry(request_or_url, destination: pathlib.Path | None = None, timeout: float = 60.0, attempts: int = 3):
+def _download_with_retry(
+    request_or_url,
+    destination: pathlib.Path | None = None,
+    timeout: float = 60.0,
+    attempts: int = 3,
+    max_bytes: int | None = None,
+):
+    _require_https(request_or_url)
+    limit = max_bytes if max_bytes is not None else (MAX_META_BODY_BYTES if destination is None else MAX_ARCHIVE_BYTES)
     last_error: Exception | None = None
     for attempt in range(attempts):
         try:
-            with urllib.request.urlopen(request_or_url, timeout=timeout) as resp:
+            with _SAFE_OPENER.open(request_or_url, timeout=timeout) as resp:
                 if destination is None:
-                    return resp.read()
+                    return _read_bounded(resp, limit)
                 hasher = hashlib.sha256()
+                total = 0
                 with destination.open("wb") as out:
                     while True:
                         chunk = resp.read(1 << 20)
                         if not chunk:
                             break
+                        total += len(chunk)
+                        if total > limit:
+                            raise RuntimeError(f"archive download exceeded {limit} bytes")
                         hasher.update(chunk)
                         out.write(chunk)
                 return hasher.hexdigest()

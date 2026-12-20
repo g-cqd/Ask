@@ -83,7 +83,7 @@ def main():
                   len(jobs) == 1 and command in jobs[0] and not terminal.screen.display[status_row(terminal) + 1].strip()
                   and terminal.screen.display[status_row(terminal) - 1].startswith("ask>"))
             label = jobs[0].split()[0] if jobs else "[#?]"
-            check("the strip states what the job is doing", "· running" in terminal.screen.display[-1])
+            check("the strip states what the job is doing", command in terminal.screen.display[-1])
             click_count(terminal, "1 job")
             check("another click closes it", not strip(terminal))
             # /jobs, not /tasks: that is the session's task list now (ADR-0140).

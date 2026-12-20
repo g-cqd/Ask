@@ -84,7 +84,7 @@ def main():
             check("/merge merges them from the bottom up: the inner one's summary goes into the outer one's",
                   "merging back" in body(server, 2) and "nested task" in body(server, 2)
                   and "SUMMARY TWO" in body(server, 3))
-            terminal.send(b"\x1b")
+            runners.leave_lane(terminal)
             terminal.until(lambda: "merged · early task" in terminal.text())
             check("and main shows the outer one merged", "thread-1 · merged · early task" in terminal.text())
             terminal.send(b"/thread third task\r")
