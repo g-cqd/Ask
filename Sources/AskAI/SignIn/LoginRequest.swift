@@ -12,7 +12,9 @@ public struct LoginRequest: Sendable, Equatable {
     }
 
     /// The providers with a sign-in of their own; anything else that has a key preset is signed in with its key.
-    public static let accounts = ["claude", "codex", "agy", "spettro", "mistral-vibe", CopilotProtocol.name]
+    public static let accounts = [
+        "claude", "codex", "agy", "spettro", "mistral", MistralVibeProtocol.name, CopilotProtocol.name
+    ]
 
     public let target: String
     public var method: Method?
@@ -88,8 +90,8 @@ public struct LoginRequest: Sendable, Equatable {
         switch target {
             case "codex": return method == .apiKey ? "openai" : nil
             case "spettro": return "spettro"
-            case "mistral-vibe": return "mistral"
-            case "claude", "agy", "custom", CopilotProtocol.name: return nil
+            case "mistral": return "mistral"
+            case "claude", "agy", "custom", CopilotProtocol.name, MistralVibeProtocol.name: return nil
             default: return target
         }
     }
@@ -102,7 +104,7 @@ public struct LoginRequest: Sendable, Equatable {
             case "claude": ProviderSettings.anthropic
             case "codex", "openai": "openai"
             case "custom": endpointName?.lowercased()
-            case "agy", "spettro", "mistral-vibe", CopilotProtocol.name: nil
+            case "agy", "spettro", CopilotProtocol.name, MistralVibeProtocol.name: nil
             default: target
         }
     }

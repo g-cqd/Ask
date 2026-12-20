@@ -5,7 +5,7 @@ internal import Foundation
 /// What `/login ` offers: every way ask can sign in, each as the words that choose it.
 enum LoginChoices {
     static let usage =
-        "Forms: claude, claude api-key, codex, codex device, codex api-key, agy, copilot-vscode, spettro, mistral-vibe, PROVIDER (an API key), custom NAME URL."
+        "Forms: claude, claude api-key, codex, codex device, codex api-key, agy, copilot-vscode, spettro, mistral-vibe, mistral, PROVIDER (an API key), custom NAME URL."
 
     static func rows() -> [ChoiceRow] {
         var rows = [
@@ -26,7 +26,12 @@ enum LoginChoices {
                 arguments: CopilotProtocol.name
             ),
             ChoiceRow(label: "spettro", detail: "Spettro, in a browser", arguments: "spettro"),
-            ChoiceRow(label: "mistral-vibe", detail: "Mistral Vibe, in a browser", arguments: "mistral-vibe"),
+            ChoiceRow(
+                label: MistralVibeProtocol.name,
+                detail: "Mistral Vibe subscription, in a browser",
+                arguments: MistralVibeProtocol.name
+            ),
+            ChoiceRow(label: "mistral", detail: "Mistral Console API key, in a browser", arguments: "mistral"),
             ChoiceRow(
                 label: "custom NAME URL",
                 detail: "any OpenAI-compatible API, with a key",
@@ -34,7 +39,7 @@ enum LoginChoices {
                 completes: true
             )
         ]
-        let taken = Set(rows.map(\.arguments)).union(["spettro", "mistral-vibe"])
+        let taken = Set(rows.map(\.arguments)).union(["spettro", "mistral", MistralVibeProtocol.name])
         for name in ProviderPreset.names where !taken.contains(name) && name != "openai" {
             rows.append(ChoiceRow(label: name, detail: "API key", arguments: name))
         }

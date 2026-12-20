@@ -15,18 +15,19 @@ extension AgyRequestEncoder {
         var parts: [Part]
 
         /// The turns of `request` that have anything to say, in order.
-        static func all(in request: ModelRequest) -> [Content] {
+        static func all(in request: ModelRequest, targetModel: String? = nil) -> [Content] {
+            let effectiveModel = targetModel ?? request.model
             var names: [String: String] = [:]
             for message in request.messages where message.role == .assistant {
                 for case .toolCall(let id, let name, _) in message.blocks { names[id] = name }
             }
-            let signs = AgyThoughtSignature.requiresSignature(model: request.model)
-            let scheme = AgyThoughtSignature.scheme(model: request.model)
-            let textScheme = AgyThoughtSignature.textScheme(model: request.model)
+            let signs = AgyThoughtSignature.requiresSignature(model: effectiveModel)
+            let scheme = AgyThoughtSignature.scheme(model: effectiveModel)
+            let textScheme = AgyThoughtSignature.textScheme(model: effectiveModel)
             return request.messages.compactMap { message in
                 let parts =
                     message.role == .user
-                    ? userParts(message.blocks, names: names, model: request.model)
+                    ? userParts(message.blocks, names: names, model: effectiveModel)
                     : assistantParts(message.blocks, signs: signs, scheme: scheme, textScheme: textScheme)
                 return parts.isEmpty ? nil : Content(role: message.role == .user ? "user" : "model", parts: parts)
             }

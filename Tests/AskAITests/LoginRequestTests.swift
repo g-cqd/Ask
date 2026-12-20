@@ -50,7 +50,8 @@ struct LoginRequestTests {
         #expect(openAI.namedKeyService == "openai" && openAI.keyProvider == "work")
         let groq = try request("groq --name side")
         #expect(groq.namedKeyService == "groq" && groq.keyProvider == "side")
-        #expect(try request("mistral-vibe --name second").namedKeyService == "mistral")
+        #expect(try request("mistral --name second").namedKeyService == "mistral")
+        #expect(try request("mistral-vibe --name sub").connection == "sub")
         #expect(try request("spettro --name second").keyProvider == "second")
         #expect(try request("groq").keyProvider == "groq", "an unnamed key keeps the service's own name")
     }

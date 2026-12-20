@@ -68,6 +68,13 @@ func requireSignIn(for model: ResolvedModel, transport: any HTTPTransport) async
                     connection: model.connection
                 )
                 .credentials(now: Date().timeIntervalSince1970)
+            case .mistralVibe:
+                _ = try await MistralVibeAccess(
+                    file: NamedConnections.file(for: model.connection),
+                    transport: transport,
+                    connection: model.connection
+                )
+                .credentials(now: Date().timeIntervalSince1970)
             case .apple, .openAICompatible, .openAIResponses: return
         }
     } catch {
@@ -93,6 +100,14 @@ func makeProvider(_ resolved: ResolvedModel, transport: any HTTPTransport) -> an
         case .copilot:
             CopilotProvider(
                 client: CopilotClient(
+                    file: NamedConnections.file(for: resolved.connection),
+                    transport: transport,
+                    connection: resolved.connection
+                )
+            )
+        case .mistralVibe:
+            MistralVibeProvider(
+                client: MistralVibeClient(
                     file: NamedConnections.file(for: resolved.connection),
                     transport: transport,
                     connection: resolved.connection

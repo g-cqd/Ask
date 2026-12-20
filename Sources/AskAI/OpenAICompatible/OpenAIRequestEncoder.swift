@@ -9,8 +9,8 @@ internal import AemiJSON
 ///   must follow the call it answers;
 /// - reasoning is not sent back: the protocol has no standard field for it, and none of the servers needs it.
 public enum OpenAIRequestEncoder {
-    /// The request body.
-    public static func encode(_ request: ModelRequest) -> [UInt8] {
+    /// The request body, with optional flat `metadata` (used by Mistral Vibe subscription attribution).
+    public static func encode(_ request: ModelRequest, metadata: [String: String]? = nil) -> [UInt8] {
         JSONStreamWriter.streamingRequest(model: request.model, maxTokens: request.maxTokens) { writer in
             writer.key("stream_options")
             writer.object { $0.field("include_usage", true) }
@@ -29,6 +29,14 @@ public enum OpenAIRequestEncoder {
                 writer.key("tools")
                 writer.array { writer in
                     for tool in request.tools { encode(tool, into: &writer) }
+                }
+            }
+            if let metadata, !metadata.isEmpty {
+                writer.key("metadata")
+                writer.object { writer in
+                    for key in metadata.keys.sorted() {
+                        if let value = metadata[key] { writer.field(key, value) }
+                    }
                 }
             }
         }

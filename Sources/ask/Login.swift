@@ -9,7 +9,7 @@ struct Login: AsyncParsableCommand {
         abstract: "Sign in to a provider, with its account or an API key.",
         discussion: """
             claude, codex: a subscription in a browser; add --api-key to use an API key instead (codex's is OpenAI's, stored as `openai`).
-            agy: a Google account for Antigravity. spettro, mistral-vibe: a browser sign-in that issues an API key.
+            agy: a Google account for Antigravity. mistral-vibe: a Mistral Vibe OIDC subscription. spettro, mistral: a browser sign-in that issues an API key.
             Any provider with a key preset (groq, openrouter, …): its API key. custom NAME URL: any OpenAI-compatible server.
             """
     )

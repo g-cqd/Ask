@@ -4,6 +4,7 @@ public enum SubscriptionSignIn: Sendable {
     case codex(CodexCredentials)
     case agy(AgyCredentials)
     case copilot(CopilotCredentials)
+    case mistralVibe(MistralVibeCredentials)
 
     /// The account signed in to; nil when the provider did not report one.
     public var identity: AccountIdentity? {
@@ -12,6 +13,7 @@ public enum SubscriptionSignIn: Sendable {
             case .codex(let credentials): .codex(credentials.accountID)
             case .agy(let credentials): credentials.accountEmail.map { .agy($0) }
             case .copilot(let credentials): credentials.accountLogin.map { .copilot($0) }
+            case .mistralVibe(let credentials): .mistralVibe(credentials.subject)
         }
     }
 
@@ -23,6 +25,7 @@ public enum SubscriptionSignIn: Sendable {
             case .codex(let credentials): stored.codex = credentials
             case .agy(let credentials): stored.agy = credentials
             case .copilot(let credentials): stored.copilot = credentials
+            case .mistralVibe(let credentials): stored.mistralVibe = credentials
         }
     }
 
@@ -33,6 +36,7 @@ public enum SubscriptionSignIn: Sendable {
             case .codex(let credentials): credentials.accountID
             case .agy(let credentials): credentials.accountEmail
             case .copilot(let credentials): credentials.accountLogin
+            case .mistralVibe(let credentials): credentials.accountEmail ?? credentials.subject
         }
     }
 
@@ -43,6 +47,7 @@ public enum SubscriptionSignIn: Sendable {
             case .codex: .codex
             case .agy: .agy
             case .copilot: .copilot
+            case .mistralVibe: .mistralVibe
         }
     }
 }

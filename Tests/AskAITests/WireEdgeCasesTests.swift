@@ -110,7 +110,7 @@ struct WireEdgeCasesTests {
             return nil
         }
         #expect(signatures.count == 1)
-        #expect(signatures[0].contains("gemini/gemini-4-neon/text"))
+        #expect(signatures[0].contains("gemini/gemini-neon/text"))
         #expect(signatures[0].contains("sig-final"))
     }
 

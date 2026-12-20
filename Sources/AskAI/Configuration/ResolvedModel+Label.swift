@@ -8,6 +8,7 @@ extension ResolvedModel {
             case .codex: return "codex/\(model)"
             case .agy: return "agy/\(model)"
             case .copilot: return "copilot-vscode/\(model)"
+            case .mistralVibe: return "\(MistralVibeProtocol.name)/\(model)"
             case .apple: return "apple/\(model)"
             case .anthropic: return model
         }

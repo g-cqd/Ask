@@ -50,6 +50,16 @@ extension AccountLogin {
         return credentials
     }
 
+    /// Mistral Vibe CLI OIDC subscription sign-in (`auth.mistral.ai` PKCE + `:8766` loopback/paste + workspace discovery).
+    func mistralVibe() async throws -> MistralVibeCredentials {
+        let wanted = environment["VIBE_CLI_OIDC_WORKSPACE_ID"]?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return try await MistralVibeBrowserSignIn(
+            transport: transport,
+            wantedWorkspaceID: wanted?.isEmpty == false ? wanted : nil
+        )
+        .run(show: self.show, paste: { await interaction.ask("Paste the full redirect URL here:", secret: false) })
+    }
+
     /// Stores `signIn` where its placement says (another account than the one signed in becomes its own connection), notes any
     /// other sign-in that holds the same account, and says who is signed in.
     func signedIn(
@@ -71,6 +81,8 @@ extension AccountLogin {
                 case .agy(let credentials): ("Antigravity", credentials.accountEmail, "")
                 case .copilot(let credentials):
                     ("Copilot (VS Code-style, experimental)", credentials.accountLogin, " Choose a model with /model.")
+                case .mistralVibe(let credentials):
+                    ("Mistral Vibe", credentials.accountEmail, " Choose a model with /model.")
             }
         return "Signed in to \(service)\(who.map { " as \($0)" } ?? "")." + hint + placement.note
     }

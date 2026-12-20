@@ -38,6 +38,11 @@ struct ModelsCommand: AsyncParsableCommand {
                             .models(now: now, refresh: true)
                         ModelTable.print(CatalogSnapshot(models: models), defaultFirst: true, showAll: all)
                         try printAliases(of: record)
+                    case .mistralVibe:
+                        let models = try await ModelDiscovery.mistralVibe(environment: environment, connection: record)
+                            .models(now: now, refresh: true)
+                        ModelTable.print(CatalogSnapshot(models: models), defaultFirst: false, showAll: all)
+                        try printAliases(of: record)
                 }
             } else if connection == ProviderSettings.codex {
                 try await show(codex: nil, now: now)
@@ -46,6 +51,10 @@ struct ModelsCommand: AsyncParsableCommand {
             } else if connection == CopilotProtocol.name {
                 let models = try await ModelDiscovery.copilot(environment: environment).models(now: now, refresh: true)
                 ModelTable.print(CatalogSnapshot(models: models), defaultFirst: true, showAll: all)
+            } else if connection == MistralVibeProtocol.name {
+                let models = try await ModelDiscovery.mistralVibe(environment: environment)
+                    .models(now: now, refresh: true)
+                ModelTable.print(CatalogSnapshot(models: models), defaultFirst: false, showAll: all)
             } else if connection == ProviderSettings.apple {
                 showApple()
             } else if [ProviderSettings.anthropic, "claude"].contains(connection) {
@@ -59,7 +68,7 @@ struct ModelsCommand: AsyncParsableCommand {
     /// The registered connection called `name`, nil when none is: the name is then a provider's.
     private func registered(_ name: String, environment: [String: String]) throws -> ConnectionRecord? {
         guard name != ProviderSettings.codex, name != ProviderSettings.agy, name != ProviderSettings.apple,
-            name != CopilotProtocol.name,
+            name != CopilotProtocol.name, name != MistralVibeProtocol.name,
             let canonical = ConnectionRecord.canonical(name)
         else { return nil }
         let listing = try NamedConnections.registry(environment: environment).list()

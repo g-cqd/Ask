@@ -141,6 +141,13 @@ enum ModelChoices {
                 }
             )
         }
+        if has(MistralVibeProtocol.name) {
+            listings.append(
+                Listing(provider: MistralVibeProtocol.name) {
+                    try await ModelDiscovery.mistralVibe(environment: environment).models(now: now)
+                }
+            )
+        }
         if AppleModel.availability().isAvailable {
             listings.append(Listing(provider: ProviderSettings.apple) { [AppleModel.catalogEntry] })
         }
@@ -159,7 +166,8 @@ enum ModelChoices {
             ?? .none
         let keyed = Set(accounts.map(\.provider))
             .subtracting([
-                ProviderSettings.anthropic, ProviderSettings.codex, ProviderSettings.agy, CopilotProtocol.name
+                ProviderSettings.anthropic, ProviderSettings.codex, ProviderSettings.agy, CopilotProtocol.name,
+                MistralVibeProtocol.name
             ])
         return keyed.union(providers.configuredNames).sorted()
             .map { name in
@@ -195,6 +203,9 @@ enum ModelChoices {
                         return try await catalog.refreshed(now: now).snapshot.models
                     case .copilot:
                         return try await ModelDiscovery.copilot(environment: environment, connection: record)
+                            .models(now: now)
+                    case .mistralVibe:
+                        return try await ModelDiscovery.mistralVibe(environment: environment, connection: record)
                             .models(now: now)
                 }
             }

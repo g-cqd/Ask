@@ -12,6 +12,7 @@ public enum ProviderServer {
             case .anthropic: AnthropicClient.endpoint(environment: model.connection == nil ? environment : [:])
             case .codex: URL(string: "https://chatgpt.com")
             case .copilot: URL(string: CopilotProtocol.defaultAPI)
+            case .mistralVibe: URL(string: MistralVibeProtocol.apiBaseURL)
             case .agy: AgyCloud.baseURL
             case .apple: nil
             case .openAICompatible(_, let baseURL, _, _), .openAIResponses(_, let baseURL, _, _): baseURL

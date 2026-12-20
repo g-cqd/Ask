@@ -4,8 +4,8 @@ public import Foundation
 /// The Mistral Vibe CLI version sent in Mistral headers, refreshed at most hourly from the public Homebrew formula
 /// manifest and cached beside the credentials; falls back to ``known`` on any error or slow response.
 public struct VibeVersions: Sendable {
-    /// The newest Mistral Vibe version verified at build time (2026-12-08).
-    public static let known = "3.1.2"
+    /// The newest Mistral Vibe version verified at build time (2026-12-20).
+    public static let known = "3.2.1"
 
     /// The public Homebrew formula manifest naming the latest stable `mistral-vibe` release (~5 KB).
     static let service = URL.constant("https://formulae.brew.sh/api/formula/mistral-vibe.json")

@@ -8,6 +8,7 @@ extension ResolvedModel {
             case .codex: ProviderSettings.codex
             case .agy: ProviderSettings.agy
             case .copilot: CopilotProtocol.name
+            case .mistralVibe: MistralVibeProtocol.name
             case .apple: ProviderSettings.apple
             case .openAICompatible(let name, _, _, _), .openAIResponses(let name, _, _, _): name
         }

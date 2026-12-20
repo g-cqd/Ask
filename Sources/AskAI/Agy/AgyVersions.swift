@@ -10,11 +10,11 @@ public import Foundation
 public struct AgyVersions: Sendable {
     private let remote: RemoteVersion
 
-    /// The newest `agy` when ask was built (2026-12-08), used until a check succeeds.
-    public static let known = "1.5.26"
+    /// The newest `agy` when ask was built (2026-12-20), used until a check succeeds.
+    public static let known = "1.6.1"
 
-    /// The changelist `known` was built at, verified against the installed binary and HAR trace.
-    static let knownChangelist = 1_038_183_979
+    /// The changelist `known` was built at, verified against the installed binary and mitmproxy capture.
+    static let knownChangelist = 1_048_171_266
 
     /// The update service `agy` checks.
     static let service = URL.constant("https://antigravity-cli-auto-updater-974169037036.us-central1.run.app")

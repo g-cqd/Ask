@@ -34,7 +34,7 @@ public struct ProviderPreset: Sendable, Equatable {
             "mistral",
             "https://api.mistral.ai/v1",
             "MISTRAL_API_KEY",
-            login: "mistral-vibe",
+            login: "mistral",
             headers: ["user-agent": VibeSignIn.clientUserAgent]
         ),
         ProviderPreset("moonshotai", "https://api.moonshot.ai/v1", "MOONSHOT_API_KEY"),

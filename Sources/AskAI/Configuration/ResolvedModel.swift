@@ -12,6 +12,8 @@ public struct ResolvedModel: Sendable, Equatable {
         case agy
         /// Experimental VS Code-style GitHub Copilot account.
         case copilot
+        /// Mistral Vibe OIDC subscription account.
+        case mistralVibe
         /// Apple's on-device model, run in this process: no account, no key.
         case apple
         /// A server speaking OpenAI chat completions, at `baseURL`.

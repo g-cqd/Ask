@@ -6,6 +6,7 @@ extension ConnectionKind {
             case .codex: "codex"
             case .agy: "agy"
             case .copilot: CopilotProtocol.name
+            case .mistralVibe: MistralVibeProtocol.name
         }
     }
 }

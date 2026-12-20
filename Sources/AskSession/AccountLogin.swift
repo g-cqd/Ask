@@ -52,6 +52,7 @@ package struct AccountLogin: Sendable {
                     case "codex": .codex
                     case "agy": .agy
                     case CopilotProtocol.name: .copilot
+                    case MistralVibeProtocol.name: .mistralVibe
                     default: .anthropic
                 }
             return try NamedConnections.registry(environment: environment)
@@ -68,6 +69,7 @@ package struct AccountLogin: Sendable {
             case "codex": signIn = .codex(try await codex(device: request.method == .device))
             case "agy": signIn = .agy(try await agy())
             case CopilotProtocol.name: signIn = .copilot(try await copilot(file: store))
+            case MistralVibeProtocol.name: signIn = .mistralVibe(try await mistralVibe())
             case "spettro": return try await spettro(file: store)
             default: return try await vibe(file: store)
         }

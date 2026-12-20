@@ -14,6 +14,8 @@ extension CredentialFile {
                 return try loadAgy(connection: connection)?.accountEmail?.lowercased() == email.lowercased()
             case .copilot(let login):
                 return try loadCopilot(connection: connection)?.accountLogin?.lowercased() == login.lowercased()
+            case .mistralVibe(let subject):
+                return try loadMistralVibe(connection: connection)?.subject == subject
         }
     }
 }

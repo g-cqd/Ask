@@ -81,7 +81,7 @@ struct ProviderPresetTests {
             throws: ProviderSettingsError.notSignedIn(
                 provider: "mistral",
                 variable: "MISTRAL_API_KEY",
-                login: "mistral-vibe"
+                login: "mistral"
             )
         ) { try resolve(provider: "mistral") }
         #expect(throws: ProviderSettingsError.notSignedIn(provider: "spettro", variable: nil, login: "spettro")) {
@@ -179,7 +179,7 @@ struct ProviderPresetTests {
             let text = "\(error)"
             #expect(text.contains("groq,") || text.hasSuffix("groq"))
             #expect(text.contains("openrouter (needs $OPENROUTER_API_KEY)"))
-            #expect(text.contains("mistral (needs $MISTRAL_API_KEY or ask login mistral-vibe)"))
+            #expect(text.contains("mistral (needs $MISTRAL_API_KEY or ask login mistral)"))
             #expect(text.contains("spettro (needs ask login spettro)"))
         }
     }

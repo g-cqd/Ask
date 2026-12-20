@@ -49,7 +49,8 @@ public enum AgyRequestEncoder {
             case .disabled, .betweenTools, .budget, .adaptive:
                 throw .unsupportedProtocol("Antigravity")
         }
-        let contents = Content.all(in: request)
+        let targetModel = model
+        let contents = Content.all(in: request, targetModel: targetModel)
         var writer = JSONStreamWriter(capacity: 4_096)
         writer.object { writer in
             writer.field("project", project)

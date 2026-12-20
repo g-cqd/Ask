@@ -8,12 +8,19 @@ public struct OpenAIExchange: WireExchange {
     public let url: URL
     public let apiKey: String?
     public let headers: [String: String]
+    public let metadata: [String: String]?
 
-    /// An exchange targeting `baseURL/chat/completions` with `apiKey` and `headers`.
-    public init(baseURL: URL, apiKey: String? = nil, headers: [String: String] = [:]) {
+    /// An exchange targeting `baseURL/chat/completions` with `apiKey`, `headers`, and optional request `metadata`.
+    public init(
+        baseURL: URL,
+        apiKey: String? = nil,
+        headers: [String: String] = [:],
+        metadata: [String: String]? = nil
+    ) {
         self.url = baseURL.appending(path: "chat/completions")
         self.apiKey = apiKey
         self.headers = headers
+        self.metadata = metadata
     }
 
     public func makeRequest(_ request: ModelRequest) throws -> HTTPRequest {
@@ -22,7 +29,7 @@ public struct OpenAIExchange: WireExchange {
             url: url,
             apiKey: apiKey,
             headers: headers,
-            body: OpenAIRequestEncoder.encode(request)
+            body: OpenAIRequestEncoder.encode(request, metadata: metadata)
         )
     }
 }

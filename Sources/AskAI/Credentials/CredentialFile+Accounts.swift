@@ -9,6 +9,30 @@ extension CredentialFile {
     /// - Throws: a ``CredentialFileError`` when the file cannot be read, never mistaken for being signed out.
     public func signedInAccounts(environment: [String: String]) throws(CredentialFileError) -> [SignedInAccount] {
         let stored = try read()
+        var accounts = subscriptionAccounts(in: stored, environment: environment)
+        for name in (stored?.keys ?? [:]).keys.sorted() where name != Self.claudeKeyName {
+            accounts.append(SignedInAccount(target: name, provider: name, method: "API key"))
+        }
+        for preset in ProviderPreset.all {
+            guard let variable = preset.keyVariable, !(environment[variable] ?? "").isEmpty,
+                stored?.keys?[preset.name] == nil
+            else { continue }
+            accounts.append(
+                SignedInAccount(
+                    target: preset.name,
+                    provider: preset.name,
+                    method: "environment (\(variable))",
+                    removable: false
+                )
+            )
+        }
+        return accounts
+    }
+
+    private func subscriptionAccounts(
+        in stored: StoredCredentials?,
+        environment: [String: String]
+    ) -> [SignedInAccount] {
         var accounts: [SignedInAccount] = []
         if stored?.claude != nil {
             accounts.append(
@@ -43,19 +67,12 @@ extension CredentialFile {
                 )
             )
         }
-        for name in (stored?.keys ?? [:]).keys.sorted() where name != Self.claudeKeyName {
-            accounts.append(SignedInAccount(target: name, provider: name, method: "API key"))
-        }
-        for preset in ProviderPreset.all {
-            guard let variable = preset.keyVariable, !(environment[variable] ?? "").isEmpty,
-                stored?.keys?[preset.name] == nil
-            else { continue }
+        if stored?.mistralVibe != nil {
             accounts.append(
                 SignedInAccount(
-                    target: preset.name,
-                    provider: preset.name,
-                    method: "environment (\(variable))",
-                    removable: false
+                    target: MistralVibeProtocol.name,
+                    provider: MistralVibeProtocol.name,
+                    method: "Vibe subscription"
                 )
             )
         }
@@ -97,12 +114,15 @@ extension CredentialFile {
                 case "codex": stored.codex = nil
                 case "agy": stored.agy = nil
                 case CopilotProtocol.name: stored.copilot = nil
-                case "mistral-vibe": stored.keys?["mistral"] = nil
+                case MistralVibeProtocol.name:
+                    stored.mistralVibe = nil
+                    stored.keys?["mistral"] = nil
                 default: stored.keys?[target] = nil
             }
             let changed =
                 stored.claude != before.claude || stored.codex != before.codex || stored.agy != before.agy
-                || stored.copilot != before.copilot || stored.keys != before.keys
+                || stored.copilot != before.copilot || stored.mistralVibe != before.mistralVibe
+                || stored.keys != before.keys
             return (changed, changed)
         }
     }

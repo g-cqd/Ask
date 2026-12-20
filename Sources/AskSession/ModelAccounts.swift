@@ -16,6 +16,7 @@ enum ModelAccounts {
             case ProviderSettings.codex: return .codex
             case ProviderSettings.agy: return .agy
             case CopilotProtocol.name: return .copilot
+            case MistralVibeProtocol.name: return .mistralVibe
             default: return connections.first { $0.name == name }?.provider
         }
     }
@@ -46,6 +47,7 @@ enum ModelAccounts {
             let account = memory(environment: environment).account(for: model, kind: kind),
             account == ProviderSettings.anthropic || account == ProviderSettings.codex
                 || account == ProviderSettings.agy || account == CopilotProtocol.name
+                || account == MistralVibeProtocol.name
                 || connections.contains(where: { $0.name == account })
         else { return nil }
         return account

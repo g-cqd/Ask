@@ -161,6 +161,11 @@ enum ThinkingDiscovery {
                     (try? await ModelDiscovery.copilot(environment: environment, connection: model.connection)
                     .models(now: now))
                     .map { CatalogSnapshot(models: $0) }
+            case .mistralVibe:
+                snapshot =
+                    (try? await ModelDiscovery.mistralVibe(environment: environment, connection: model.connection)
+                    .models(now: now))
+                    .map { CatalogSnapshot(models: $0) }
             case .agy:
                 snapshot = try? await ModelDiscovery.agy(environment: environment, connection: model.connection)
                     .refreshed(now: now).snapshot
@@ -196,6 +201,12 @@ enum ThinkingDiscovery {
                             .cached(now: now)?
                             .first { $0.id == model.model }, []
                     )
+                case .mistralVibe:
+                    return (
+                        try ModelDiscovery.mistralVibe(environment: environment, connection: model.connection)
+                            .cached(now: now)?
+                            .first { $0.id == model.model }, []
+                    )
                 case .agy:
                     return (try cachedAgyModel(model, environment: environment, now: now), [])
                 case .openAICompatible, .apple: return (nil, [])
@@ -212,36 +223,5 @@ enum ThinkingDiscovery {
         chosen.contextWindow = model.contextWindow ?? descriptor.contextWindow
         chosen.maxOutputTokens = model.maxOutputTokens ?? descriptor.maxOutputTokens
         return chosen
-    }
-}
-
-extension ThinkingDiscovery {
-    /// An Antigravity model's cached descriptor; a variant (`<family>-<effort>`) with no levels of its own takes its family's, with its
-    /// own effort as the default.
-    fileprivate static func cachedAgyModel(
-        _ model: ResolvedModel,
-        environment: [String: String],
-        now: TimeInterval
-    ) throws -> CatalogModel? {
-        let catalog = ModelDiscovery.agy(environment: environment, connection: model.connection)
-        let direct = try catalog.cachedModel(model.model, now: now)
-        if let direct, !direct.reasoningLevels.isEmpty { return direct }
-        let base = AgyRequestEncoder.familyBase(of: model.model)
-        guard base != model.model, let family = try catalog.cachedModel(base, now: now), !family.reasoningLevels.isEmpty
-        else { return direct }
-        let suffix = String(model.model.dropFirst(base.count + 1))
-        return CatalogModel(
-            id: model.model,
-            contextWindow: direct?.contextWindow ?? family.contextWindow,
-            maxOutputTokens: direct?.maxOutputTokens ?? family.maxOutputTokens,
-            reasoningLevels: family.reasoningLevels,
-            defaultReasoningLevel: family.reasoningLevels.contains(suffix) ? suffix : family.defaultReasoningLevel,
-            supportsThinking: true,
-            thinkingModes: family.thinkingModes.isEmpty ? [.adaptive] : family.thinkingModes,
-            api: direct?.api,
-            acceptsImages: direct?.acceptsImages,
-            imageLimits: direct?.imageLimits,
-            unsuitable: direct?.unsuitable
-        )
     }
 }

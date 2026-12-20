@@ -12,7 +12,7 @@ enum ModelQualifier {
     static func providerNames(_ providers: ProviderSettings, environment: [String: String]) -> Set<String> {
         var names: Set<String> = [
             ProviderSettings.anthropic, ProviderSettings.codex, ProviderSettings.agy, ProviderSettings.apple,
-            CopilotProtocol.name
+            CopilotProtocol.name, MistralVibeProtocol.name
         ]
         names.formUnion(ProviderPreset.names)
         names.formUnion(providers.configuredNames)
@@ -46,12 +46,15 @@ enum ModelQualifier {
                 case .agy: try? ModelDiscovery.agy(environment: environment).cachedModel(model, now: now)
                 case .copilot:
                     (try? ModelDiscovery.copilot(environment: environment).cached(now: now))?.first { $0.id == model }
+                case .mistralVibe:
+                    (try? ModelDiscovery.mistralVibe(environment: environment).cached(now: now))?
+                        .first { $0.id == model }
                 default: nil
             }
         }
         let subscriptions: [(String, ResolvedModel.Provider)] = [
             (ProviderSettings.anthropic, .anthropic), (ProviderSettings.codex, .codex), (ProviderSettings.agy, .agy),
-            (CopilotProtocol.name, .copilot)
+            (CopilotProtocol.name, .copilot), (MistralVibeProtocol.name, .mistralVibe)
         ]
         for (name, kind) in subscriptions where has(name) {
             if let entry = cached(kind) { found.append((name, entry, kind)) }

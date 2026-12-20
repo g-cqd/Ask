@@ -36,7 +36,7 @@ struct AgyModelCatalogTests {
         let transport = SequencedTransport([.json(200, try Self.list())])
         let listing = try await catalog(transport).refreshed(now: 5_000)
         #expect(
-            ModelUsefulness.shown(listing.snapshot.models, onlyUseful: true).count == 21
+            ModelUsefulness.shown(listing.snapshot.models, onlyUseful: true).count == 13
                 && listing.snapshot.notices.isEmpty
         )
         #expect(listing.defaultModelID == "gemini-4-argon-medium")
@@ -45,7 +45,7 @@ struct AgyModelCatalogTests {
         #expect(sent.headers.contains { $0.name == "authorization" && $0.value == "Bearer at-ok" })
         #expect(
             try cacheFile.load(scope: scope(), now: 5_000).map { ModelUsefulness.shown($0, onlyUseful: true).count }
-                == 21
+                == 13
         )
     }
 
@@ -143,7 +143,7 @@ struct AgyModelCatalogTests {
             access: world.access(SequencedTransport([.json(500, "")]))
         )
         let listing = try await catalog.refreshed(now: 5_000)
-        #expect(ModelUsefulness.shown(listing.snapshot.models, onlyUseful: true).count == 21)
+        #expect(ModelUsefulness.shown(listing.snapshot.models, onlyUseful: true).count == 13)
         #expect(listing.snapshot.notices.count == 1 && listing.snapshot.notices[0].contains("could not be cached"))
     }
 

@@ -4,11 +4,11 @@ extension StoredCredentials {
     /// What the file holds where a secret is kept in the secret store.
     static let marker = "ask:keychain"
 
-    /// The names of the records present: `claude`, `codex`, `agy`, `copilot`, and `keys.<provider>` for each key.
+    /// The names of the records present: `claude`, `codex`, `agy`, `copilot`, `mistralVibe`, and `keys.<provider>` for each key.
     var recordNames: [String] {
         [
             claude.map { _ in "claude" }, codex.map { _ in "codex" }, agy.map { _ in "agy" },
-            copilot.map { _ in "copilot" }
+            copilot.map { _ in "copilot" }, mistralVibe.map { _ in "mistralVibe" }
         ]
         .compactMap { $0 } + (keys ?? [:]).keys.sorted().map { "keys." + $0 }
             + (mcp ?? [:]).keys.sorted().map { "mcp." + $0 }
@@ -26,6 +26,8 @@ extension StoredCredentials {
                     return fields
                 }
             case "copilot": return copilot.map { ["githubToken": $0.githubToken, "accessToken": $0.accessToken] }
+            case "mistralVibe":
+                return mistralVibe.map { ["accessToken": $0.accessToken, "refreshToken": $0.refreshToken] }
             default:
                 if name.hasPrefix("mcp.") {
                     return mcp?[String(name.dropFirst(4))]
@@ -62,6 +64,11 @@ extension StoredCredentials {
                 set(&record.githubToken, "githubToken")
                 set(&record.accessToken, "accessToken")
                 copilot = record
+            case "mistralVibe":
+                guard var record = mistralVibe else { return }
+                set(&record.accessToken, "accessToken")
+                set(&record.refreshToken, "refreshToken")
+                mistralVibe = record
             case let mcpName where mcpName.hasPrefix("mcp."):
                 let server = String(name.dropFirst(4))
                 if let token = fields["accessToken"] { mcp?[server]?.accessToken = token }

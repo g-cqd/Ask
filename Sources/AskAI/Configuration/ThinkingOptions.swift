@@ -21,7 +21,7 @@ public enum ThinkingOptions {
                 if descriptor?.api == "/v1/messages" { return choices(for: .anthropic, descriptor: descriptor) }
                 if descriptor?.api == "/responses" { return choices(for: .codex, descriptor: descriptor) }
                 return nil
-            case .openAICompatible, .apple:
+            case .openAICompatible, .mistralVibe, .apple:
                 return nil
             // An Antigravity family offers the efforts it has variants for; any other model is one effort, fixed by its id.
             case .agy:

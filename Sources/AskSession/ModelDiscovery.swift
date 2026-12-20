@@ -89,29 +89,27 @@ package enum ModelDiscovery {
         provider = picked.provider
         notices += picked.notices
         let selected = providers.selectedProvider(provider)
-        if selected == CopilotProtocol.name {
-            return try await resolveCopilot(
-                providers,
-                model: model,
-                environment: environment,
-                allowNetwork: allowNetwork,
-                notices: notices
-            )
+        let context = CatalogResolveContext(
+            providers: providers,
+            model: model,
+            environment: environment,
+            allowNetwork: allowNetwork
+        )
+        if let direct = try await resolveCatalogAccount(selected: selected, context: context, notices: notices) {
+            return direct
         }
         let (connection, found) = try registered(selected, environment: environment)
         notices += found
         let (aliases, aliasNotices) = try connectionAliases(connection, model: model, environment: environment)
         notices += aliasNotices
-        if connection?.provider == .copilot {
-            return try await resolveCopilot(
-                providers,
-                model: model,
-                environment: environment,
-                allowNetwork: allowNetwork,
-                notices: notices,
-                connection: connection,
-                aliases: aliases
-            )
+        if let named = try await resolveCatalogAccount(
+            selected: selected,
+            connection: connection,
+            aliases: aliases,
+            context: context,
+            notices: notices
+        ) {
+            return named
         }
         let resolve = resolver(
             providers,

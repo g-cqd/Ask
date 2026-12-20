@@ -34,6 +34,9 @@ extension ConnectionRegistry {
                     try defaultFile.loadCopilot().map { (true, $0.accountLogin.map { .copilot($0.lowercased()) }) } ?? (
                         false, nil
                     )
+            case .mistralVibe:
+                current =
+                    try defaultFile.loadMistralVibe().map { (true, .mistralVibe($0.subject)) } ?? (false, nil)
         }
         let normalized = identity.map(Self.normalized)
         if replace || !current.signedIn || (normalized != nil && normalized == current.identity) {
@@ -54,7 +57,7 @@ extension ConnectionRegistry {
             case .claude(let email): .claude(email.lowercased())
             case .agy(let email): .agy(email.lowercased())
             case .copilot(let login): .copilot(login.lowercased())
-            case .codex: identity
+            case .codex, .mistralVibe: identity
         }
     }
 
@@ -67,7 +70,7 @@ extension ConnectionRegistry {
                 guard let part = email.lowercased().split(separator: "@").first else { return nil }
                 local = part
             case .copilot(let login): local = Substring(login.lowercased())
-            case .codex: return nil
+            case .codex, .mistralVibe: return nil
         }
         let word = String(local.map { $0.isASCII && ($0.isLetter || $0.isNumber || "._-".contains($0)) ? $0 : "-" })
         let trimmed = word.drop { !($0.isLetter || $0.isNumber) }.prefix(48)
@@ -100,6 +103,7 @@ extension ConnectionRegistry {
                 case .codex(let credentials): try defaultFile.saveCodex(credentials)
                 case .agy(let credentials): try defaultFile.saveAgy(credentials)
                 case .copilot(let credentials): try defaultFile.saveCopilot(credentials)
+                case .mistralVibe(let credentials): try defaultFile.saveMistralVibe(credentials)
             }
         }
         return placement

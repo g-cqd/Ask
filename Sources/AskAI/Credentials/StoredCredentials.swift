@@ -11,13 +11,14 @@ struct StoredCredentials: Codable {
     var codex: CodexCredentials?
     var agy: AgyCredentials?
     var copilot: CopilotCredentials?
+    var mistralVibe: MistralVibeCredentials?
     var connection: ConnectionRecord?
     /// MCP servers' sign-ins, by server (roadmap 0067).
     var mcp: [String: MCPServerCredentials]?
     private var unknown: [String: [UInt8]] = [:]
 
     private enum CodingKeys: String, CodingKey {
-        case claude, keys, codex, agy, copilot, connection, mcp
+        case claude, keys, codex, agy, copilot, mistralVibe, connection, mcp
     }
 
     init() {}
@@ -49,6 +50,7 @@ struct StoredCredentials: Codable {
         values["codex"] = try codex.map { try encoder.encodeToBytes($0) }
         values["agy"] = try agy.map { try encoder.encodeToBytes($0) }
         values["copilot"] = try copilot.map { try encoder.encodeToBytes($0) }
+        values["mistralVibe"] = try mistralVibe.map { try encoder.encodeToBytes($0) }
         values["connection"] = try connection.map { try encoder.encodeToBytes($0) }
         values["mcp"] = try mcp.map { try encoder.encodeToBytes($0) }
         var writer = JSONStreamWriter(options: .rfc8259)

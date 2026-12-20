@@ -4,4 +4,5 @@ public enum AccountIdentity: Sendable, Equatable {
     case claude(String)
     case agy(String)
     case copilot(String)
+    case mistralVibe(String)
 }

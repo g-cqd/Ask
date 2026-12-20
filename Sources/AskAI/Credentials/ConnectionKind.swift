@@ -4,4 +4,5 @@ public enum ConnectionKind: String, Codable, Sendable, CaseIterable {
     case codex
     case agy
     case copilot = "copilot-vscode"
+    case mistralVibe = "mistral-vibe"
 }

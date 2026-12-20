@@ -36,7 +36,7 @@ extension ThinkingControl {
                     throw .unavailable(model: model.model, level: level, available: matching.reasoningLevels)
                 }
                 return level == .off ? .disabled : .effort(level)
-            case .openAICompatible: throw .unsupportedProtocol("OpenAI chat completions")
+            case .openAICompatible, .mistralVibe: throw .unsupportedProtocol("OpenAI chat completions")
             case .copilot:
                 guard let matching else { throw .missingCapabilities(model: model.model) }
                 if matching.api == "/v1/messages" {

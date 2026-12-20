@@ -21,7 +21,7 @@ extension ModelDiscovery {
     ) {
         let builtIn = [
             ProviderSettings.anthropic, ProviderSettings.codex, ProviderSettings.agy, ProviderSettings.apple,
-            CopilotProtocol.name
+            CopilotProtocol.name, MistralVibeProtocol.name
         ]
         guard !builtIn.contains(selected) else { return (nil, []) }
         let listing = try NamedConnections.registry(environment: environment).list()

@@ -3,15 +3,23 @@ extension ProviderSettings {
     func builtIn(_ name: String, model: String?, catalog: [CatalogModel]) throws(ProviderSettingsError)
         -> ResolvedModel?
     {
-        for reserved in [Self.anthropic, Self.codex, Self.agy, Self.apple, CopilotProtocol.name]
+        for reserved in [
+            Self.anthropic, Self.codex, Self.agy, Self.apple, CopilotProtocol.name, MistralVibeProtocol.name
+        ]
         where entries[reserved] != nil {
             throw .reservedName(reserved)
         }
         switch name {
             case Self.anthropic: return ResolvedModel(provider: .anthropic, model: model ?? Self.anthropicDefaultModel)
-            case Self.codex, CopilotProtocol.name:
+            case Self.codex, CopilotProtocol.name, MistralVibeProtocol.name:
                 guard let chosen = model ?? catalog.first?.id else { throw .noModel(provider: name) }
-                return Self.resolved(name == Self.codex ? .codex : .copilot, chosen, from: catalog)
+                let resolvedProvider: ResolvedModel.Provider =
+                    switch name {
+                        case Self.codex: .codex
+                        case CopilotProtocol.name: .copilot
+                        default: .mistralVibe
+                    }
+                return Self.resolved(resolvedProvider, chosen, from: catalog)
             case Self.agy:
                 guard let chosen = model else { throw .noModel(provider: name) }
                 return Self.resolved(.agy, chosen, from: catalog)

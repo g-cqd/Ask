@@ -31,14 +31,12 @@ struct AgyModelListTests {
         async throws
     {
         let list = try await recordedModels()
-        // Groups: the Argon, Flash 3.8, Claude and GPT-OSS agent models. Then the command model, the tiered models by tier name.
-        // Then the remaining thinking models, by id.
+        // Multi-variant effort families (Argon, Flash 3.8, Claude Opus/Sonnet 5.5) coalesce to one row per family
+        // while keeping their effort variants selectable via `--model <variant>` or `--all`.
         let expected = """
-            gemini-4-argon-medium gemini-4-argon-high gemini-4-argon-low gemini-3.8-flash-high gemini-3.8-flash-medium \
-            gemini-3.8-flash-low claude-opus-5-5-low claude-opus-5-5-medium claude-opus-5-5-high claude-sonnet-5-5-low \
-            claude-sonnet-5-5-medium claude-sonnet-5-5-high gpt-oss-120b-medium gemini-3-flash gemini-3.8-flash-tiered \
-            gemini-3.5-flash-lite gemini-2.5-flash gemini-2.5-flash-lite gemini-2.5-flash-thinking gemini-2.5-pro \
-            gemini-3.1-flash-lite
+            gemini-4-argon gemini-3.8-flash claude-opus-5-5 claude-sonnet-5-5 gpt-oss-120b-medium gemini-3-flash \
+            gemini-3.8-flash-tiered gemini-3.5-flash-lite gemini-2.5-flash gemini-2.5-flash-lite \
+            gemini-2.5-flash-thinking gemini-2.5-pro gemini-3.1-flash-lite
             """
         let names: [String] = expected.split(separator: " ").map { String($0) }  // apart: slow to type-check in #expect
         #expect(shown(list).map(\.id) == names)
