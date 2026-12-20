@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Aemi.git",
       "state" : {
-        "revision" : "e9da48d3d816d372d44ec8d3e27480f9d29c90c2",
-        "version" : "0.1.8"
+        "revision" : "0ad5f1dd5e4ec43387421b4cafb3c1de794c93ff",
+        "version" : "0.1.9"
       }
     },
     {
@@ -44,6 +44,15 @@
       "state" : {
         "revision" : "eaa5f84bbc610addd7c06d1267032c00f32e3674",
         "version" : "0.2.9"
+      }
+    },
+    {
+      "identity" : "aemilisp",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/g-cqd/AemiLisp.git",
+      "state" : {
+        "revision" : "829ee2e93c88513558137200ef9bf872515dd65e",
+        "version" : "0.2.0"
       }
     },
     {
@@ -92,6 +101,15 @@
       }
     },
     {
+      "identity" : "aemiseatbelt",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/g-cqd/AemiSeatbelt.git",
+      "state" : {
+        "revision" : "a20b0dc297e9ee64b35f5d5a8d5f73fc39cb1bf9",
+        "version" : "0.1.3"
+      }
+    },
+    {
       "identity" : "aemitextui",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiTextUI.git",
@@ -105,8 +123,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Contracts.git",
       "state" : {
-        "revision" : "57d69b55ef2a5858f6d96f164831e82731cd8975",
-        "version" : "0.1.1"
+        "revision" : "8c59e90a7572a20366a5f74de52eee77716fc737",
+        "version" : "0.2.8"
       }
     },
     {

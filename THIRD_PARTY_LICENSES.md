@@ -9,20 +9,20 @@ carry the same list as a CycloneDX SBOM (`*.sbom.cdx.json`).
 
 | Package | Version | Revision | Direct | License | Source |
 | --- | --- | --- | --- | --- | --- |
-| `aemi` | 0.1.8 | `e9da48d3d816` | yes | MIT | <https://github.com/g-cqd/Aemi.git> |
+| `aemi` | 0.1.9 | `0ad5f1dd5e4e` | yes | MIT | <https://github.com/g-cqd/Aemi.git> |
 | `aemihmmml` | 0.1.3 | `61e99b6b5cb7` | yes | MIT | <https://github.com/g-cqd/AemiHMMML.git> |
 | `aemihtml` | 0.1.4 | `a11d6db50889` | yes | MIT | <https://github.com/g-cqd/AemiHTML.git> |
 | `aemihttp` | 0.1.10 | `79e9dd73182b` | yes | MIT | <https://github.com/g-cqd/AemiHTTP.git> |
 | `aemijson` | 0.2.9 | `eaa5f84bbc61` | yes | MIT | <https://github.com/g-cqd/AemiJSON.git> |
-| `aemilisp` | 0.1.0 | `5a416a43e10c` | yes | MIT | <https://github.com/g-cqd/AemiLisp.git> |
+| `aemilisp` | 0.2.0 | `829ee2e93c88` | yes | MIT | <https://github.com/g-cqd/AemiLisp.git> |
 | `aemimarkdown` | 0.1.2 | `5057cfdca5e3` | yes | MIT | <https://github.com/g-cqd/AemiMarkdown.git> |
 | `aemimcp` | 0.1.2 | `cd7d7e9e2ed8` | yes | MIT | <https://github.com/g-cqd/AemiMCP.git> |
 | `aemimermaid` | 0.1.2 | `5ae365695fbf` | yes | MIT | <https://github.com/g-cqd/AemiMermaid.git> |
 | `aemiregex` | 0.1.2 | `9fd96954b941` | yes | MIT | <https://github.com/g-cqd/AemiRegex.git> |
 | `aemisearch` | 0.2.4 | `773938c17a63` | yes | MIT | <https://github.com/g-cqd/AemiSearch.git> |
-| `aemiseatbelt` | 0.1.0 | `fb43f24ca3eb` | yes | MIT | <https://github.com/g-cqd/AemiSeatbelt.git> |
+| `aemiseatbelt` | 0.1.3 | `a20b0dc297e9` | yes | MIT | <https://github.com/g-cqd/AemiSeatbelt.git> |
 | `aemitextui` | 0.1.1 | `6dc0697b35e7` | no | MIT | <https://github.com/g-cqd/AemiTextUI.git> |
-| `contracts` | 0.2.0 | `17f9ceec92b9` | yes | MIT | <https://github.com/g-cqd/Contracts.git> |
+| `contracts` | 0.2.8 | `8c59e90a7572` | yes | MIT | <https://github.com/g-cqd/Contracts.git> |
 | `obfuscation` | 0.1.2 | `81ce744f94de` | yes | MIT | <https://github.com/g-cqd/Obfuscation.git> |
 | `swift-argument-parser` | 1.8.2 | `6a52f3251125` | yes | Apache-2.0 WITH Swift-exception | <https://github.com/apple/swift-argument-parser.git> |
 | `swift-asn1` | 1.7.6 | `811e7af3a182` | no | Apache-2.0 | <https://github.com/apple/swift-asn1.git> |
