@@ -64,7 +64,9 @@ extension AgentConversation {
     }
 
     /// `/merge` (or `/close`) in thread `name`'s lane: merges it now with the unmerged threads under it, from the bottom up. A thread
-    /// stopped and not merged back, or brought back by a resume, merges on nothing else. Refused while any of them works.
+    /// stopped and not merged back, or brought back by a resume, merges on nothing else. Refused while any of them works — unless a
+    /// thread is already stuck in `.merging` (e.g., retrying a failing summary model), in which case `/close` / `/merge` cancels the
+    /// stalled summary and closes it immediately with its last reply.
     func mergeThread(_ name: String, update: @escaping @Sendable (ConversationUpdate) -> Void) {
         Task { await mergeNow(name, update: update) }
     }
@@ -79,7 +81,13 @@ extension AgentConversation {
             return say("\(name) was a subagent whose call has already ended; it cannot be merged.", false)
         }
         let group = threads.subtree(name)
-        let working = group.filter { threads.thread($0)?.state.isActive == true }
+        // A thread stuck in `.merging` (e.g. summary model retrying or hanging): cancel its summary task and close it immediately
+        // without asking the failing model again.
+        let stalledMerges = group.filter { threads.thread($0)?.state == .merging }
+        let working = group.filter {
+            let state = threads.thread($0)?.state
+            return state == .running || state == .waitingForApproval
+        }
         guard working.isEmpty else {
             let which = working.joined(separator: ", ")
             return say(
@@ -87,6 +95,12 @@ extension AgentConversation {
                     + "first (Ctrl+C in its lane), or let it finish, then /merge.",
                 true
             )
+        }
+        if !stalledMerges.isEmpty {
+            await threads.stop(group, holding: true)
+            defer { threads.release(group) }
+            await mergeTogether(group, skipSummary: true, update: update)
+            return
         }
         await threads.stop(group, holding: true)
         defer { threads.release(group) }
@@ -107,6 +121,9 @@ extension AgentConversation {
     }
 
     /// Writes thread's summary, gives it to its parent with a block there, closes it, and settles the parent.
+    ///
+    /// Always transitions the thread to `.merged` even when summary generation fails, throws, times out, or is cancelled:
+    /// a failing summary model must never leave a thread stuck open or uncloseable.
     private func merge(
         _ thread: ThreadTable.Thread,
         settlingParent: Bool = true,
@@ -120,41 +137,16 @@ extension AgentConversation {
         let question = merged.isEmpty ? "" : "What the threads merged into this one reported:" + merged.joined()
         var summary = ""
         if !skipSummary {
-            do {
-                // Each thread or subagent writes its summary on its own model's loop, as it worked.
-                let loop = try await loopForThread(thread)
-                // threads.summaryInstructions, then what the thread.merge hook point adds.
-                let point = ThreadMerge(name: name, parent: thread.parent)
-                let added =
-                    [current.withLock { $0.settings.configuration.threads.value.summaryAddition }].compactMap { $0 }
-                    + (await loop.mergeInstructions(point))
-                let addition = added.isEmpty ? nil : added.joined(separator: "\n\n")
-                // A thread holds its parent's conversation before its task; a subagent starts with its task alone.
-                let boundary = threads.isSubagent(name) ? nil : ThreadScope.summaryBoundary(task: thread.prompt)
-                let written = try await loop.aside(
-                    question,
-                    over: thread.recorder.tree,
-                    instruction: AgentLoop.mergeInstruction(adding: addition, boundary: boundary)
-                )
-                usage.withLock { $0.addBeside(written.usage) }
-                update(.status(usage.withLock { $0.compact }))
-                summary = await loop.mergedSummary(point, written.answer)
-            } catch {
-                update(
-                    .thread(
-                        id: name,
-                        .notice(
-                            "\(name) could not write its summary: \(error). Its last reply goes instead.",
-                            isError: true
-                        )
-                    )
-                )
-            }
+            summary = await writeMergeSummary(
+                for: thread,
+                question: question,
+                update: update
+            )
         }
         if summary.allSatisfy(\.isWhitespace) {
             summary = (Self.lastAnswer(in: thread.recorder.tree) ?? "") + merged.joined()
         }
-        threads.setState(name, .merged)
+        guard threads.markMerged(name) else { return }
         recordMerged(name, summary: summary, into: thread.parent.flatMap { threads.thread($0)?.recorder })
         // A subagent's summary is its call's result, or, when the call did not wait, a message that reaches its parent as a job's
         // end does (ADR-0172); a thread's goes with what its parent is sent next.
@@ -174,6 +166,57 @@ extension AgentConversation {
         update(thread.parent.map { .thread(id: $0, block) } ?? block)
         update(.runners(threads.runners))
         if settlingParent, let parent = thread.parent { await settle(parent, update: update) }
+    }
+
+    /// Runs the summary model call once without multi-attempt retry waits (and cancellable via `stopThread`), returning `""` on any
+    /// failure so the caller always falls back to the thread's last reply and closes the thread.
+    private func writeMergeSummary(
+        for thread: ThreadTable.Thread,
+        question: String,
+        update: @escaping @Sendable (ConversationUpdate) -> Void
+    ) async -> String {
+        let name = thread.name
+        let summaryTask = Task<String, Never> {
+            do {
+                let loop = try await self.loopForThread(thread).withoutRetries()
+                let point = ThreadMerge(name: name, parent: thread.parent)
+                let added =
+                    [self.current.withLock { $0.settings.configuration.threads.value.summaryAddition }]
+                    .compactMap { $0 }
+                    + (await loop.mergeInstructions(point))
+                let addition = added.isEmpty ? nil : added.joined(separator: "\n\n")
+                let boundary = self.threads.isSubagent(name) ? nil : ThreadScope.summaryBoundary(task: thread.prompt)
+                let written = try await loop.aside(
+                    question,
+                    over: thread.recorder.tree,
+                    instruction: AgentLoop.mergeInstruction(adding: addition, boundary: boundary)
+                )
+                self.usage.withLock { $0.addBeside(written.usage) }
+                update(.status(self.usage.withLock { $0.compact }))
+                return await loop.mergedSummary(point, written.answer)
+            } catch {
+                update(
+                    .thread(
+                        id: name,
+                        .notice(
+                            "\(name) could not write its summary: \(error). Closed with its last reply instead.",
+                            isError: true
+                        )
+                    )
+                )
+                return ""
+            }
+        }
+        let handle = Task<Void, Never> {
+            await withTaskCancellationHandler {
+                _ = await summaryTask.value
+            } onCancel: {
+                summaryTask.cancel()
+            }
+        }
+        threads.attachMergeTask(handle, to: name)
+        defer { threads.clearMergeTask(handle, from: name) }
+        return await summaryTask.value
     }
 
     /// The text of the last reply in `tree`, nil when it has none.

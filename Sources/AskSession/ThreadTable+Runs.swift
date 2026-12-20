@@ -23,6 +23,34 @@ extension ThreadTable {
         }
     }
 
+    /// Records the summary task while thread `name` is `.merging` so Ctrl+C, `/close`, or shutdown can cancel it.
+    func attachMergeTask(_ task: Task<Void, Never>, to name: String) {
+        state.withLock { state in
+            guard state.threads[name]?.state == .merging else { return }
+            state.threads[name]?.task = task
+        }
+    }
+
+    /// Clears the recorded merge task once summary generation completes or cancels.
+    func clearMergeTask(_ task: Task<Void, Never>, from name: String) {
+        state.withLock { state in
+            if state.threads[name]?.task == task {
+                state.threads[name]?.task = nil
+            }
+        }
+    }
+
+    /// Transitions `name` to `.merged` atomically; returns `true` only for the first caller so two concurrent closes never emit
+    /// duplicate merge records or blocks.
+    func markMerged(_ name: String) -> Bool {
+        state.withLock { state in
+            guard let current = state.threads[name], current.state != .merged else { return false }
+            state.threads[name]?.state = .merged
+            state.threads[name]?.task = nil
+            return true
+        }
+    }
+
     /// Thread `name`'s run ended as `outcome`, returning any steering messages that arrived between the loop's last check and here so
     /// the caller can start a follow-up run instead of silently dropping them.
     @discardableResult

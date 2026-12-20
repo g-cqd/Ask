@@ -24,6 +24,28 @@ extension AgentLoop {
         return bounded + "\n\nThe person also asks of every summary: " + addition
     }
 
+    /// A copy of this loop that fails fast without retry backoff or offline waits (used for non-blocking merge summaries so a
+    /// failing provider closes the thread immediately instead of stalling in `.merging`).
+    public func withoutRetries() -> AgentLoop {
+        AgentLoop(
+            provider: provider,
+            tools: tools,
+            settings: settings,
+            context: context,
+            retry: RetryPolicy(
+                maximumAttempts: 1,
+                baseDelay: .zero,
+                maximumDelay: .zero,
+                maximumRequestedDelay: .zero
+            ),
+            clock: clock,
+            hooks: hooks,
+            network: nil,
+            networkWait: .zero,
+            handover: nil
+        )
+    }
+
     /// The answer to `question` over `tree`'s context (none before a session starts), and what the request spent.
     ///
     /// The request carries the tools' definitions, as every request of the conversation does: a provider refuses a history of tool
