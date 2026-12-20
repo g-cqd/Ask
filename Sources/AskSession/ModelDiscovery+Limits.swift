@@ -19,10 +19,7 @@ extension ModelDiscovery {
     static func registered(_ selected: String, environment: [String: String]) throws -> (
         ConnectionRecord?, [String]
     ) {
-        let builtIn = [
-            ProviderSettings.anthropic, ProviderSettings.codex, ProviderSettings.agy, ProviderSettings.apple,
-            CopilotProtocol.name, MistralVibeProtocol.name
-        ]
+        let builtIn = ProviderSettings.reservedNames
         guard !builtIn.contains(selected) else { return (nil, []) }
         let listing = try NamedConnections.registry(environment: environment).list()
         return (listing.records.first { $0.name == selected.lowercased() }, listing.notices)
@@ -123,6 +120,7 @@ extension ModelDiscovery {
         switch initial.provider {
             case .anthropic: withAnthropicLimits(initial, environment: environment, notices: notices)
             case .apple: withAppleLimits(initial, notices: notices)
+            case .basalt: (initial, notices)
             case .agy:
                 try withListedLimits(initial, resolve: resolve, notices: notices) {
                     try agy(environment: environment, connection: initial.connection)

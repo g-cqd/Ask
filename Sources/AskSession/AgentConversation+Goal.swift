@@ -2,6 +2,7 @@ internal import AemiRuntime
 internal import AemiSearch
 internal import AskAI
 internal import AskAgentCore
+internal import AskBasalt
 internal import AskTUI
 internal import Foundation
 internal import Synchronization
@@ -51,8 +52,20 @@ extension AgentConversation {
         )
     }
 
-    /// One request to the provider's cheap model (the session's model when it lists none).
+    /// One request to `basalt.goalJudge` when configured locally (with JSON Schema constrained decoding), else the
+    /// provider's cheap model (the session's model when it lists none).
     private func judgeGoal(_ question: String, settings: RunSettings) async -> String? {
+        let basalt = settings.configuration.basalt.value
+        if let localModel = basalt.goalJudge, BasaltCatalog.resolve(localModel, in: basalt) != nil {
+            let reply = await OneShotReply.text(
+                question,
+                by: BasaltProvider(section: basalt, jsonSchema: Self.goalJudgeSchema),
+                model: localModel,
+                maxTokens: 400,
+                within: .seconds(30)
+            )
+            if let reply, !reply.allSatisfy(\.isWhitespace) { return reply }
+        }
         let provider = settings.model.connection?.name ?? settings.model.providerName
         let listed = await ModelChoices.listed(provider: provider, environment: LaunchEnvironment.values)
         var model = settings.model
@@ -63,12 +76,16 @@ extension AgentConversation {
         }
         return await OneShotReply.text(
             question,
-            by: makeProvider(model, transport: AemiHTTPTransport.shared),
+            by: makeProvider(model, transport: AemiHTTPTransport.shared, basalt: basalt),
             model: model.model,
             maxTokens: 400,
             within: .seconds(60)
         )
     }
+
+    /// JSON Schema for Basalt's grammar-constrained local `/goal` evaluation.
+    private static let goalJudgeSchema =
+        #"{"type":"object","properties":{"met":{"type":"boolean"},"impossible":{"type":"boolean"},"reason":{"type":"string"}},"required":["met","reason"]}"#
 
     /// The session's recent entries as text, oldest first, the most recent kept whole up to ``goalRecentCharacters``.
     private func recentForJudge() -> String {

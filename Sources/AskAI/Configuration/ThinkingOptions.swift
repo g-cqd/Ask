@@ -23,6 +23,8 @@ public enum ThinkingOptions {
                 return nil
             case .openAICompatible, .mistralVibe, .bedrockConverse, .apple:
                 return nil
+            case .basalt:
+                return descriptor?.supportsThinking == true ? choices(for: .anthropic, descriptor: descriptor) : nil
             case .anthropicCustom:
                 return choices(for: .anthropic, descriptor: descriptor)
             case .googleGenerativeAI:

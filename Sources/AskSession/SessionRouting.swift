@@ -21,6 +21,7 @@ enum SessionRouting {
             case .copilot: name = CopilotProtocol.name
             case .mistralVibe: name = MistralVibeProtocol.name
             case .apple: name = ProviderSettings.apple
+            case .basalt: name = ProviderSettings.basalt
             case .openAICompatible(let value, _, _, _, _, _),
                 .openAIResponses(let value, _, _, _, _),
                 .anthropicCustom(let value, _, _, _, _),

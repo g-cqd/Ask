@@ -17,6 +17,7 @@ extension ResolvedModel {
             case .copilot: return "copilot-vscode/\(model)"
             case .mistralVibe: return "\(MistralVibeProtocol.name)/\(model)"
             case .apple: return "apple/\(model)"
+            case .basalt: return "basalt/\(model)"
             case .anthropic: return model
         }
     }

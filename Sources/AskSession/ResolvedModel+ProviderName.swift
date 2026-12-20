@@ -10,6 +10,7 @@ extension ResolvedModel {
             case .copilot: CopilotProtocol.name
             case .mistralVibe: MistralVibeProtocol.name
             case .apple: ProviderSettings.apple
+            case .basalt: ProviderSettings.basalt
             case .openAICompatible(let name, _, _, _, _, _),
                 .openAIResponses(let name, _, _, _, _),
                 .anthropicCustom(let name, _, _, _, _),

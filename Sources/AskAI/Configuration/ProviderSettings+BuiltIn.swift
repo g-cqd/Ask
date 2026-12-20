@@ -22,6 +22,9 @@ extension ProviderSettings {
                 guard let chosen = model else { throw .noModel(provider: name) }
                 return Self.resolved(.agy, chosen, from: catalog)
             case Self.apple: return Self.resolved(.apple, model ?? Self.appleModel, from: catalog)
+            case Self.basalt:
+                guard let chosen = model ?? catalog.first?.id else { throw .noModel(provider: name) }
+                return Self.resolved(.basalt, chosen, from: catalog)
             default: return nil
         }
     }

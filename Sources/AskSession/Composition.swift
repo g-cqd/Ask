@@ -4,6 +4,7 @@ internal import AemiJSON
 internal import AskAI
 internal import AskAgentCore
 internal import AskApple
+internal import AskBasalt
 internal import AskTools
 internal import Foundation
 
@@ -75,8 +76,8 @@ func requireSignIn(for model: ResolvedModel, transport: any HTTPTransport) async
                     connection: model.connection
                 )
                 .credentials(now: Date().timeIntervalSince1970)
-            case .apple, .openAICompatible, .openAIResponses, .anthropicCustom, .googleGenerativeAI, .azureOpenAI,
-                .bedrockConverse, .vertexAI:
+            case .apple, .basalt, .openAICompatible, .openAIResponses, .anthropicCustom, .googleGenerativeAI,
+                .azureOpenAI, .bedrockConverse, .vertexAI:
                 return
         }
     } catch {
@@ -91,7 +92,11 @@ func requireSignIn(for model: ResolvedModel, transport: any HTTPTransport) async
 }
 
 /// The loop's provider for `resolved`, sending through `transport`.
-func makeProvider(_ resolved: ResolvedModel, transport: any HTTPTransport) -> any ModelProvider {
+func makeProvider(
+    _ resolved: ResolvedModel,
+    transport: any HTTPTransport,
+    basalt: BasaltSection = BasaltSection()
+) -> any ModelProvider {
     switch resolved.provider {
         case .anthropic:
             claudeProvider(resolved, transport: transport)
@@ -99,6 +104,7 @@ func makeProvider(_ resolved: ResolvedModel, transport: any HTTPTransport) -> an
             codexProvider(resolved, transport: transport)
         case .agy: agyProvider(resolved, transport: transport)
         case .apple: AppleProvider()
+        case .basalt: BasaltProvider(section: basalt)
         case .copilot:
             CopilotProvider(
                 client: CopilotClient(

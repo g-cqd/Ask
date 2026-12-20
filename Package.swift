@@ -43,6 +43,7 @@ let package = Package(
         .package(url: "https://github.com/g-cqd/AemiSearch.git", from: "0.2.4"),
         .package(url: "https://github.com/g-cqd/Aemi.git", from: "0.1.10"),
         .package(url: "https://github.com/g-cqd/AemiHTTP.git", from: "0.1.12"),
+        .package(url: "https://github.com/g-cqd/Basalt.git", from: "0.3.4", traits: []),
         .package(url: "https://github.com/g-cqd/Obfuscation.git", from: "0.1.2"),
         .package(url: "https://github.com/swiftlang/swift-subprocess.git", .upToNextMinor(from: "1.0.2")),
         .package(url: "https://github.com/apple/swift-argument-parser.git", .upToNextMinor(from: "1.8.2"))
@@ -51,7 +52,6 @@ let package = Package(
         .target(
             name: "AskCore",
             dependencies: [.product(name: "AemiJSON", package: "AemiJSON")],
-            path: "Sources/AskCore",
             swiftSettings: packageSettings
         ),
         .target(
@@ -71,7 +71,6 @@ let package = Package(
                 .product(name: "AemiHMMMLCore", package: "AemiHMMML"), .product(name: "AemiTOML", package: "AemiHMMML"),
                 .product(name: "AemiYAML", package: "AemiHMMML")
             ],
-            path: "Sources/AskAgentCore",
             swiftSettings: packageSettings
         ),
         .target(
@@ -85,19 +84,27 @@ let package = Package(
                 .product(name: "ObfuscationRuntime", package: "Obfuscation"),
                 .product(name: "AemiRegex", package: "AemiRegex"), .product(name: "AemiRuntime", package: "Aemi")
             ],
-            path: "Sources/AskAI",
             swiftSettings: packageSettings
         ),
         .target(
             name: "AskApple",
             dependencies: ["AskAI", "AskAgentCore", .product(name: "AemiJSON", package: "AemiJSON")],
-            path: "Sources/AskApple",
+            swiftSettings: packageSettings
+        ),
+        .target(
+            name: "AskBasalt",
+            dependencies: [
+                "AskAI", "AskAgentCore",
+                .product(name: "BasaltCore", package: "Basalt"),
+                .product(name: "BasaltEngine", package: "Basalt"),
+                .product(name: "BasaltFormats", package: "Basalt"),
+                .product(name: "AemiJSON", package: "AemiJSON")
+            ],
             swiftSettings: packageSettings
         ),
         .target(
             name: "AskMCP",
             dependencies: ["AskAI", .product(name: "AemiMCP", package: "AemiMCP")],
-            path: "Sources/AskMCP",
             swiftSettings: packageSettings
         ),
         .target(
@@ -114,7 +121,6 @@ let package = Package(
                 .product(name: "AemiIO", package: "Aemi"), .product(name: "AemiRuntime", package: "Aemi"),
                 .product(name: "Subprocess", package: "swift-subprocess")
             ],
-            path: "Sources/AskTools",
             swiftSettings: packageSettings
         ),
         .target(
@@ -136,14 +142,13 @@ let package = Package(
                 .product(name: "AemiRegex", package: "AemiRegex"), .product(name: "AemiText", package: "Aemi"),
                 .product(name: "AemiJSON", package: "AemiJSON"), .product(name: "AemiLexers", package: "Aemi")
             ],
-            path: "Sources/AskTUI",
             swiftSettings: packageSettings
         ),
         .target(
             name: "AskSession",
             dependencies: [
                 .product(name: "AemiSearch", package: "AemiSearch"), .product(name: "Contracts", package: "Contracts"),
-                "AskAI", "AskAgentCore", "AskApple", "AskCore", "AskGateway", "AskTools", "AskTUI",
+                "AskAI", "AskAgentCore", "AskApple", "AskBasalt", "AskCore", "AskGateway", "AskTools", "AskTUI",
                 .product(name: "AemiMCP", package: "AemiMCP"), .product(name: "AemiJSON", package: "AemiJSON"),
                 .product(name: "TerminalKitInput", package: "TerminalKit"),
                 .product(name: "AemiRuntime", package: "Aemi")
@@ -176,8 +181,8 @@ let package = Package(
         .executableTarget(
             name: "ask",
             dependencies: [
-                "AskSession", "AskACP", "AskAI", "AskAgentCore", "AskApple", "AskCodemode", "AskCore", "AskGateway",
-                "AskTools", "AskTUI", .product(name: "AemiJSON", package: "AemiJSON"),
+                "AskSession", "AskACP", "AskAI", "AskAgentCore", "AskApple", "AskBasalt", "AskCodemode", "AskCore",
+                "AskGateway", "AskTools", "AskTUI", .product(name: "AemiJSON", package: "AemiJSON"),
                 .product(name: "ArgumentParser", package: "swift-argument-parser")
             ],
             path: "Sources/ask",
@@ -195,7 +200,6 @@ let package = Package(
                 "AskCore", .product(name: "AemiJSON", package: "AemiJSON"),
                 .product(name: "AemiRegex", package: "AemiRegex")
             ],
-            path: "Tests/AskCoreTests",
             swiftSettings: packageSettings
         ),
         .testTarget(
@@ -205,13 +209,20 @@ let package = Package(
                 .product(name: "AemiJSON", package: "AemiJSON"), .product(name: "AemiTestKit", package: "Aemi"),
                 .product(name: "AemiSearch", package: "AemiSearch")
             ],
-            path: "Tests/AskAgentCoreTests",
             swiftSettings: packageSettings
         ),
         .testTarget(
             name: "AskAppleTests",
             dependencies: ["AskApple", "AskAI", "AskAgentCore"],
-            path: "Tests/AskAppleTests",
+            swiftSettings: packageSettings
+        ),
+        .testTarget(
+            name: "AskBasaltTests",
+            dependencies: [
+                "AskBasalt", "AskAI", "AskAgentCore",
+                .product(name: "BasaltEngine", package: "Basalt"),
+                .product(name: "AemiJSON", package: "AemiJSON")
+            ],
             swiftSettings: packageSettings
         ),
         .testTarget(
@@ -221,7 +232,6 @@ let package = Package(
                 .product(name: "HTTPClient", package: "AemiHTTP"),
                 .product(name: "HTTPDeflate", package: "AemiHTTP")
             ],
-            path: "Tests/AskAITests",
             swiftSettings: packageSettings
         ),
         .testTarget(
@@ -229,7 +239,6 @@ let package = Package(
             dependencies: [
                 "AskMCP", "AskAI", .product(name: "AemiMCP", package: "AemiMCP")
             ],
-            path: "Tests/AskMCPTests",
             exclude: ["Fixtures"],
             swiftSettings: packageSettings
         ),
@@ -239,7 +248,6 @@ let package = Package(
                 "AskCodemode", .product(name: "AemiJSON", package: "AemiJSON"),
                 .product(name: "AemiJSONRPC", package: "AemiJSON")
             ],
-            path: "Tests/AskCodemodeTests",
             swiftSettings: packageSettings
         ),
         .testTarget(
@@ -248,13 +256,11 @@ let package = Package(
                 "AskACP", "AskTUI", .product(name: "AemiJSON", package: "AemiJSON"),
                 .product(name: "AemiJSONRPC", package: "AemiJSON")
             ],
-            path: "Tests/AskACPTests",
             swiftSettings: packageSettings
         ),
         .testTarget(
             name: "AskGatewayTests",
             dependencies: ["AskGateway", "AskCore", .product(name: "AemiJSON", package: "AemiJSON")],
-            path: "Tests/AskGatewayTests",
             swiftSettings: packageSettings
         ),
         .testTarget(
@@ -265,7 +271,6 @@ let package = Package(
                 .product(name: "AemiSearch", package: "AemiSearch"),
                 .product(name: "AemiVector", package: "AemiSearch"), .product(name: "AemiTestKit", package: "Aemi")
             ],
-            path: "Tests/AskSessionTests",
             swiftSettings: packageSettings
         ),
         .testTarget(
@@ -276,7 +281,6 @@ let package = Package(
                 .product(name: "AemiTestKit", package: "Aemi"), .product(name: "AemiRegex", package: "AemiRegex"),
                 .product(name: "AemiJSON", package: "AemiJSON"), .product(name: "AemiJSONRPC", package: "AemiJSON")
             ],
-            path: "Tests/AskToolsTests",
             swiftSettings: packageSettings
         ),
         .testTarget(
@@ -293,7 +297,6 @@ let package = Package(
                 .product(name: "TerminalKitMarkdown", package: "TerminalKit"),
                 .product(name: "AemiMarkdown", package: "AemiMarkdown")
             ],
-            path: "Tests/AskTUITests",
             swiftSettings: packageSettings
         )
     ]

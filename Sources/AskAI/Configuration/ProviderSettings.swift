@@ -20,9 +20,12 @@ public struct ProviderSettings: Sendable, Equatable {
     public static let apple = "apple"
     /// The on-device model's id: the only one.
     public static let appleModel = "on-device"
+    /// The built-in local Basalt provider name: in-process GGUF / MLX inference on Apple Silicon.
+    public static let basalt = "basalt"
+
     /// All built-in provider names that cannot be redefined in `providers.json` or `ask login custom`.
     public static let reservedNames: [String] = [
-        anthropic, codex, agy, apple, CopilotProtocol.name, MistralVibeProtocol.name
+        anthropic, codex, agy, apple, basalt, CopilotProtocol.name, MistralVibeProtocol.name
     ]
 
     /// The protocols a configured provider may name besides Anthropic's, which is built in.

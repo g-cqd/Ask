@@ -14,7 +14,7 @@ public enum ProviderServer {
             case .copilot: URL(string: CopilotProtocol.defaultAPI)
             case .mistralVibe: URL(string: MistralVibeProtocol.apiBaseURL)
             case .agy: AgyCloud.baseURL
-            case .apple: nil
+            case .apple, .basalt: nil
             case .openAICompatible(_, let baseURL, _, _, _, _),
                 .openAIResponses(_, let baseURL, _, _, _),
                 .anthropicCustom(_, let baseURL, _, _, _),

@@ -1,6 +1,7 @@
 internal import AskAI
 internal import AskAgentCore
 internal import AskApple
+internal import AskBasalt
 internal import AskTUI
 internal import Foundation
 
@@ -150,6 +151,10 @@ enum ModelChoices {
         }
         if AppleModel.availability().isAvailable {
             listings.append(Listing(provider: ProviderSettings.apple) { [AppleModel.catalogEntry] })
+        }
+        let basaltModels = BasaltCatalog.models(for: ModelDiscovery.basaltSection(environment: environment))
+        if !basaltModels.isEmpty {
+            listings.append(Listing(provider: ProviderSettings.basalt) { basaltModels })
         }
         return listings
     }

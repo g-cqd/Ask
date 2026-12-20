@@ -61,6 +61,7 @@ extension ThinkingControl {
                 }
                 return .effort(level)
             case .apple: throw .unsupportedProtocol("the on-device model")
+            case .basalt: return .effort(level)
         }
     }
 

@@ -168,57 +168,6 @@ extension AgentConversation {
         if settlingParent, let parent = thread.parent { await settle(parent, update: update) }
     }
 
-    /// Runs the summary model call once without multi-attempt retry waits (and cancellable via `stopThread`), returning `""` on any
-    /// failure so the caller always falls back to the thread's last reply and closes the thread.
-    private func writeMergeSummary(
-        for thread: ThreadTable.Thread,
-        question: String,
-        update: @escaping @Sendable (ConversationUpdate) -> Void
-    ) async -> String {
-        let name = thread.name
-        let summaryTask = Task<String, Never> {
-            do {
-                let loop = try await self.loopForThread(thread).withoutRetries()
-                let point = ThreadMerge(name: name, parent: thread.parent)
-                let added =
-                    [self.current.withLock { $0.settings.configuration.threads.value.summaryAddition }]
-                    .compactMap { $0 }
-                    + (await loop.mergeInstructions(point))
-                let addition = added.isEmpty ? nil : added.joined(separator: "\n\n")
-                let boundary = self.threads.isSubagent(name) ? nil : ThreadScope.summaryBoundary(task: thread.prompt)
-                let written = try await loop.aside(
-                    question,
-                    over: thread.recorder.tree,
-                    instruction: AgentLoop.mergeInstruction(adding: addition, boundary: boundary)
-                )
-                self.usage.withLock { $0.addBeside(written.usage) }
-                update(.status(self.usage.withLock { $0.compact }))
-                return await loop.mergedSummary(point, written.answer)
-            } catch {
-                update(
-                    .thread(
-                        id: name,
-                        .notice(
-                            "\(name) could not write its summary: \(error). Closed with its last reply instead.",
-                            isError: true
-                        )
-                    )
-                )
-                return ""
-            }
-        }
-        let handle = Task<Void, Never> {
-            await withTaskCancellationHandler {
-                _ = await summaryTask.value
-            } onCancel: {
-                summaryTask.cancel()
-            }
-        }
-        threads.attachMergeTask(handle, to: name)
-        defer { threads.clearMergeTask(handle, from: name) }
-        return await summaryTask.value
-    }
-
     /// The text of the last reply in `tree`, nil when it has none.
     static func lastAnswer(in tree: SessionTree) -> String? {
         for entry in tree.context().reversed() {

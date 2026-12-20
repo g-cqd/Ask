@@ -5,6 +5,7 @@ internal import AemiJSON
 internal import AskAI
 internal import AskAgentCore
 internal import AskApple
+internal import AskBasalt
 internal import AskTools
 internal import Foundation
 
@@ -125,47 +126,33 @@ func makeLoop(
     reportEvent: (@Sendable (AgentEvent) -> Void)? = nil,
     skillShelf: SkillShelf? = nil
 ) throws -> AgentLoop {
-    // The agent tool only where agents.enabled is on and something can start one (roadmap 0063): off, no request carries it.
     let startSubagent = run.configuration.agents.value.isEnabled ? startSubagent : nil
-    let workingDirectory = run.workspace
-    let resolved = run.model
-    let limits = run.limits
-    let sandbox = run.sandbox
-    let skills = SkillBook(run.configuration, workingDirectory: workingDirectory)
-    // The conversation's shelf holds what was read now, and the tool serves it, so a skill trusted later loads (AgentConversation
-    // +SkillTrust).
+    let skills = SkillBook(run.configuration, workingDirectory: run.workspace)
     skillShelf?.replace(skills.catalog, knownSources: skills.knownSources)
     let skillTool = skills.tool.map { tool in skillShelf.map { SkillTool(shelf: $0) } ?? tool }
     let agent = settings(
-        for: resolved,
-        workingDirectory: workingDirectory,
+        for: run.model,
+        workingDirectory: run.workspace,
         followedBy: (skills.block.map { [$0] } ?? []) + ProjectInstructions.promptBlocks(files),
-        limits: limits,
-        sandbox: sandbox,
+        limits: run.limits,
+        sandbox: run.sandbox,
         thinking: run.thinking
     )
     // The person's own agent definitions, then the project's they trusted, which a call may name (roadmap 0063 phase 3).
-    let definitions =
-        startSubagent == nil
-        ? []
-        : agentDefinitions(
-            workspace: workingDirectory,
-            otherHarnesses: run.configuration.agents.value.readsOtherHarnesses
+    let tools = try buildToolRegistry(
+        ToolRegistryInputs(
+            run: run,
+            jobs: jobs,
+            lists: lists,
+            skillTool: skillTool,
+            currentSession: currentSession,
+            askPerson: askPerson,
+            startSubagent: startSubagent,
+            messenger: messenger,
+            keepTools: keepTools,
+            dropTools: dropTools,
+            live: live
         )
-    let offered: [any Tool] =
-        FileTools.all(mediaDecoderExecutable: BinaryIdentity.running()?.path) + [
-            BashTool(jobs: jobs, commandEnvironment: run.commandEnvironment), JobActionTool(jobs: jobs),
-            TasksTool(board: lists.board, notes: lists.ideas), FetchTool()
-        ] + (currentSession.map { [SessionSearchTool(currentSession: $0)] } ?? []) + (skillTool.map { [$0] } ?? [])
-        + (askPerson == nil ? [] : [QuestionTool()]) + codemodeTools(run.configuration)
-        + (startSubagent == nil ? [] : [AgentTool(definitions: definitions)])
-    // A definition's subagent keeps only the tools it names (minus any it denies), and no server's unless named; every
-    // run may write to the others, which grants nothing (ADR-0172).
-    let kept = filterTools(offered, keeping: keepTools, dropping: dropTools)
-    let tools = try ToolRegistry(
-        kept + (messenger == nil ? [] : [MessageTool()]),
-        live: keepTools == nil ? live : nil,
-        busy: { !jobs.running.isEmpty }
     )
     let context = ToolContext(
         workingDirectory: workingDirectory,
@@ -182,20 +169,27 @@ func makeLoop(
         startSubagent: startSubagent,
         messenger: messenger
     )
+    let basalt = run.configuration.basalt.value
+    let primary = deferringThinking(
+        makeProvider(resolved, transport: transport, basalt: basalt),
+        run: run,
+        limit: agent.maximumTokens
+    )
     return AgentLoop(
-        provider: deferringThinking(makeProvider(resolved, transport: transport), run: run, limit: agent.maximumTokens),
+        provider: primary,
         tools: tools,
         settings: agent,
         context: context,
         hooks: checkHooks(run.configuration.hooks.value, tools: tools, context: context, reportEvent: reportEvent)
             + extraHooks,
         // Offline, a failed request waits for the network instead of spending its retries (roadmap 0141).
-        network: SystemNetworkPath()
+        network: SystemNetworkPath(),
+        compactionProvider: localCompactionProvider(for: basalt)
     )
 }
 
 /// Filters `offered` by a definition's optional allowlist and explicit deny list.
-private func filterTools(_ offered: [any Tool], keeping keep: Set<String>?, dropping drop: Set<String>) -> [any Tool] {
+func filterTools(_ offered: [any Tool], keeping keep: Set<String>?, dropping drop: Set<String>) -> [any Tool] {
     offered.filter { tool in
         let name = tool.definition.name
         return (keep?.contains(name) ?? true) && !drop.contains(name)

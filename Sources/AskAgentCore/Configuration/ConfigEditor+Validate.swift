@@ -37,6 +37,7 @@ extension ConfigEditor {
             case "agents": known = Set(AgentsSection.keys)
             case "jobs": known = Set(JobsSection.keys)
             case "gateway": known = Set(GatewaySection.keys)
+            case "basalt": known = Set(BasaltSection.keys)
             case "environment": known = Set(EnvironmentSection.keys)
             case "mcp": return Self.strippedServers(object, path: path, warnings: &warnings)
             default: return value

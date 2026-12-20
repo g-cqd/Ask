@@ -164,6 +164,19 @@ extension AgentLoop {
             request.messages.append(ModelMessage(role: .user, blocks: [.text(instruction)]))
         }
         try refuseIfClearlyTooLong(request)
+        if let local = compactionProvider {
+            var handed = request
+            handed.model = local.model
+            handed.tools = []
+            handed.thinking = nil
+            var localLoop = withoutRetries()
+            localLoop.provider = local.provider
+            if let reply = try? await localLoop.stream(handed, events: { _ in }),
+                !Self.text(of: reply).allSatisfy(\.isWhitespace)
+            {
+                return reply
+            }
+        }
         return try await stream(request) { event in
             if case .retrying = event { events(event) }
         }

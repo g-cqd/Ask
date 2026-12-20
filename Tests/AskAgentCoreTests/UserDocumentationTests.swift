@@ -24,7 +24,7 @@ struct UserDocumentationTests {
             ("top level", ConfigurationFile.keys), ("ui", UISection.keys), ("skills", SkillsSection.keys),
             ("sandbox", SandboxSection.keys), ("threads", ThreadsSection.keys),
             ("environment", EnvironmentSection.keys), ("mcp", MCPServerSetting.keys), ("policy", PolicySection.keys),
-            ("gateway", GatewaySection.keys)
+            ("gateway", GatewaySection.keys), ("basalt", BasaltSection.keys)
         ]
         for (section, keys) in sections {
             let missing = keys.filter { !page.contains("`\($0)`") }

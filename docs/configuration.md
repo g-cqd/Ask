@@ -408,6 +408,23 @@ refused. The gateway is not available yet; these keys are read and checked, so a
 | `key` | none | The gateway's public key, 32 bytes in base64. A gateway holding another key is refused, so a machine pretending to be it learns nothing. |
 | `folders` | none | The folders a controller may start a new session in, absolute or under `~/`. None allows none. |
 
+### `basalt`
+
+In-process local GGUF / MLX inference on Apple Silicon via Basalt (no HTTP server, no network, no API key). Weights load lazily on the first request and stay unloaded while ask is idle. Your own file only: a project's file that sets `basalt` is refused.
+
+| Key | Default | What it does |
+|---|---|---|
+| `modelsDir` | `"~/.cache/basalt/models"` | Directory scanned for local `.gguf` files and MLX directories (symlinks escaping the directory are ignored). |
+| `models` | none | Named local models mapped to `.gguf` files or MLX directories (absolute or under `~/`), offered under the `basalt` provider. |
+| `defaultModel` | first configured or discovered model | Default local model id when using `--provider basalt` without an explicit `--model`. |
+| `maxLoadedModels` | `1` | Maximum number of local Basalt models kept resident in RAM at once (1 to 8; LRU eviction). |
+| `idleUnloadSeconds` | `300` | Seconds of inactivity before an idle local model is unloaded from RAM (`0` disables idle unload). |
+| `kvCache` | `"q4"` | KV-cache precision for in-process Basalt sessions: `"fp16"`, `"q8"`, `"q4"`, or `"tq4"`. |
+| `threadNames` | none | Local Basalt model id (optionally `"model:profile"`, e.g. `"qwen3-4b:fast"`) handed thread and conversation naming. |
+| `threadSummaries` | none | Local Basalt model id handed thread merge summaries (and automatic fallback when a cloud summary fails). |
+| `goalJudge` | none | Local Basalt model id handed `/goal` evaluation instead of calling a cloud model. |
+| `compaction` | none | Local Basalt model id handed context compaction summaries. |
+
 ### `openers`
 
 What a link you click opens with (roadmap 0216, ADR-0148). Your own file only: a project's file that sets `openers` is refused. With

@@ -16,6 +16,8 @@ public struct ResolvedModel: Sendable, Equatable {
         case mistralVibe
         /// Apple's on-device model, run in this process: no account, no key.
         case apple
+        /// In-process Basalt local GGUF / MLX inference on Apple Silicon: no account, no key, no server.
+        case basalt
         /// A server speaking OpenAI chat completions, at `baseURL`.
         case openAICompatible(
             name: String,

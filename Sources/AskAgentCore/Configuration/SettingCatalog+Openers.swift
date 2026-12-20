@@ -6,7 +6,7 @@ extension SettingCatalog {
 extension SettingCatalog {
     /// Every setting but the openers', section by section.
     static let beforeOpeners =
-        top + ui + sandbox + approvals + hooks + threads + agents + skills + environment + jobs + gateway
+        top + ui + sandbox + approvals + hooks + threads + agents + skills + environment + jobs + gateway + basalt
 }
 
 extension SettingCatalog {

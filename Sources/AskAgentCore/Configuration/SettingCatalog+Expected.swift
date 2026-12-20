@@ -10,7 +10,7 @@ extension SettingCatalog {
     // @dl:accept -- every configuration section is decoded, layered and compared by the same idiom; the keys are the data
     static let sections: Set<String> = [
         "sandbox", "ui", "ui.fold", "skills", "approvals", "hooks", "threads", "agents", "environment", "mcp",
-        "openers", "jobs", "gateway"
+        "openers", "jobs", "gateway", "basalt"
     ]
 
     /// The structured settings' values, which their kind alone does not say.
@@ -35,7 +35,8 @@ extension SettingCatalog {
         "ui.historyLimit": "a whole number of 1 or more, or null for no limit",
         "jobs.keepFinished": "a whole number of 0 or more, or null for no limit",
         "openers.rules": "a list of rules, each with a match and an app or a command",
-        "gateway.folders": "a list of paths, absolute or under ~/"
+        "gateway.folders": "a list of paths, absolute or under ~/",
+        "basalt.models": "a map of model names to .gguf file or MLX directory paths, absolute or under ~/"
     ]
     // @dl:enable near-clone
 

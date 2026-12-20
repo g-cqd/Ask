@@ -2,6 +2,7 @@ internal import ArgumentParser
 internal import AskAI
 internal import AskAgentCore
 internal import AskApple
+internal import AskBasalt
 internal import AskSession
 internal import Foundation
 
@@ -57,6 +58,8 @@ struct ModelsCommand: AsyncParsableCommand {
                 ModelTable.print(CatalogSnapshot(models: models), defaultFirst: false, showAll: all)
             } else if connection == ProviderSettings.apple {
                 showApple()
+            } else if connection == ProviderSettings.basalt {
+                showBasalt(environment: environment)
             } else if [ProviderSettings.anthropic, "claude"].contains(connection) {
                 try await show(anthropic: nil, environment: environment, now: now)
             } else {
@@ -67,8 +70,7 @@ struct ModelsCommand: AsyncParsableCommand {
 
     /// The registered connection called `name`, nil when none is: the name is then a provider's.
     private func registered(_ name: String, environment: [String: String]) throws -> ConnectionRecord? {
-        guard name != ProviderSettings.codex, name != ProviderSettings.agy, name != ProviderSettings.apple,
-            name != CopilotProtocol.name, name != MistralVibeProtocol.name,
+        guard !ProviderSettings.reservedNames.contains(name),
             let canonical = ConnectionRecord.canonical(name)
         else { return nil }
         let listing = try NamedConnections.registry(environment: environment).list()
@@ -81,6 +83,20 @@ struct ModelsCommand: AsyncParsableCommand {
         ModelTable.print(CatalogSnapshot(models: [AppleModel.catalogEntry]), defaultFirst: true, showAll: all)
         if let variant = AppleModel.variantName { print("Variant on this Mac: \(variant).") }
         if case .unavailable(let reason) = AppleModel.availability() { print("Unavailable now: \(reason).") }
+    }
+
+    /// Local Basalt models configured in `config.json` (`basalt.models`) or discovered in `basalt.modelsDir`.
+    private func showBasalt(environment: [String: String]) {
+        let path = askConfigDirectory(environment: environment) + "/config.json"
+        let section = (try? ConfigurationFile.load(path))?.basalt ?? BasaltSection()
+        let models = BasaltCatalog.models(for: section)
+        if models.isEmpty {
+            print(
+                "No local Basalt models found. Add entries to `basalt.models` in \(path) or place .gguf / MLX models in \(section.resolvedModelsDirectory.path)."
+            )
+            return
+        }
+        ModelTable.print(CatalogSnapshot(models: models), defaultFirst: true, showAll: all)
     }
 
     private func show(codex record: ConnectionRecord?, now: Double) async throws {

@@ -16,6 +16,14 @@ extension ModelDiscovery {
         context: CatalogResolveContext,
         notices: [String]
     ) async throws -> (model: ResolvedModel, notices: [String])? {
+        if connection == nil, selected == ProviderSettings.basalt {
+            return try resolveBasalt(
+                context.providers,
+                model: context.model,
+                environment: context.environment,
+                notices: notices
+            )
+        }
         if connection?.provider == .copilot || (connection == nil && selected == CopilotProtocol.name) {
             return try await resolveCopilot(
                 context.providers,

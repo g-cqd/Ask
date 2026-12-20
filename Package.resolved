@@ -1,6 +1,15 @@
 {
-  "originHash" : "2e1b61638062c3d89ffdd67474e3ef5655f5339525e93ee1c90b6c882f911a94",
+  "originHash" : "a64c2eb9d5843a76076118f7b95780857da266de31fa1027f600c04d72b9c9f5",
   "pins" : [
+    {
+      "identity" : "abysm",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/g-cqd/Abysm.git",
+      "state" : {
+        "revision" : "89803faeedd538aa46e810b02821d126f4cf0d15",
+        "version" : "0.1.2"
+      }
+    },
     {
       "identity" : "aemi",
       "kind" : "remoteSourceControl",
@@ -119,6 +128,15 @@
       }
     },
     {
+      "identity" : "basalt",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/g-cqd/Basalt.git",
+      "state" : {
+        "revision" : "e56757bbc13447d791008a7564824a9a86a8034a",
+        "version" : "0.3.4"
+      }
+    },
+    {
       "identity" : "contracts",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Contracts.git",
@@ -188,6 +206,15 @@
       "state" : {
         "revision" : "d9acf0253296504eb10d8f961ed79b8dddf83ac2",
         "version" : "1.8.0"
+      }
+    },
+    {
+      "identity" : "swift-jinja",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/huggingface/swift-jinja",
+      "state" : {
+        "revision" : "1e4d0dc69f7ec1277131fb3853808229c5991825",
+        "version" : "2.5.2"
       }
     },
     {

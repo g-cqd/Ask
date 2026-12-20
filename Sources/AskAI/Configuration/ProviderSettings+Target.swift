@@ -40,11 +40,7 @@ extension ProviderSettings {
         storedKeys: () throws(CredentialFileError) -> [String: String] = { [:] }
     ) throws(ProviderSettingsError) -> Listing? {
         let name = selectedProvider(provider)
-        if [Self.anthropic, Self.codex, Self.agy, Self.apple, CopilotProtocol.name, MistralVibeProtocol.name]
-            .contains(name)
-        {
-            return nil
-        }
+        if Self.reservedNames.contains(name) { return nil }
         let target = try target(name, environment: environment, storedKeys: storedKeys)
         let (url, key) = try endpoint(of: target, environment: environment, storedKeys: storedKeys)
         let headers = Self.mergeHeaders(preset: target.preset?.headers, configured: target.entry.headers)

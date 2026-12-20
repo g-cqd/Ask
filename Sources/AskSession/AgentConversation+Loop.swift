@@ -1,5 +1,6 @@
 internal import AskAI
 internal import AskAgentCore
+internal import AskBasalt
 internal import AskTUI
 internal import AskTools
 internal import Foundation
@@ -221,6 +222,7 @@ func runInteractive(
         }
         conversation.stopPeerMesh()
         await conversation.stopThreads()
+        await BasaltModelHost.shared.unloadAll()
         await jobs.stopAll()
         await mcp.stop()
         if exit == .quit { conversation.printResumeCommand() }

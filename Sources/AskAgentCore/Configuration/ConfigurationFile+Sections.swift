@@ -34,6 +34,7 @@ extension ConfigurationFile {
         "approvals": .declared(\.approvals),
         "hooks": .declared(\.hooks), "threads": .declared(\.threads), "agents": .declared(\.agents),
         "openers": .declared(\.openers), "jobs": .declared(\.jobs), "gateway": .declared(\.gateway),
+        "basalt": .declared(\.basalt),
         "policy": .declared(\.policy),
         "environment": .declared(\.environment),
         "mcp": SectionKey(

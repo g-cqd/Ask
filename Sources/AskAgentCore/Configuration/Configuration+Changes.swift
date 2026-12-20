@@ -29,6 +29,7 @@ extension Configuration {
         compare("agents", previous.agents, agents)
         compare("jobs", previous.jobs, jobs)
         compare("gateway", previous.gateway, gateway)
+        compare("basalt", previous.basalt, basalt)
         compare("openers", previous.openers, openers)
         compare("policy", previous.policy, policy)
         compare("sandbox", previous.sandbox, sandbox)

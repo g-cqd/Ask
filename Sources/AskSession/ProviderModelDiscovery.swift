@@ -42,7 +42,7 @@ package enum ProviderModelDiscovery {
     /// The catalog of the provider a resolved model goes to, or nil for a provider with its own catalog.
     static func catalog(for resolved: ResolvedModel, environment: [String: String]) -> ProviderModelCatalog? {
         switch resolved.provider {
-            case .anthropic, .codex, .agy, .apple, .copilot, .mistralVibe,
+            case .anthropic, .codex, .agy, .apple, .basalt, .copilot, .mistralVibe,
                 .anthropicCustom, .googleGenerativeAI, .azureOpenAI, .bedrockConverse, .vertexAI:
                 nil
             case .openAICompatible(let name, let baseURL, let apiKey, _, let headers, _),

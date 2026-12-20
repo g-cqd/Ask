@@ -14,6 +14,8 @@ public struct AgentLoop: Sendable {
     let clock: any Clock<Duration>
     /// Where a change made during a turn is offered to it; nil for a loop that keeps its settings.
     var handover: LoopHandover?
+    /// Optional dedicated provider + model handed compaction summaries (e.g., an in-process Basalt local model).
+    var compactionProvider: (provider: any ModelProvider, model: String)?
     /// The system's route to the network, checked when a request fails (roadmap 0141); nil never waits.
     let network: (any NetworkPath)?
     /// The longest a request waits for the network to come back.
@@ -68,9 +70,11 @@ public struct AgentLoop: Sendable {
         // @dl:accept -- three types' defaulted inputs and their assignments (the loop's, its settings', a tool's context): no shared contract
         networkWait: Duration = .seconds(300),
         // @dl:accept -- the same initializer tails, matched against AgentSettings' and ToolContext's
-        handover: LoopHandover? = nil
+        handover: LoopHandover? = nil,
+        compactionProvider: (provider: any ModelProvider, model: String)? = nil
     ) {
         self.handover = handover
+        self.compactionProvider = compactionProvider
         self.network = network
         self.networkWait = networkWait
         self.hooks = hooks

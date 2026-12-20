@@ -170,7 +170,7 @@ enum ThinkingDiscovery {
                 snapshot = try? await ModelDiscovery.agy(environment: environment, connection: model.connection)
                     .refreshed(now: now).snapshot
             case .openAICompatible, .anthropicCustom, .googleGenerativeAI, .azureOpenAI, .bedrockConverse, .vertexAI,
-                .apple:
+                .apple, .basalt:
                 snapshot = nil
         }
         return snapshot?.models.first { $0.id == model.model }
@@ -211,7 +211,7 @@ enum ThinkingDiscovery {
                 case .agy:
                     return (try cachedAgyModel(model, environment: environment, now: now), [])
                 case .openAICompatible, .anthropicCustom, .googleGenerativeAI, .azureOpenAI, .bedrockConverse,
-                    .vertexAI, .apple:
+                    .vertexAI, .apple, .basalt:
                     return (nil, [])
             }
         } catch { return (nil, ["Thinking catalog not used: \(error)"]) }

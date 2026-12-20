@@ -10,10 +10,7 @@ internal import Foundation
 enum ModelQualifier {
     /// Every name that can start `provider/model`.
     static func providerNames(_ providers: ProviderSettings, environment: [String: String]) -> Set<String> {
-        var names: Set<String> = [
-            ProviderSettings.anthropic, ProviderSettings.codex, ProviderSettings.agy, ProviderSettings.apple,
-            CopilotProtocol.name, MistralVibeProtocol.name
-        ]
+        var names = Set(ProviderSettings.reservedNames)
         names.formUnion(ProviderPreset.names)
         names.formUnion(providers.configuredNames)
         names.formUnion(Array((try? CredentialFile.standard(environment: environment).loadKeys().keys) ?? [:].keys))
