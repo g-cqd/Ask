@@ -21,7 +21,14 @@ enum SessionRouting {
             case .copilot: name = CopilotProtocol.name
             case .mistralVibe: name = MistralVibeProtocol.name
             case .apple: name = ProviderSettings.apple
-            case .openAICompatible(let value, _, _, _), .openAIResponses(let value, _, _, _): name = value
+            case .openAICompatible(let value, _, _, _, _, _),
+                .openAIResponses(let value, _, _, _, _),
+                .anthropicCustom(let value, _, _, _, _),
+                .googleGenerativeAI(let value, _, _, _, _),
+                .azureOpenAI(let value, _, _, _, _, _, _, _),
+                .bedrockConverse(let value, _, _, _, _),
+                .vertexAI(let value, _, _, _, _, _, _):
+                name = value
         }
         return SessionDestination(
             connectionID: SessionDestination.providerPrefix + name,

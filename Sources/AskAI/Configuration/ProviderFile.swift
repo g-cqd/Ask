@@ -49,10 +49,7 @@ public enum ProviderFile {
     ) throws(Failure) -> String {
         let lowered = name.lowercased()
         guard PlainToken.word(lowered, length: 1 ... 64, lowercase: true) else { throw .invalidName }
-        let reserved = [
-            ProviderSettings.anthropic, ProviderSettings.codex, ProviderSettings.agy, ProviderSettings.apple,
-            CopilotProtocol.name, "claude"
-        ]
+        let reserved = ProviderSettings.reservedNames + ["claude"]
         guard !reserved.contains(lowered), ProviderPreset.named(lowered) == nil else { throw .reservedName(lowered) }
         let trimmed = baseURL.hasSuffix("/") ? String(baseURL.dropLast()) : baseURL
         guard let url = URL(string: trimmed) else { throw .refusedEndpoint("it is not a URL") }

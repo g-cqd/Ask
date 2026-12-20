@@ -75,7 +75,9 @@ func requireSignIn(for model: ResolvedModel, transport: any HTTPTransport) async
                     connection: model.connection
                 )
                 .credentials(now: Date().timeIntervalSince1970)
-            case .apple, .openAICompatible, .openAIResponses: return
+            case .apple, .openAICompatible, .openAIResponses, .anthropicCustom, .googleGenerativeAI, .azureOpenAI,
+                .bedrockConverse, .vertexAI:
+                return
         }
     } catch {
         if let connection = model.connection, case CodexAccessError.signedOut = error {
@@ -113,24 +115,29 @@ func makeProvider(_ resolved: ResolvedModel, transport: any HTTPTransport) -> an
                     connection: resolved.connection
                 )
             )
-        case .openAICompatible(let name, let baseURL, let apiKey, let headers):
+        case .openAICompatible(let name, let baseURL, let apiKey, let auth, let headers, let compat):
             OpenAICompatibleProvider(
                 transport: transport,
                 baseURL: baseURL,
                 apiKey: apiKey,
+                auth: auth,
                 headers: headers,
+                compat: compat,
                 vibeVersions: name == "mistral"
                     ? VibeVersions.beside(NamedConnections.file(for: resolved.connection), transport: transport) : nil
             )
-        case .openAIResponses(_, let baseURL, let apiKey, let headers):
+        case .openAIResponses(_, let baseURL, let apiKey, let auth, let headers):
             ResponsesProvider(
                 client: ResponsesClient(
                     transport: transport,
                     baseURL: baseURL,
                     apiKey: apiKey,
+                    auth: auth,
                     headers: headers
                 )
             )
+        case .anthropicCustom, .googleGenerativeAI, .azureOpenAI, .bedrockConverse, .vertexAI:
+            makeGatewayProvider(for: resolved.provider, transport: transport)
     }
 }
 

@@ -6,18 +6,21 @@ public struct ResponsesExchange: WireExchange {
 
     public let url: URL
     public let apiKey: String?
+    public let auth: ProviderAuthScheme
     public let headers: [String: String]
     public let dialect: ResponsesDialect
 
-    /// An exchange targeting `baseURL/responses` with `apiKey`, `headers`, and `dialect`.
+    /// An exchange targeting `baseURL/responses` with `apiKey`, `auth`, `headers`, and `dialect`.
     public init(
         baseURL: URL,
         apiKey: String? = nil,
+        auth: ProviderAuthScheme = .bearer,
         headers: [String: String] = [:],
         dialect: ResponsesDialect = .standard
     ) {
         self.url = baseURL.appending(path: "responses")
         self.apiKey = apiKey
+        self.auth = auth
         self.headers = headers
         self.dialect = dialect
     }
@@ -27,6 +30,7 @@ public struct ResponsesExchange: WireExchange {
         return ProviderEndpoint.makeRequest(
             url: url,
             apiKey: apiKey,
+            auth: auth,
             headers: headers,
             body: ResponsesRequestEncoder.encode(request, dialect: dialect)
         )

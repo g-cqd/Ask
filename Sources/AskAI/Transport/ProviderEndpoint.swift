@@ -32,23 +32,44 @@ struct ProviderEndpoint: Sendable {
         self.headers = headers
     }
 
-    /// Builds the wire ``HTTPRequest`` for `body`, applying defaults and replacing any header named in `headers`.
+    /// Builds the wire ``HTTPRequest`` for `body`, applying defaults, `auth` scheme, and replacing any safe header named in `headers`.
     static func makeRequest(
         url: URL,
         apiKey: String?,
+        auth: ProviderAuthScheme = .bearer,
         headers: [String: String],
         body: [UInt8]
     ) -> HTTPRequest {
+        var finalURL = url
         var fields: [(name: String, value: String)] = [
             ("content-type", "application/json"), ("accept", "text/event-stream"), ("accept-encoding", "gzip")
         ]
-        if let apiKey, !apiKey.isEmpty { fields.append(("authorization", "Bearer \(apiKey)")) }
-        for (name, value) in headers.sorted(by: { $0.key < $1.key }) {
+        if let apiKey, !apiKey.isEmpty {
+            switch auth {
+                case .bearer:
+                    fields.append(("authorization", "Bearer \(apiKey)"))
+                case .header(let headerName):
+                    if AemiHTTPTransport.isSafeHeader(name: headerName, value: apiKey) {
+                        fields.append((headerName.lowercased(), apiKey))
+                    }
+                case .query(let param):
+                    if var components = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+                        var items = components.queryItems ?? []
+                        items.append(URLQueryItem(name: param, value: apiKey))
+                        components.queryItems = items
+                        if let updated = components.url { finalURL = updated }
+                    }
+                case .none:
+                    break
+            }
+        }
+        for (name, value) in headers.sorted(by: { $0.key < $1.key })
+        where AemiHTTPTransport.isSafeHeader(name: name, value: value) {
             let lower = name.lowercased()
             fields.removeAll { $0.name.lowercased() == lower }
             fields.append((name: lower, value: value))
         }
-        return HTTPRequest(url: url, method: "POST", headers: fields, body: body, allowsRedirects: false)
+        return HTTPRequest(url: finalURL, method: "POST", headers: fields, body: body, allowsRedirects: false)
     }
 
     /// Sends `body` as a server-sent-events request and streams what `decoder` makes of the answer.

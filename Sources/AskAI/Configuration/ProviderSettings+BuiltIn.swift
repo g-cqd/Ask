@@ -3,9 +3,7 @@ extension ProviderSettings {
     func builtIn(_ name: String, model: String?, catalog: [CatalogModel]) throws(ProviderSettingsError)
         -> ResolvedModel?
     {
-        for reserved in [
-            Self.anthropic, Self.codex, Self.agy, Self.apple, CopilotProtocol.name, MistralVibeProtocol.name
-        ]
+        for reserved in Self.reservedNames
         where entries[reserved] != nil {
             throw .reservedName(reserved)
         }

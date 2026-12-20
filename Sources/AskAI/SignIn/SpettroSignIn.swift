@@ -46,6 +46,11 @@ public struct SpettroSignIn: KeySignIn {
             )
             .succeeded()
         let link = try SignInURL.browser(reply.decode(Initiated.self).browser_url, field: "browser_url")
+        let host = link.host()?.lowercased() ?? ""
+        let baseHost = base.host()?.lowercased() ?? ""
+        guard host == "spettro.app" || host.hasSuffix(".spettro.app") || host == baseHost else {
+            throw .untrustedURL("browser_url")
+        }
         return SignInStart(session: sessionID, url: link, window: .seconds(600), interval: .seconds(2))
     }
 

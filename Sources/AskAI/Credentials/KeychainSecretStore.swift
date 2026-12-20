@@ -59,6 +59,7 @@ public struct KeychainSecretStore: SecretStore {
         var attributes = base(account, forAdding: true)
         attributes[kSecValueData] = data
         attributes[kSecAttrLabel] = "ask credentials"
+        attributes[kSecAttrAccessible] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
         let add = SecItemAdd(attributes as CFDictionary, nil)
         guard add == errSecSuccess else { throw .failed(status: add) }
     }

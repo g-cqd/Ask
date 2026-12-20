@@ -74,6 +74,12 @@ extension ProviderSettings {
     /// The configured provider or preset called `name`.
     /// - Throws: ``ProviderSettingsError/unknownProvider(_:known:)``, ``ProviderSettingsError/incomplete(provider:field:)``
     ///   or ``ProviderSettingsError/unsupportedAPI(provider:api:)``.
+    /// Supported custom-endpoint protocols in `providers.json`.
+    static let supportedCustomAPIs: Set<String> = [
+        openAICompletions, openAIResponses, anthropicMessages, googleGenerativeAI,
+        azureOpenAICompletions, azureOpenAIResponses, bedrockConverse, vertexGemini, vertexAnthropic
+    ]
+
     func target(
         _ name: String,
         environment: [String: String],
@@ -85,13 +91,43 @@ extension ProviderSettings {
         }
         let api = entry.api ?? (preset != nil ? Self.openAICompletions : nil)
         guard let api else { throw .incomplete(provider: name, field: "api") }
-        guard api == Self.openAICompletions || api == Self.openAIResponses else {
+        guard Self.supportedCustomAPIs.contains(api) else {
             throw .unsupportedAPI(provider: name, api: api)
         }
-        guard let baseURL = entry.baseUrl ?? preset?.address(environment: environment) else {
+        let derivedBaseURL: String? =
+            entry.baseUrl
+            ?? preset?.address(environment: environment)
+            ?? Self.defaultBaseURL(forAPI: api, region: entry.region, project: entry.project)
+        guard let baseURL = derivedBaseURL else {
             throw .incomplete(provider: name, field: "baseUrl")
         }
         return Target(name: name, entry: entry, preset: preset, api: api, baseURL: baseURL)
+    }
+
+    private static func defaultBaseURL(forAPI api: String, region: String?, project: String?) -> String? {
+        switch api {
+            case googleGenerativeAI:
+                return "https://generativelanguage.googleapis.com/v1beta"
+            case bedrockConverse:
+                let r = region ?? "us-east-1"
+                guard isValidCloudRegion(r) else { return nil }
+                return "https://bedrock-runtime.\(r).amazonaws.com"
+            case vertexGemini, vertexAnthropic:
+                let r = region ?? (api == vertexAnthropic ? "us-east5" : "global")
+                guard isValidCloudRegion(r) else { return nil }
+                if r == "global" { return "https://aiplatform.googleapis.com/v1" }
+                return "https://\(r)-aiplatform.googleapis.com/v1"
+            default:
+                return nil
+        }
+    }
+
+    /// Strict cloud region allowlist (`us-east-1`, `europe-west4`, `global`) preventing hostname injection.
+    public static func isValidCloudRegion(_ value: String) -> Bool {
+        if value == "global" { return true }
+        guard value.utf8.count >= 4, value.utf8.count <= 32 else { return false }
+        return value.utf8.allSatisfy { b in (b >= 97 && b <= 122) || (b >= 48 && b <= 57) || b == 45 }
+            && value.contains("-") && !value.hasPrefix("-") && !value.hasSuffix("-")
     }
 
     /// The address and the key to send, after the endpoint policy has agreed the key and the headers may go there.

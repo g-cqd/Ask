@@ -4,7 +4,14 @@ extension ResolvedModel {
     public var label: String {
         if let connection { return "\(connection.name)/\(model)" }
         switch provider {
-            case .openAICompatible(let name, _, _, _), .openAIResponses(let name, _, _, _): return "\(name)/\(model)"
+            case .openAICompatible(let name, _, _, _, _, _),
+                .openAIResponses(let name, _, _, _, _),
+                .anthropicCustom(let name, _, _, _, _),
+                .googleGenerativeAI(let name, _, _, _, _),
+                .azureOpenAI(let name, _, _, _, _, _, _, _),
+                .bedrockConverse(let name, _, _, _, _),
+                .vertexAI(let name, _, _, _, _, _, _):
+                return "\(name)/\(model)"
             case .codex: return "codex/\(model)"
             case .agy: return "agy/\(model)"
             case .copilot: return "copilot-vscode/\(model)"

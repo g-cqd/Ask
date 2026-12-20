@@ -41,7 +41,7 @@ struct ProviderSettingsTests {
     @Test func `the file's default provider is used, with its first model`() throws {
         let resolved = try resolve()
         #expect(resolved.model == "ornith")
-        guard case .openAICompatible(let name, let url, let key, _) = resolved.provider else {
+        guard case .openAICompatible(let name, let url, let key, _, _, _) = resolved.provider else {
             Issue.record("not an OpenAI-compatible provider: \(resolved.provider)")
             return
         }
@@ -59,7 +59,7 @@ struct ProviderSettingsTests {
 
     @Test func `a key is read from the environment, with the headers`() throws {
         let resolved = try resolve(provider: "hosted", environment: ["GW_KEY": "sk-9"])
-        guard case .openAICompatible(_, _, let key, let headers) = resolved.provider else {
+        guard case .openAICompatible(_, _, let key, _, let headers, _) = resolved.provider else {
             Issue.record("not an OpenAI-compatible provider")
             return
         }
@@ -99,7 +99,7 @@ struct ProviderSettingsTests {
     }
 
     @Test(arguments: [
-        #"{"providers":{"x":{"api":"anthropic-messages","baseUrl":"https://a/v1","models":[{"id":"m"}]}}}"#,
+        #"{"providers":{"x":{"api":"unknown-wire-protocol","baseUrl":"https://a/v1","models":[{"id":"m"}]}}}"#,
         #"{"providers":{"x":{"api":"openai-completions","baseUrl":"ftp://a/v1","models":[{"id":"m"}]}}}"#,
         #"{"providers":{"x":{"api":"openai-completions","baseUrl":"https://a/v1"}}}"#,
         #"{"providers":{"anthropic":{"api":"openai-completions","baseUrl":"https://a/v1","models":[{"id":"m"}]}}}"#
@@ -126,7 +126,8 @@ struct ProviderSettingsTests {
     @Test func `a provider may speak the Responses API, and says so by its api`() throws {
         let json =
             #"{ "providers": { "resp": { "api": "openai-responses", "baseUrl": "http://127.0.0.1:8190/v1", "defaultModel": "m" } } }"#
-        guard case .openAIResponses(let name, let url, let key, _) = try resolve(json, provider: "resp").provider else {
+        guard case .openAIResponses(let name, let url, let key, _, _) = try resolve(json, provider: "resp").provider
+        else {
             Issue.record("not a Responses provider")
             return
         }

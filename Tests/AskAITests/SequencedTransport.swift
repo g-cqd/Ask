@@ -10,6 +10,7 @@ import Synchronization
 final class SequencedTransport: HTTPTransport {
     enum Reply {
         case json(Int, String)
+        case bytes(Int, [UInt8])
         case failure(any Error)
     }
 
@@ -29,6 +30,11 @@ final class SequencedTransport: HTTPTransport {
         }
         switch reply {
             case .failure(let error): throw error
+            case .bytes(let status, let raw):
+                let (body, continuation) = AsyncThrowingStream<[UInt8], any Error>.makeStream()
+                continuation.yield(raw)
+                continuation.finish()
+                return HTTPStreamingResponse(status: status, headers: [:], body: body)
             case .json(let status, let text):
                 let (body, continuation) = AsyncThrowingStream<[UInt8], any Error>.makeStream()
                 continuation.yield(Array(text.utf8))

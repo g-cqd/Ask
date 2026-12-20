@@ -14,7 +14,9 @@ struct OpenAICompatibleProvider: ModelProvider {
         transport: any HTTPTransport,
         baseURL: URL,
         apiKey: String?,
+        auth: ProviderAuthScheme = .bearer,
         headers: [String: String],
+        compat: OpenAICompat = .default,
         vibeVersions: VibeVersions?
     ) {
         self.streamBody = { request in
@@ -23,7 +25,9 @@ struct OpenAICompatibleProvider: ModelProvider {
                     transport: transport,
                     baseURL: baseURL,
                     apiKey: apiKey,
-                    headers: headers
+                    auth: auth,
+                    headers: headers,
+                    compat: compat
                 )
                 .stream(request)
             }
@@ -34,7 +38,9 @@ struct OpenAICompatibleProvider: ModelProvider {
                     transport: transport,
                     baseURL: baseURL,
                     apiKey: apiKey,
-                    headers: merged
+                    auth: auth,
+                    headers: merged,
+                    compat: compat
                 )
                 .stream(request)
             }

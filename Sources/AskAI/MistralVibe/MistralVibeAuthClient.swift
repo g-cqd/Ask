@@ -1,5 +1,6 @@
 internal import AemiJSON
 internal import Foundation
+internal import Synchronization
 
 /// Network client for Mistral Vibe OIDC discovery, code exchange, refresh, and workspace tenant lookup.
 public struct MistralVibeAuthClient: Sendable {
@@ -30,15 +31,21 @@ public struct MistralVibeAuthClient: Sendable {
         let workspaces: [Entry]?
     }
 
+    private final class EndpointCache: Sendable {
+        let endpoints = Mutex<MistralVibeOAuth.Endpoints?>(nil)
+    }
+
     private let transport: any HTTPTransport
+    private let cache = EndpointCache()
     private static let bodyLimit = 64 << 10
     private static let workspacePageSize = 100
     private static let maxWorkspacePages = 10
 
     public init(transport: any HTTPTransport) { self.transport = transport }
 
-    /// Discovers and validates the issuer's authorization and token endpoints.
+    /// Discovers and validates the issuer's authorization and token endpoints (cached per client instance).
     public func discoverEndpoints() async throws(SignInError) -> MistralVibeOAuth.Endpoints {
+        if let cached = cache.endpoints.withLock({ $0 }) { return cached }
         let request = HTTPRequest(
             url: URL.constant(MistralVibeProtocol.discoveryURL),
             method: "GET",
@@ -51,7 +58,9 @@ public struct MistralVibeAuthClient: Sendable {
             let authURL = MistralVibeOAuth.validatedIssuerURL(payload.authorization_endpoint),
             let tokenURL = MistralVibeOAuth.validatedIssuerURL(payload.token_endpoint)
         else { throw .invalidResponse("OIDC discovery endpoints") }
-        return MistralVibeOAuth.Endpoints(authorizationEndpoint: authURL, tokenEndpoint: tokenURL)
+        let resolved = MistralVibeOAuth.Endpoints(authorizationEndpoint: authURL, tokenEndpoint: tokenURL)
+        cache.endpoints.withLock { $0 = resolved }
+        return resolved
     }
 
     /// Exchanges an authorization code + PKCE verifier, validates the ID token, and discovers the workspace tenant.

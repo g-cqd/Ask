@@ -15,7 +15,14 @@ public enum ProviderServer {
             case .mistralVibe: URL(string: MistralVibeProtocol.apiBaseURL)
             case .agy: AgyCloud.baseURL
             case .apple: nil
-            case .openAICompatible(_, let baseURL, _, _), .openAIResponses(_, let baseURL, _, _): baseURL
+            case .openAICompatible(_, let baseURL, _, _, _, _),
+                .openAIResponses(_, let baseURL, _, _, _),
+                .anthropicCustom(_, let baseURL, _, _, _),
+                .googleGenerativeAI(_, let baseURL, _, _, _),
+                .azureOpenAI(_, let baseURL, _, _, _, _, _, _),
+                .bedrockConverse(_, _, let baseURL, _, _),
+                .vertexAI(_, _, _, let baseURL, _, _, _):
+                baseURL
         }
     }
 }

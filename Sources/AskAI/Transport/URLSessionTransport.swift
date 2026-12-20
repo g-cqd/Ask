@@ -99,7 +99,31 @@ public struct URLSessionTransport: HTTPTransport {
             newRequest request: URLRequest,
             completionHandler: @escaping @Sendable (URLRequest?) -> Void
         ) {
-            completionHandler(allowsRedirects ? request : nil)
+            guard allowsRedirects, let target = request.url, let source = task.currentRequest?.url else {
+                completionHandler(nil)
+                return
+            }
+            let srcScheme = source.scheme?.lowercased()
+            let dstScheme = target.scheme?.lowercased()
+            if srcScheme == "https", dstScheme != "https" {
+                completionHandler(nil)
+                return
+            }
+            let sameOrigin =
+                srcScheme == dstScheme
+                && source.host?.lowercased() == target.host?.lowercased()
+                && (source.port ?? (srcScheme == "https" ? 443 : 80))
+                    == (target.port ?? (dstScheme == "https" ? 443 : 80))
+            if sameOrigin {
+                completionHandler(request)
+                return
+            }
+            var stripped = request
+            for name in request.allHTTPHeaderFields?.keys ?? [:].keys
+            where AemiHTTPTransport.sensitiveRedirectHeaders.contains(name.lowercased()) {
+                stripped.setValue(nil, forHTTPHeaderField: name)
+            }
+            completionHandler(stripped)
         }
 
         func awaitHead(_ continuation: CheckedContinuation<(Int, [String: String]), any Error>) {

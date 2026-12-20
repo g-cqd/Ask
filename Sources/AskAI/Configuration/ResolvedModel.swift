@@ -17,9 +17,73 @@ public struct ResolvedModel: Sendable, Equatable {
         /// Apple's on-device model, run in this process: no account, no key.
         case apple
         /// A server speaking OpenAI chat completions, at `baseURL`.
-        case openAICompatible(name: String, baseURL: URL, apiKey: String?, headers: [String: String])
+        case openAICompatible(
+            name: String,
+            baseURL: URL,
+            apiKey: String?,
+            auth: ProviderAuthScheme = .bearer,
+            headers: [String: String],
+            compat: OpenAICompat = .default
+        )
         /// A server speaking the Responses API, at `baseURL`.
-        case openAIResponses(name: String, baseURL: URL, apiKey: String?, headers: [String: String])
+        case openAIResponses(
+            name: String,
+            baseURL: URL,
+            apiKey: String?,
+            auth: ProviderAuthScheme = .bearer,
+            headers: [String: String]
+        )
+        /// A custom server speaking Anthropic Messages (`/v1/messages`), e.g. LiteLLM, Cloudflare AI Gateway, MiniMax/Kimi proxies.
+        case anthropicCustom(
+            name: String,
+            baseURL: URL,
+            apiKey: String?,
+            auth: ProviderAuthScheme = .header("x-api-key"),
+            headers: [String: String]
+        )
+        /// Native Google Gemini Developer API (`generativelanguage.googleapis.com/v1beta`).
+        case googleGenerativeAI(
+            name: String,
+            baseURL: URL,
+            apiKey: String?,
+            auth: ProviderAuthScheme = .header("x-goog-api-key"),
+            headers: [String: String]
+        )
+        /// Azure AI Foundry / Azure OpenAI deployment endpoint (chat completions or Responses API).
+        case azureOpenAI(
+            name: String,
+            baseURL: URL,
+            apiKey: String?,
+            auth: ProviderAuthScheme = .header("api-key"),
+            apiVersion: String,
+            responses: Bool,
+            headers: [String: String],
+            compat: OpenAICompat = .default
+        )
+        /// AWS Bedrock Converse Stream (`bedrock-runtime.<region>.amazonaws.com`) via SigV4 or Bedrock bearer token.
+        case bedrockConverse(
+            name: String,
+            region: String,
+            baseURL: URL,
+            apiKey: String?,
+            headers: [String: String]
+        )
+        /// Google Vertex AI (Gemini or Anthropic rawPredict) authenticated via ADC / bearer token.
+        case vertexAI(
+            name: String,
+            region: String,
+            project: String,
+            baseURL: URL,
+            apiKey: String?,
+            dialect: VertexDialect,
+            headers: [String: String]
+        )
+    }
+
+    /// Which model dialect a Vertex AI provider entry speaks.
+    public enum VertexDialect: String, Sendable, Equatable {
+        case gemini
+        case anthropic
     }
 
     public let provider: Provider

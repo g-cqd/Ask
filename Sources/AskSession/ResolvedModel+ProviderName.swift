@@ -10,7 +10,14 @@ extension ResolvedModel {
             case .copilot: CopilotProtocol.name
             case .mistralVibe: MistralVibeProtocol.name
             case .apple: ProviderSettings.apple
-            case .openAICompatible(let name, _, _, _), .openAIResponses(let name, _, _, _): name
+            case .openAICompatible(let name, _, _, _, _, _),
+                .openAIResponses(let name, _, _, _, _),
+                .anthropicCustom(let name, _, _, _, _),
+                .googleGenerativeAI(let name, _, _, _, _),
+                .azureOpenAI(let name, _, _, _, _, _, _, _),
+                .bedrockConverse(let name, _, _, _, _),
+                .vertexAI(let name, _, _, _, _, _, _):
+                name
         }
     }
 

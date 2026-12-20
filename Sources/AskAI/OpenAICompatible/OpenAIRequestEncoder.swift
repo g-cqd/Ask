@@ -9,16 +9,29 @@ internal import AemiJSON
 ///   must follow the call it answers;
 /// - reasoning is not sent back: the protocol has no standard field for it, and none of the servers needs it.
 public enum OpenAIRequestEncoder {
-    /// The request body, with optional flat `metadata` (used by Mistral Vibe subscription attribution).
-    public static func encode(_ request: ModelRequest, metadata: [String: String]? = nil) -> [UInt8] {
-        JSONStreamWriter.streamingRequest(model: request.model, maxTokens: request.maxTokens) { writer in
-            writer.key("stream_options")
-            writer.object { $0.field("include_usage", true) }
+    /// The request body, with optional compatibility knobs (`compat`) and flat `metadata` (used by Mistral Vibe subscription attribution).
+    public static func encode(
+        _ request: ModelRequest,
+        compat: OpenAICompat = .default,
+        metadata: [String: String]? = nil
+    ) -> [UInt8] {
+        var writer = JSONStreamWriter()
+        writer.object { writer in
+            writer.field("model", request.model)
+            writer.field(compat.effectiveMaxTokensField, request.maxTokens)
+            writer.field("stream", true)
+            if compat.includeUsageInStreaming {
+                writer.key("stream_options")
+                writer.object { $0.field("include_usage", true) }
+            }
+            if let store = compat.supportsStore, store {
+                writer.field("store", false)
+            }
             writer.key("messages")
             writer.array { writer in
                 if !request.systemPrompt.isEmpty {
                     writer.object {
-                        $0.field("role", "system")
+                        $0.field("role", compat.systemRole)
                         $0.field("content", request.systemPrompt.joined(separator: "\n\n"))
                     }
                 }
@@ -40,6 +53,7 @@ public enum OpenAIRequestEncoder {
                 }
             }
         }
+        return writer.finish()
     }
 
     // MARK: - Messages

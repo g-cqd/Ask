@@ -13,7 +13,7 @@ struct ProviderFileTests {
         try ProviderFile.addEndpoint(name: "My-LLM", baseURL: "http://localhost:8181/v1/", at: path)
         let settings = try ProviderSettings.load(from: path)
         let resolved = try settings.resolve(provider: "my-llm", model: "m", environment: [:])
-        guard case .openAICompatible(let name, let url, let key, _) = resolved.provider else {
+        guard case .openAICompatible(let name, let url, let key, _, _, _) = resolved.provider else {
             Issue.record("not an OpenAI-compatible provider")
             return
         }
@@ -41,7 +41,7 @@ struct ProviderFileTests {
         try ProviderFile.addEndpoint(name: "my-llm", baseURL: "https://example.com/v1", at: path)
         let resolved = try ProviderSettings.load(from: path)
             .resolve(provider: "my-llm", model: "m", environment: [:], storedKeys: { ["my-llm": "stored-key"] })
-        guard case .openAICompatible(_, _, let key, _) = resolved.provider else {
+        guard case .openAICompatible(_, _, let key, _, _, _) = resolved.provider else {
             Issue.record("not an OpenAI-compatible provider")
             return
         }
@@ -90,7 +90,7 @@ struct ProviderFileTests {
         let settings = try ProviderSettings.load(from: path)
         let keys = ["side": "k2", "groq": "k1"]
         let resolved = try settings.resolve(provider: "side", model: "m", environment: [:]) { keys }
-        guard case .openAICompatible(let name, let url, let key, _) = resolved.provider else {
+        guard case .openAICompatible(let name, let url, let key, _, _, _) = resolved.provider else {
             Issue.record("not an OpenAI-compatible provider")
             return
         }

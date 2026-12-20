@@ -36,6 +36,25 @@ extension AemiHTTPTransport {
         )
     }
 
+    /// Secret-bearing headers that MUST be stripped when a redirect changes origin.
+    static let sensitiveRedirectHeaders: Set<String> = [
+        "authorization", "proxy-authorization", "cookie",
+        "x-api-key", "api-key", "x-goog-api-key", "x-auth-token", "cf-aig-authorization"
+    ]
+
+    /// Forbidden user-configured header names that could corrupt HTTP framing or routing.
+    static let forbiddenCustomHeaders: Set<String> = [
+        "host", "content-length", "transfer-encoding", "connection", "upgrade", "te", "keep-alive"
+    ]
+
+    /// Whether a header name/value pair is free of CR/LF/NUL control characters and safe to transmit.
+    static func isSafeHeader(name: String, value: String) -> Bool {
+        guard !name.isEmpty, !forbiddenCustomHeaders.contains(name.lowercased()) else { return false }
+        let badName = name.utf8.contains { $0 <= 0x20 || $0 >= 0x7F || $0 == UInt8(ascii: ":") }
+        let badValue = value.utf8.contains { $0 == 0x00 || $0 == 0x0A || $0 == 0x0D }
+        return !badName && !badValue
+    }
+
     static func redirectTarget(
         from request: HTTPRequest,
         status: Int,
@@ -60,7 +79,7 @@ extension AemiHTTPTransport {
         let nextMethod = dropBody ? "GET" : request.method
         let nextHeaders = request.headers.filter { header in
             let lower = header.name.lowercased()
-            if !sameOrigin, lower == "authorization" || lower == "cookie" { return false }
+            if !sameOrigin, sensitiveRedirectHeaders.contains(lower) { return false }
             if dropBody, lower == "content-type" || lower == "content-length" { return false }
             return true
         }

@@ -3,16 +3,8 @@ internal import Foundation
 
 /// The providers a user configured in `providers.json`, beside the built-in Anthropic provider.
 ///
-/// The shape is pi's `models.json` for the same purpose, so an entry carries over between the two:
-///
-/// ```json
-/// { "default": "local",
-///   "providers": { "local": { "api": "openai-completions", "baseUrl": "http://127.0.0.1:8181/v1",
-///                             "apiKey": "$LOCAL_KEY", "headers": {}, "models": [{ "id": "ornith-1.5-9b" }] } } }
-/// ```
-///
-/// Configured entries accept `openai-completions` or `openai-responses`; built-in account names are reserved.
-/// Presets need only overrides. Keys may be literal or `$NAME` / `${NAME}`, never a leading `!` command.
+/// Built-in account names are reserved; presets need only overrides. Keys may be literal or `$NAME` / `${NAME}`,
+/// never a leading `!` command.
 public struct ProviderSettings: Sendable, Equatable {
     /// No configured providers: only the built-in one.
     public static let none = ProviderSettings(defaultProvider: nil, entries: [:])
@@ -28,6 +20,11 @@ public struct ProviderSettings: Sendable, Equatable {
     public static let apple = "apple"
     /// The on-device model's id: the only one.
     public static let appleModel = "on-device"
+    /// All built-in provider names that cannot be redefined in `providers.json` or `ask login custom`.
+    public static let reservedNames: [String] = [
+        anthropic, codex, agy, apple, CopilotProtocol.name, MistralVibeProtocol.name
+    ]
+
     /// The protocols a configured provider may name besides Anthropic's, which is built in.
     public static let openAICompletions = "openai-completions"
     public static let openAIResponses = "openai-responses"
@@ -44,13 +41,20 @@ public struct ProviderSettings: Sendable, Equatable {
         let api: String?
         let baseUrl: String?
         let apiKey: String?
+        let auth: ProviderAuthEntry?
+        let compat: OpenAICompat?
         let headers: [String: String]?
         let models: [Model]?
         let defaultModel: String?
+        let apiVersion: String?
+        let region: String?
+        let project: String?
 
         /// An entry that changes nothing, which is how a preset no file mentions is resolved.
         init() {
-            (api, baseUrl, apiKey, headers, models, defaultModel) = (nil, nil, nil, nil, nil, nil)
+            (api, baseUrl, apiKey, auth, compat, headers, models, defaultModel, apiVersion, region, project) = (
+                nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil
+            )
         }
     }
 
@@ -126,14 +130,22 @@ public struct ProviderSettings: Sendable, Equatable {
             throw .noModel(provider: name)
         }
         let (url, key) = try endpoint(of: target, environment: environment, storedKeys: storedKeys)
+        let authScheme = try resolveAuthScheme(for: target)
         // What the user wrote beside the model wins; what they did not write is what the provider's list says.
         let stated = target.entry.models?.first { $0.id == chosen }
         let listed = catalog.first { $0.id == chosen }
         let headers = Self.mergeHeaders(preset: target.preset?.headers, configured: target.entry.headers)
+        let compat = target.entry.compat ?? .default
+        let resolvedProvider = resolveConfiguredProvider(
+            target: target,
+            url: url,
+            key: key,
+            auth: authScheme,
+            headers: headers,
+            compat: compat
+        )
         return ResolvedModel(
-            provider: target.api == Self.openAIResponses
-                ? .openAIResponses(name: name, baseURL: url, apiKey: key, headers: headers)
-                : .openAICompatible(name: name, baseURL: url, apiKey: key, headers: headers),
+            provider: resolvedProvider,
             model: chosen,
             contextWindow: stated?.contextWindow ?? listed?.contextWindow,
             maxOutputTokens: stated?.maxTokens ?? listed?.maxOutputTokens,
@@ -204,8 +216,7 @@ public struct ProviderSettings: Sendable, Equatable {
                     .compactMap { $0 }
                 return "\(preset.name) (needs \(needs.joined(separator: " or ")))"
             }
-        return [Self.anthropic, Self.codex, Self.agy, Self.apple, CopilotProtocol.name]
-            + (entries.keys + presets).sorted()
+        return Self.reservedNames + (entries.keys + presets).sorted()
     }
 
     /// `$NAME` or `${NAME}` from the environment, `$$…` as a literal `$…`, and anything else as written.

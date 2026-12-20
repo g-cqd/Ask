@@ -36,7 +36,13 @@ extension ThinkingControl {
                     throw .unavailable(model: model.model, level: level, available: matching.reasoningLevels)
                 }
                 return level == .off ? .disabled : .effort(level)
-            case .openAICompatible, .mistralVibe: throw .unsupportedProtocol("OpenAI chat completions")
+            case .openAICompatible, .mistralVibe, .bedrockConverse:
+                throw .unsupportedProtocol("chat completions")
+            case .azureOpenAI(_, _, _, _, _, let responses, _, _):
+                if !responses { throw .unsupportedProtocol("Azure OpenAI chat completions") }
+                return .effort(level)
+            case .anthropicCustom, .googleGenerativeAI, .vertexAI:
+                return .effort(level)
             case .copilot:
                 guard let matching else { throw .missingCapabilities(model: model.model) }
                 if matching.api == "/v1/messages" {

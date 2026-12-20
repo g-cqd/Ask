@@ -52,7 +52,7 @@ struct ProviderPresetTests {
     }
 
     private func endpoint(_ resolved: ResolvedModel) -> (url: String, key: String?)? {
-        guard case .openAICompatible(_, let url, let key, _) = resolved.provider else { return nil }
+        guard case .openAICompatible(_, let url, let key, _, _, _) = resolved.provider else { return nil }
         return (url.absoluteString, key)
     }
 
@@ -146,7 +146,7 @@ struct ProviderPresetTests {
         let resolved = try ProviderSettings(decoding: Array(json.utf8))
             .resolve(provider: nil, model: nil, environment: ["GROQ_API_KEY": "k"])
         #expect(resolved.model == "llama")
-        guard case .openAICompatible(_, let url, let key, _) = resolved.provider else {
+        guard case .openAICompatible(_, let url, let key, _, _, _) = resolved.provider else {
             Issue.record("not the preset")
             return
         }
@@ -157,7 +157,7 @@ struct ProviderPresetTests {
     @Test func `an entry with a preset's name overrides the endpoint and key it gives`() throws {
         let json = #"{ "providers": { "groq": { "baseUrl": "https://proxy.example/v1", "apiKey": "$PROXY" } } }"#
         let resolved = try resolve(json, provider: "groq", environment: ["PROXY": "p"])
-        guard case .openAICompatible(_, let url, let key, _) = resolved.provider else {
+        guard case .openAICompatible(_, let url, let key, _, _, _) = resolved.provider else {
             Issue.record("not the override")
             return
         }

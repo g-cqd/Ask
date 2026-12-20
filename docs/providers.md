@@ -12,7 +12,9 @@ Antigravity, and Apple's on-device model when nothing is signed in.
 | ChatGPT subscription (Codex) | `ask login codex` (`--device` on a machine with no browser) |
 | OpenAI API key | `ask login codex --api-key` (stored as provider `openai`) |
 | Google account (Antigravity) | `ask login agy` |
-| Spettro, Mistral Vibe | `ask login spettro`, `ask login mistral-vibe` (the browser sign-in issues a key) |
+| GitHub Copilot (experimental) | `ask login copilot-vscode` |
+| Mistral Vibe subscription (OIDC) | `ask login mistral-vibe` |
+| Spettro, Mistral Console (API key) | `ask login spettro`, `ask login mistral` (the browser sign-in issues a key) |
 | A known service with an API key | `ask login groq`, `ask login openrouter`, … |
 | Any OpenAI-compatible server | `ask login custom NAME URL` |
 
@@ -72,8 +74,16 @@ Any server that speaks OpenAI chat completions (llama.cpp, MLX, Ollama, LM Studi
 }
 ```
 
-`"api": "openai-responses"` is for servers that speak the Responses API instead. `apiKey` names an environment variable; ask never sends a
-key, or an entry's `headers`, over plain `http` to another machine. `ask models local` refreshes the model list and the limits the server reports.
+`"api"` accepts:
+- `"openai-completions"` — OpenAI chat completions, with an optional `"compat"` object (`maxTokensField`, `supportsUsageInStreaming`, `supportsDeveloperRole`, `supportsStore`)
+- `"openai-responses"` — OpenAI Responses API
+- `"anthropic-messages"` — Anthropic Messages API on a custom base URL (LiteLLM, Cloudflare AI Gateway, MiniMax/Kimi/GLM Anthropic proxies)
+- `"google-generative-ai"` — Native Google Gemini Developer API (`x-goog-api-key`, defaults to `https://generativelanguage.googleapis.com/v1beta`)
+- `"azure-openai-completions"` / `"azure-openai-responses"` — Azure AI Foundry / Azure OpenAI deployments (optional `"apiVersion"`, defaults to `api-key` header)
+- `"bedrock-converse"` — Amazon Bedrock Converse Stream (`"region"`, authenticates with `AWS_ACCESS_KEY_ID` + `AWS_SECRET_ACCESS_KEY` [+ `AWS_SESSION_TOKEN`] via SigV4 or `AWS_BEARER_TOKEN_BEDROCK`)
+- `"vertex-gemini"` / `"vertex-anthropic"` — Google Vertex AI (`"region"`, `"project"`, bearer token)
+
+`"auth"` overrides how `apiKey` is transmitted (`{"type": "bearer"}`, `{"type": "header", "header": "x-api-key"}`, `{"type": "query", "query": "key"}`, or `{"type": "none"}`). `apiKey` names an environment variable; ask never sends a key, or an entry's `headers`, over plain `http` to another machine, and strips every auth header on cross-origin redirects. `ask models local` refreshes the model list and the limits the server reports.
 
 For Ollama, start it with `OLLAMA_CONTEXT_LENGTH=32768`: its default window can be as small as 4,096 tokens.
 

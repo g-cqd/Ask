@@ -10,9 +10,16 @@ public struct OpenAICompatibleClient: Sendable {
     private let exchange: OpenAIExchange
 
     /// A client for the server at `baseURL`.
-    public init(transport: any HTTPTransport, baseURL: URL, apiKey: String? = nil, headers: [String: String] = [:]) {
+    public init(
+        transport: any HTTPTransport,
+        baseURL: URL,
+        apiKey: String? = nil,
+        auth: ProviderAuthScheme = .bearer,
+        headers: [String: String] = [:],
+        compat: OpenAICompat = .default
+    ) {
         self.transport = transport
-        exchange = OpenAIExchange(baseURL: baseURL, apiKey: apiKey, headers: headers)
+        exchange = OpenAIExchange(baseURL: baseURL, apiKey: apiKey, auth: auth, headers: headers, compat: compat)
     }
 
     /// Sends `request` and streams the response's events. The stream throws an ``OpenAICompatibleError``.

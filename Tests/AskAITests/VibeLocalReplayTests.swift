@@ -86,7 +86,7 @@ struct VibeLocalReplayTests {
             model: "zai-glm-5-3-flash-vibe-free",
             environment: ["MISTRAL_API_KEY": "mistral-replay-api-key-0123456789"]
         )
-        guard case .openAICompatible(_, let baseURL, let apiKey, let headers) = resolved.provider else {
+        guard case .openAICompatible(_, let baseURL, let apiKey, _, let headers, _) = resolved.provider else {
             Issue.record("expected openAICompatible provider for mistral preset")
             return
         }

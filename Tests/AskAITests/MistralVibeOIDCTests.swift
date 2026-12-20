@@ -110,7 +110,6 @@ struct MistralVibeOIDCTests {
                 200,
                 #"{"workspaces":[{"id":"ws\r\nX-Inject: 1","organization_id":"org_1"},{"id":"ws_ok","organization_id":"org_ok"}]}"#
             ),
-            .json(200, Self.discoveryJSON),
             .json(
                 200,
                 #"{"id_token":"\#(freshToken)","access_token":"acc-2","refresh_token":"ref-2","token_type":"Bearer","expires_in":7200}"#

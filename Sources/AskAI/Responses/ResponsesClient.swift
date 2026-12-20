@@ -6,22 +6,16 @@ public struct ResponsesClient: Sendable {
     private let transport: any HTTPTransport
     private let baseURL: URL
     private let apiKey: String?
+    private let auth: ProviderAuthScheme
     private let headers: [String: String]
     private let dialect: ResponsesDialect
     private let replay: ReasoningReplayGate?
 
-    /// A client for the server at `baseURL`.
-    /// - Parameters:
-    ///   - transport: what sends the requests.
-    ///   - baseURL: the API root; requests go to `responses` beneath it.
-    ///   - apiKey: sent as a bearer token; local servers usually need none.
-    ///   - headers: extra headers the server asks for.
-    ///   - dialect: how this server's requests differ from the plain API's.
-    ///   - replay: remembers a refusal of replayed reasoning for the run; nil retries each time it is refused.
     public init(
         transport: any HTTPTransport,
         baseURL: URL,
         apiKey: String? = nil,
+        auth: ProviderAuthScheme = .bearer,
         headers: [String: String] = [:],
         dialect: ResponsesDialect = .standard,
         replay: ReasoningReplayGate? = nil
@@ -29,6 +23,7 @@ public struct ResponsesClient: Sendable {
         self.transport = transport
         self.baseURL = baseURL
         self.apiKey = apiKey
+        self.auth = auth
         self.headers = headers
         self.dialect = dialect
         self.replay = replay
@@ -45,7 +40,13 @@ public struct ResponsesClient: Sendable {
             && ResponsesRequestEncoder.carriesReplayableReasoning(request)
         var sent = dialect
         sent.replaysReasoning = replaying
-        let firstExchange = ResponsesExchange(baseURL: baseURL, apiKey: apiKey, headers: headers, dialect: sent)
+        let firstExchange = ResponsesExchange(
+            baseURL: baseURL,
+            apiKey: apiKey,
+            auth: auth,
+            headers: headers,
+            dialect: sent
+        )
         let first = ProviderStream.events(request, using: firstExchange, over: transport)
         guard replaying else { return first }
         var withoutReplay = dialect
@@ -53,6 +54,7 @@ public struct ResponsesClient: Sendable {
         let retryExchange = ResponsesExchange(
             baseURL: baseURL,
             apiKey: apiKey,
+            auth: auth,
             headers: headers,
             dialect: withoutReplay
         )

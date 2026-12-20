@@ -21,8 +21,16 @@ public enum ThinkingOptions {
                 if descriptor?.api == "/v1/messages" { return choices(for: .anthropic, descriptor: descriptor) }
                 if descriptor?.api == "/responses" { return choices(for: .codex, descriptor: descriptor) }
                 return nil
-            case .openAICompatible, .mistralVibe, .apple:
+            case .openAICompatible, .mistralVibe, .bedrockConverse, .apple:
                 return nil
+            case .anthropicCustom:
+                return choices(for: .anthropic, descriptor: descriptor)
+            case .googleGenerativeAI:
+                return choices(for: .agy, descriptor: descriptor)
+            case .azureOpenAI(_, _, _, _, _, let responses, _, _):
+                return responses ? choices(for: .codex, descriptor: descriptor) : nil
+            case .vertexAI(_, _, _, _, _, let dialect, _):
+                return choices(for: dialect == .anthropic ? .anthropic : .agy, descriptor: descriptor)
             // An Antigravity family offers the efforts it has variants for; any other model is one effort, fixed by its id.
             case .agy:
                 guard let descriptor, !descriptor.reasoningLevels.isEmpty else { return nil }
