@@ -9,7 +9,7 @@ carry the same list as a CycloneDX SBOM (`*.sbom.cdx.json`).
 
 | Package | Version | Revision | Direct | License | Source |
 | --- | --- | --- | --- | --- | --- |
-| `aemi` | 0.1.9 | `0ad5f1dd5e4e` | yes | MIT | <https://github.com/g-cqd/Aemi.git> |
+| `aemi` | 0.1.10 | `2e293d38d929` | yes | MIT | <https://github.com/g-cqd/Aemi.git> |
 | `aemihmmml` | 0.1.3 | `61e99b6b5cb7` | yes | MIT | <https://github.com/g-cqd/AemiHMMML.git> |
 | `aemihtml` | 0.1.4 | `a11d6db50889` | yes | MIT | <https://github.com/g-cqd/AemiHTML.git> |
 | `aemihttp` | 0.1.11 | `5da44de9c865` | yes | MIT | <https://github.com/g-cqd/AemiHTTP.git> |
