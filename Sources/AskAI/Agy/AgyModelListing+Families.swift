@@ -86,8 +86,11 @@ extension AgyModelListing {
                     continue
                 }
             }
-            if levelsByFamily[base] != nil {
-                if !levelsByFamily[base]!.contains(suffix) { levelsByFamily[base]!.append(suffix) }
+            if var existing = levelsByFamily[base] {
+                if !existing.contains(suffix) {
+                    existing.append(suffix)
+                    levelsByFamily[base] = existing
+                }
             } else {
                 var bucket = inferredByFamily[base] ?? []
                 if !bucket.contains(suffix) { bucket.append(suffix) }

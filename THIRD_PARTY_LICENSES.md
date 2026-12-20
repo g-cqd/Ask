@@ -9,31 +9,34 @@ carry the same list as a CycloneDX SBOM (`*.sbom.cdx.json`).
 
 | Package | Version | Revision | Direct | License | Source |
 | --- | --- | --- | --- | --- | --- |
-| `aemi` | 0.1.10 | `2e293d38d929` | yes | MIT | <https://github.com/g-cqd/Aemi.git> |
+| `abysm` | 0.1.3 | `46596b4bc435` | no | MIT | <https://github.com/g-cqd/Abysm.git> |
+| `aemi` | 0.1.11 | `0f0574d050ae` | yes | MIT | <https://github.com/g-cqd/Aemi.git> |
 | `aemihmmml` | 0.1.3 | `61e99b6b5cb7` | yes | MIT | <https://github.com/g-cqd/AemiHMMML.git> |
 | `aemihtml` | 0.1.4 | `a11d6db50889` | yes | MIT | <https://github.com/g-cqd/AemiHTML.git> |
-| `aemihttp` | 0.1.12 | `db07c107abcc` | yes | MIT | <https://github.com/g-cqd/AemiHTTP.git> |
+| `aemihttp` | 0.1.13 | `bf72f8ac032d` | yes | MIT | <https://github.com/g-cqd/AemiHTTP.git> |
 | `aemijson` | 0.2.9 | `eaa5f84bbc61` | yes | MIT | <https://github.com/g-cqd/AemiJSON.git> |
 | `aemilisp` | 0.2.0 | `829ee2e93c88` | yes | MIT | <https://github.com/g-cqd/AemiLisp.git> |
 | `aemimarkdown` | 0.1.2 | `5057cfdca5e3` | yes | MIT | <https://github.com/g-cqd/AemiMarkdown.git> |
-| `aemimcp` | 0.1.2 | `cd7d7e9e2ed8` | yes | MIT | <https://github.com/g-cqd/AemiMCP.git> |
+| `aemimcp` | 0.1.4 | `7470808a7336` | yes | MIT | <https://github.com/g-cqd/AemiMCP.git> |
 | `aemimermaid` | 0.1.2 | `5ae365695fbf` | yes | MIT | <https://github.com/g-cqd/AemiMermaid.git> |
 | `aemiregex` | 0.1.2 | `9fd96954b941` | yes | MIT | <https://github.com/g-cqd/AemiRegex.git> |
-| `aemisearch` | 0.2.4 | `773938c17a63` | yes | MIT | <https://github.com/g-cqd/AemiSearch.git> |
+| `aemisearch` | 0.2.5 | `22a034ab0a3b` | yes | MIT | <https://github.com/g-cqd/AemiSearch.git> |
 | `aemiseatbelt` | 0.1.3 | `a20b0dc297e9` | yes | MIT | <https://github.com/g-cqd/AemiSeatbelt.git> |
 | `aemitextui` | 0.1.1 | `6dc0697b35e7` | no | MIT | <https://github.com/g-cqd/AemiTextUI.git> |
+| `basalt` | 0.3.5 | `cf5e300df9b7` | yes | MIT | <https://github.com/g-cqd/Basalt.git> |
 | `contracts` | 0.2.8 | `8c59e90a7572` | yes | MIT | <https://github.com/g-cqd/Contracts.git> |
 | `obfuscation` | 0.1.2 | `81ce744f94de` | yes | MIT | <https://github.com/g-cqd/Obfuscation.git> |
 | `swift-argument-parser` | 1.8.2 | `6a52f3251125` | yes | Apache-2.0 WITH Swift-exception | <https://github.com/apple/swift-argument-parser.git> |
-| `swift-asn1` | 1.7.6 | `811e7af3a182` | no | Apache-2.0 | <https://github.com/apple/swift-asn1.git> |
+| `swift-asn1` | 1.8.1 | `298eca20ac3b` | no | Apache-2.0 | <https://github.com/apple/swift-asn1.git> |
 | `swift-certificates` | 1.23.1 | `a102c24bf341` | no | Apache-2.0 | <https://github.com/apple/swift-certificates.git> |
-| `swift-collections` | 1.7.7 | `1fafba0208bc` | no | Apache-2.0 WITH Swift-exception | <https://github.com/apple/swift-collections.git> |
-| `swift-crypto` | 5.2.0 | `b0b1963823fe` | no | Apache-2.0 | <https://github.com/apple/swift-crypto.git> |
+| `swift-collections` | 1.7.8 | `c423e344e9d8` | no | Apache-2.0 WITH Swift-exception | <https://github.com/apple/swift-collections.git> |
+| `swift-crypto` | 5.4.0 | `df01f95c89b1` | no | Apache-2.0 | <https://github.com/apple/swift-crypto.git> |
 | `swift-distributed-tracing` | 1.8.0 | `d9acf0253296` | no | Apache-2.0 | <https://github.com/apple/swift-distributed-tracing.git> |
+| `swift-jinja` | 2.5.2 | `1e4d0dc69f7e` | no | Apache-2.0 | <https://github.com/huggingface/swift-jinja> |
 | `swift-log` | 1.18.0 | `a8e21d20ba39` | no | Apache-2.0 | <https://github.com/apple/swift-log.git> |
 | `swift-metrics` | 2.13.1 | `5da0b6ea2a89` | no | Apache-2.0 | <https://github.com/apple/swift-metrics.git> |
 | `swift-service-context` | 1.5.1 | `853ba3d9ce78` | no | Apache-2.0 | <https://github.com/apple/swift-service-context.git> |
 | `swift-subprocess` | 1.0.3 | `dda3085728cb` | yes | Apache-2.0 | <https://github.com/swiftlang/swift-subprocess.git> |
 | `swift-syntax` | 604.0.0 | `050f1a346fbb` | no | Apache-2.0 WITH Swift-exception | <https://github.com/swiftlang/swift-syntax.git> |
 | `swift-system` | 1.9.1 | `97add3185a40` | no | Apache-2.0 WITH Swift-exception | <https://github.com/apple/swift-system.git> |
-| `terminalkit` | 0.1.2 | `8b4883eceeb6` | yes | MIT | <https://github.com/g-cqd/TerminalKit.git> |
+| `terminalkit` | 0.1.3 | `7af820f51582` | yes | MIT | <https://github.com/g-cqd/TerminalKit.git> |

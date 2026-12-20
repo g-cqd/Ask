@@ -1,4 +1,4 @@
-internal import Crypto
+internal import CryptoKit
 public import Foundation
 
 /// Pure-Swift AWS Signature Version 4 (`AWS4-HMAC-SHA256`) request signer using `CryptoKit`
@@ -68,7 +68,7 @@ public enum AWSSigV4 {
         }
 
         let sortedKeys = canonicalMap.keys.sorted()
-        let canonicalHeaders = sortedKeys.map { "\($0):\(canonicalMap[$0]!)\n" }.joined()
+        let canonicalHeaders = sortedKeys.map { "\($0):\(canonicalMap[$0] ?? "")\n" }.joined()
         let signedHeaders = sortedKeys.joined(separator: ";")
 
         let canonicalRequest = [
@@ -185,7 +185,7 @@ public enum AWSSigV4 {
 
     private static func formatTimestamps(_ date: Date) -> (amzDate: String, dateStamp: String) {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        calendar.timeZone = .gmt
         let c = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
         let dateStamp = String(format: "%04d%02d%02d", c.year ?? 1970, c.month ?? 1, c.day ?? 1)
         let amzDate = String(format: "%@T%02d%02d%02dZ", dateStamp, c.hour ?? 0, c.minute ?? 0, c.second ?? 0)

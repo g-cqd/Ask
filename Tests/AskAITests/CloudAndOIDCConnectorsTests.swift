@@ -130,6 +130,10 @@ struct CloudAndOIDCConnectorsTests {
             .json(
                 200,
                 #"{"access_token":"gw-tok-2","refresh_token":"gw-ref-2","token_type":"Bearer","expires_in":3600}"#
+            ),
+            .json(
+                200,
+                #"{"access_token":"gw-pkce-1","refresh_token":"gw-pkce-ref","token_type":"Bearer","expires_in":3600}"#
             )
         ])
         let oidc = GenericOIDCClient(transport: transport)
@@ -146,6 +150,22 @@ struct CloudAndOIDCConnectorsTests {
         let second = try await oidc.refresh(config: cfg, endpoints: endpoints, credentials: first, now: 13_400)
         #expect(second.token == "gw-tok-2")
         #expect(second.refreshToken == "gw-ref-2")
+        let pkceURL = try oidc.authorizeURL(
+            config: cfg,
+            endpoints: endpoints,
+            state: "st-1",
+            nonce: "nc-1",
+            challenge: "ch-1"
+        )
+        #expect(pkceURL.absoluteString.contains("code_challenge_method=S256"))
+        let exchanged = try await oidc.exchangeCode(
+            config: cfg,
+            endpoints: endpoints,
+            code: "auth-code-1",
+            verifier: "ver-1",
+            now: 14_000
+        )
+        #expect(exchanged.token == "gw-pkce-1")
     }
 
     @Test func `LocalInferenceDiscovery probes only 127.0.0.1 with zero credentials and parses Ollama + OpenAI shapes`()

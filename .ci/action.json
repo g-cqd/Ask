@@ -48,6 +48,11 @@
             "AskAgentCore",
             "AskCore"
           ],
+          "AskBasalt": [
+            "AskAI",
+            "AskAgentCore",
+            "AskCore"
+          ],
           "AskTools": [
             "AskAgentCore",
             "AskAI",
@@ -69,6 +74,7 @@
             "AskAI",
             "AskAgentCore",
             "AskApple",
+            "AskBasalt",
             "AskCore",
             "AskGateway",
             "AskMCP",
