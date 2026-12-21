@@ -1,5 +1,5 @@
-internal import AemiKernel
 // @dl:disable structural-clone -- CompactionSpend and TaskSpend are sibling spend reporters over SessionTree
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
 
