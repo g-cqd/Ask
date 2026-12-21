@@ -1,3 +1,4 @@
+internal import AemiJSON
 internal import AemiKernel
 internal import Foundation
 
@@ -90,7 +91,9 @@ extension ProcessExtensionHook {
             settings: settings,
             payload: payload
         )
-        guard let inputData = try? JSONEncoder().encode(request) else { return nil }
+        var encoder = AemiJSON.JSONEncoder()
+        encoder.options.keyOrder = .sorted
+        guard let inputData = try? encoder.encode(request) else { return nil }
         let policy = Self.extensionSandboxPolicy(
             extensionDirectory: extensionInfo.directoryURL.path,
             workingDirectory: workingDirectory,
@@ -107,8 +110,10 @@ extension ProcessExtensionHook {
             timeoutMs: timeoutMilliseconds
         )
         let outputData = await Self.runSubprocess(invocation)
+        var decoder = AemiJSON.JSONDecoder()
+        decoder.options = JSONParseOptions(duplicateKeys: .throwError)
         guard let outputData, !outputData.isEmpty,
-            let decoded = try? JSONDecoder().decode(WireReply.self, from: outputData)
+            let decoded = try? decoder.decode(WireReply.self, from: outputData)
         else {
             recordFailure()
             return nil

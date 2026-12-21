@@ -1,3 +1,4 @@
+internal import AemiJSON
 internal import CryptoKit
 public import Foundation
 
@@ -79,8 +80,10 @@ public struct AskExtensionStore: Sendable {
             let isDir = (try? child.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
             guard isDir else { continue }
             let manifestURL = child.appendingPathComponent("extension.json")
+            var decoder = AemiJSON.JSONDecoder()
+            decoder.options = JSONParseOptions(duplicateKeys: .throwError)
             guard let data = try? Data(contentsOf: manifestURL),
-                let raw = try? JSONDecoder().decode(AskExtensionManifest.self, from: data),
+                let raw = try? decoder.decode(AskExtensionManifest.self, from: data),
                 let manifest = try? raw.validated(),
                 manifest.id == child.lastPathComponent
             else { continue }
@@ -107,8 +110,10 @@ public struct AskExtensionStore: Sendable {
     }
 
     public func loadGrants() -> [String: AskExtensionGrant] {
+        var decoder = AemiJSON.JSONDecoder()
+        decoder.options = JSONParseOptions(duplicateKeys: .throwError)
         guard let data = try? Data(contentsOf: grantsURL),
-            let decoded = try? JSONDecoder().decode([String: AskExtensionGrant].self, from: data)
+            let decoded = try? decoder.decode([String: AskExtensionGrant].self, from: data)
         else { return [:] }
         return decoded
     }
@@ -120,8 +125,9 @@ public struct AskExtensionStore: Sendable {
             withIntermediateDirectories: true,
             attributes: [.posixPermissions: 0o700]
         )
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        var encoder = AemiJSON.JSONEncoder()
+        encoder.prettyPrinted = true
+        encoder.options.keyOrder = .sorted
         let data = try encoder.encode(grants)
         let stagingURL = directoryURL.appendingPathComponent(".grants.json.\(UUID().uuidString).tmp")
         guard fm.createFile(atPath: stagingURL.path, contents: data, attributes: [.posixPermissions: 0o600]) else {

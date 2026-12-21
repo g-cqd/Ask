@@ -110,7 +110,7 @@ struct AskExtensionsTests {
                 .init(key: "strict", title: "Strict", kind: .boolean, defaultValue: "true")
             ]
         )
-        try JSONEncoder().encode(manifest).write(to: extDir.appendingPathComponent("extension.json"))
+        try AemiJSON.JSONEncoder().encode(manifest).write(to: extDir.appendingPathComponent("extension.json"))
 
         let store = AskExtensionStore(directoryURL: root)
         let discovered = store.discover()
@@ -182,7 +182,7 @@ struct AskExtensionsTests {
             executable: "rw.sh",
             requestedScopes: [.settingsOwn, .toolsRewrite]
         )
-        try JSONEncoder().encode(rwManifest).write(to: rwDir.appendingPathComponent("extension.json"))
+        try AemiJSON.JSONEncoder().encode(rwManifest).write(to: rwDir.appendingPathComponent("extension.json"))
 
         // 2. Hung fail-closed extension (sleeps 5s, timeout 200ms -> must terminate fast and block!)
         let slowDir = root.appendingPathComponent("slow-guard", isDirectory: true)
@@ -200,7 +200,7 @@ struct AskExtensionsTests {
             timeoutMs: 200,
             failureMode: "closed"
         )
-        try JSONEncoder().encode(slowManifest).write(to: slowDir.appendingPathComponent("extension.json"))
+        try AemiJSON.JSONEncoder().encode(slowManifest).write(to: slowDir.appendingPathComponent("extension.json"))
 
         let store = AskExtensionStore(directoryURL: root)
         let all = store.discover()
@@ -271,7 +271,8 @@ struct AskExtensionsTests {
             version: "1.0.0",
             executable: "run.sh"
         )
-        try JSONEncoder().encode(mismatchManifest).write(to: mismatchDir.appendingPathComponent("extension.json"))
+        try AemiJSON.JSONEncoder().encode(mismatchManifest)
+            .write(to: mismatchDir.appendingPathComponent("extension.json"))
 
         // 2. SIGTERM-ignoring hang must be SIGKILL'd cleanly.
         let trapDir = extRoot.appendingPathComponent("term-trap", isDirectory: true)
@@ -289,7 +290,7 @@ struct AskExtensionsTests {
             timeoutMs: 200,
             failureMode: "closed"
         )
-        try JSONEncoder().encode(trapManifest).write(to: trapDir.appendingPathComponent("extension.json"))
+        try AemiJSON.JSONEncoder().encode(trapManifest).write(to: trapDir.appendingPathComponent("extension.json"))
 
         // 3. >1 MiB stdout flood must be rejected and fail-closed.
         let floodDir = extRoot.appendingPathComponent("flood", isDirectory: true)
@@ -307,7 +308,7 @@ struct AskExtensionsTests {
             requestedScopes: [.settingsOwn, .toolsBlock],
             failureMode: "closed"
         )
-        try JSONEncoder().encode(floodManifest).write(to: floodDir.appendingPathComponent("extension.json"))
+        try AemiJSON.JSONEncoder().encode(floodManifest).write(to: floodDir.appendingPathComponent("extension.json"))
 
         // 4. Seatbelt reader probing outside vs workspace files.
         let probeDir = extRoot.appendingPathComponent("fs-probe", isDirectory: true)
@@ -331,7 +332,7 @@ struct AskExtensionsTests {
             requestedScopes: [.settingsOwn, .toolsBlock, .filesystemRead],
             settings: [.init(key: "flag", title: "Flag", kind: .boolean, defaultValue: "true")]
         )
-        try JSONEncoder().encode(probeManifest).write(to: probeDir.appendingPathComponent("extension.json"))
+        try AemiJSON.JSONEncoder().encode(probeManifest).write(to: probeDir.appendingPathComponent("extension.json"))
 
         let store = AskExtensionStore(directoryURL: extRoot)
         let discovered = store.discover()
