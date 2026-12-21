@@ -1,8 +1,8 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
 internal import AskTools
 internal import Foundation
-internal import Synchronization
 
 /// The commands the screen offers beyond its own `/help` and `/quit`.
 extension AgentConversation {

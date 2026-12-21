@@ -1,19 +1,19 @@
 internal import AemiJSON
 internal import AemiJSONRPC
-internal import Synchronization
+internal import AemiKernel
 
 /// What each of the client's requests means (ACP v1): the methods ask answers, and the two refusals around them. Nothing but
 /// `initialize` is answered before `initialize` has been (Errors, "Requests before initialization"); after it, a method ask does
 /// not have is not found.
 final class ACPRouter: Sendable {
     private let agent: ACPImplementation
-    private let initialized = Mutex(false)
+    private let initialized = Lock(false)
     /// What the client said it can show, in the `initialize` that was answered.
-    private let capabilities = Mutex(ACPClientCapabilities())
+    private let capabilities = Lock(ACPClientCapabilities())
     /// The sessions, when this server can make them; without, the session methods are not ask's.
     private let sessions: ACPSessions?
     /// Where updates are sent: the connection, which is made after this and so given once it exists.
-    private let client = Mutex<JSONRPCConnection?>(nil)
+    private let client = Lock<JSONRPCConnection?>(nil)
     /// What is written, which says when a request has been answered.
     private let output: ACPOutput
 

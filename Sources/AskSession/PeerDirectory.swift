@@ -1,8 +1,8 @@
 internal import AemiJSON
+internal import AemiKernel
 internal import AskAgentCore
 internal import Darwin
 internal import Foundation
-internal import Synchronization
 
 /// Brokerless peer discovery & kernel `O_EXLOCK` lease table under `<stateRoot>/peers` (0700).
 ///
@@ -38,7 +38,7 @@ final class PeerDirectory: Sendable {
     let folder: String
     let socketFolder: String
     private let symlinkToRemove: String?
-    private let cache = Mutex(CacheState())
+    private let cache = Lock(CacheState())
 
     init(stateRoot: String) {
         let canonicalRoot = CanonicalPath.of(stateRoot, relativeTo: "/") ?? stateRoot

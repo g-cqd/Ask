@@ -1,6 +1,6 @@
 internal import AemiJSON
 internal import AemiJSONRPC
-internal import Synchronization
+internal import AemiKernel
 
 /// The server's output, which also says when a request has been answered. What must reach the client after an answer and
 /// never before it (the commands of a session, which the client learns of from that answer) is sent once the answer's line
@@ -14,7 +14,7 @@ final class ACPOutput: JSONRPCSink {
     }
 
     private let base: any JSONRPCSink
-    private let waiting = Mutex<[Waiting]>([])
+    private let waiting = Lock<[Waiting]>([])
 
     init(_ base: any JSONRPCSink) { self.base = base }
 

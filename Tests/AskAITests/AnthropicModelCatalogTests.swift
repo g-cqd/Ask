@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import Foundation
-internal import Synchronization
 internal import Testing
 
 @testable import AskAI
@@ -95,7 +95,7 @@ struct AnthropicModelCatalogTests {
     }
 
     @Test func `a missing file does not ask the credential reader or create anything`() throws {
-        let count = Mutex(0)
+        let count = Lock(0)
         let file = ModelCatalogFile(
             url: FileManager.default.temporaryDirectory.appending(path: "ask-absent-\(UUID()).json")
         )
@@ -118,7 +118,7 @@ struct AnthropicModelCatalogTests {
 
     @Test func `sign-out immediately makes cached metadata unavailable without a network`() async throws {
         try await withFile { file in
-            let current = Mutex<AnthropicClient.Auth?>(.bearer("t"))
+            let current = Lock<AnthropicClient.Auth?>(.bearer("t"))
             let transport = SequencedTransport([.json(200, Self.reply)])
             let target = AnthropicModelCatalog(
                 cache: file,

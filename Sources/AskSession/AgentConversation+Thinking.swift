@@ -1,8 +1,8 @@
+internal import AemiKernel
 internal import AskAI
 internal import AskAgentCore
 internal import AskTUI
 internal import Foundation
-internal import Synchronization
 
 /// `/thinking`: the effort the model is asked to think at, chosen from what the model's own list says it takes (ADR-0117).
 extension AgentConversation {

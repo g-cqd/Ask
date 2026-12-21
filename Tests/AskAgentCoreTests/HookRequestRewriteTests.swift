@@ -1,7 +1,7 @@
 import AemiIO
+import AemiKernel
 import AskAI
 import Foundation
-import Synchronization
 import System
 import Testing
 
@@ -44,7 +44,7 @@ struct HookRequestRewriteTests {
             context: ToolContext(workingDirectory: directory.path),
             hooks: hooks
         )
-        let events = Mutex<[AgentEvent]>([])
+        let events = Lock<[AgentEvent]>([])
         try await loop.run("Go", in: file) { event in events.withLock { $0.append(event) } }
         return (path, events.withLock { $0 }, provider.requests)
     }

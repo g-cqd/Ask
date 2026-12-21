@@ -1,6 +1,6 @@
 import AemiJSONRPC
+import AemiKernel
 import AskCodemode
-import Synchronization
 
 @testable import AskTools
 
@@ -55,7 +55,7 @@ enum CodemodeChildren {
     static func saying(_ items: [CodemodeItem], footprint: (@Sendable () -> Int)? = nil) -> CodemodeChild.Start {
         { _ in
             let (incoming, lines) = AsyncStream<[UInt8]>.makeStream()
-            let asked = Mutex(false)
+            let asked = Lock(false)
             return CodemodeChild(
                 incoming: incoming,
                 send: { _ in

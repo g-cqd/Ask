@@ -1,7 +1,7 @@
+internal import AemiKernel
 internal import AemiMCP
 internal import AskAI
 internal import Foundation
-internal import Synchronization
 internal import Testing
 
 @testable import AskMCP
@@ -9,7 +9,7 @@ internal import Testing
 /// The glue between ask's seams and AemiMCP, whose own tests cover the client (they moved there with it).
 struct MCPBridgeTests {
     private final class Recorder: HTTPTransport {
-        let seen = Mutex<[AskAI.HTTPRequest]>([])
+        let seen = Lock<[AskAI.HTTPRequest]>([])
 
         func send(_ request: AskAI.HTTPRequest) async throws -> HTTPStreamingResponse {
             seen.withLock { $0.append(request) }

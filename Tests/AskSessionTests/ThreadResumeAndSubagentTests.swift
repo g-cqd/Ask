@@ -1,8 +1,8 @@
+internal import AemiKernel
 internal import AskAI
 internal import AskTUI
 internal import AskTools
 internal import Foundation
-internal import Synchronization
 internal import System
 internal import Testing
 
@@ -178,7 +178,7 @@ struct ThreadResumeAndSubagentTests {
     }
 
     @Test func `merge uses the thread's own model rather than main's`() async throws {
-        let seen = Mutex<[String]>([])
+        let seen = Lock<[String]>([])
         let fixture = try await ConversationFixture { settings, hooks in
             seen.withLock { $0.append(settings.model.model) }
             return try Self.stubLoop(settings, hooks, reply: "merged summary")

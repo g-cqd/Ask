@@ -1,12 +1,12 @@
+internal import AemiKernel
 internal import Foundation
-internal import Synchronization
 
 /// A list of the session in use (ADR-0140): its tasks, or its ideas. Attached when a session is made, resumed or forked, read and
 /// changed through its file, so a list a workspace's sessions share stays one list.
 public final class ChangeBoard<List: ChangeList>: Sendable {
-    private let log = Mutex<ChangeLog<List>?>(nil)
+    private let log = Lock<ChangeLog<List>?>(nil)
     /// Changes asked for before a list was attached, made in order once one is (an idea typed before the first prompt).
-    private let held = Mutex<[@Sendable (List) -> List.Change]>([])
+    private let held = Lock<[@Sendable (List) -> List.Change]>([])
 
     public init() {}
 

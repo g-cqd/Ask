@@ -1,3 +1,4 @@
+internal import AemiKernel
 internal import AskAI
 internal import AskAgentCore
 internal import Foundation
@@ -13,7 +14,7 @@ internal import Testing
 struct PinnedPublicTransportTests {
     @Test(.timeLimit(.minutes(1)))
     func `FetchTool blocks TTL=0 DNS rebinding at connect time without dialing the inward address`() async throws {
-        let seenTargets = Mutex<[ProxyRequest.Target]>([])
+        let seenTargets = Lock<[ProxyRequest.Target]>([])
         let proxy = try ProviderProxy(publicInternet: ()) { target, rule in
             seenTargets.withLock { $0.append(target) }
             return ProxyTunnel.connect(

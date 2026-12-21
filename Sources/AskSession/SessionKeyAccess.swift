@@ -1,14 +1,14 @@
+internal import AemiKernel
 internal import AskAI
 package import AskAgentCore
 internal import Darwin
-internal import Synchronization
 
 /// The keys of encrypted sessions for this process (ADR-0138, roadmap 0182): decided once before the screen opens, then used by every
 /// session the run makes, resumes or forks. Unlocked from the keychain when remembered, else with the password asked on the terminal,
 /// the recovery code standing in for a forgotten one.
 package enum SessionKeyAccess {
-    private static let held = Mutex<SessionKeyring?>(nil)
-    private static let decided = Mutex(SessionProtection.plain)
+    private static let held = Lock<SessionKeyring?>(nil)
+    private static let decided = Lock(SessionProtection.plain)
 
     package static var vault: SessionVault {
         SessionVault(stateRoot: SessionDirectory.stateRoot(environment: LaunchEnvironment.values))

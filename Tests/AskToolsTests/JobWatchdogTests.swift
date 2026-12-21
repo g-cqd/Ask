@@ -1,7 +1,7 @@
+import AemiKernel
 import AskAgentCore
 import Darwin
 import Foundation
-import Synchronization
 import Testing
 
 @testable import AskTools
@@ -54,7 +54,7 @@ struct JobWatchdogTests {
 
     @Test func `a job that needs a moment to shut down is given it before it is killed`() async throws {
         let ready = Printed("ready")
-        let output = Mutex("")
+        let output = Lock("")
         let job = jobs.start(
             "trap 'echo terminated; sleep 1; echo graceful; exit 0' TERM; echo ready; sleep 300 & wait",
             in: context,
@@ -190,7 +190,7 @@ struct JobWatchdogTests {
     @Test func `the pipe's write end is not inherited by a job`() async throws {
         await start("true").ended()  // the first job opens the pipe
         let descriptor = try #require(jobs.watchdog.openDescriptorForTesting())
-        let output = Mutex("")
+        let output = Lock("")
         let job = jobs.start(
             "[ -e /dev/fd/\(descriptor) ] && echo open || echo closed",
             in: context,

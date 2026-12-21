@@ -1,8 +1,8 @@
+internal import AemiKernel
 public import AemiMCP
 internal import AskAI
 public import AskAgentCore
 internal import Foundation
-internal import Synchronization
 
 /// Connects the configured MCP servers in the background and offers their tools (ADR-0099).
 ///
@@ -36,7 +36,7 @@ public final class MCPHost: Sendable {
     let environment: [String: String]
     let maximumDirectTools: Int
     let makeTransport: TransportFactory
-    let state: Mutex<State>
+    let state: Lock<State>
     let noticeSink: AsyncStream<String>.Continuation
     let forward: (@Sendable (String) -> Void)?
     /// Told the name of a server whose resource list changed.
@@ -81,7 +81,7 @@ public final class MCPHost: Sendable {
         self.environment = environment
         self.maximumDirectTools = maximumDirectTools
         self.makeTransport = transport
-        state = Mutex(
+        state = Lock(
             State(statuses: servers.map { MCPServerStatus(name: $0.name, state: $0.enabled ? .connecting : .off) })
         )
         (notices, noticeSink) = AsyncStream.makeStream(of: String.self, bufferingPolicy: .bufferingNewest(64))

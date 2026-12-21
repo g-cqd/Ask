@@ -1,7 +1,7 @@
+internal import AemiKernel
 public import AemiSearch
 internal import CryptoKit
 internal import Foundation
-internal import Synchronization
 
 /// Search over the current session's whole history (t209; the owner, 2026-11-12: the current session only), what compaction folded
 /// away included: an AemiSearch index of the session's entries, whatever the file's format, kept beside it as `<session>.search` and
@@ -12,7 +12,7 @@ internal import Synchronization
 /// read again by the next search or update (62 MB, read in 0.14 s, for a session of 81 MB; diary 2026-11-15-12). One that could
 /// not be written is the only copy, and stays.
 public actor SessionSearch {
-    private static let open = Mutex<[String: SessionSearch]>([:])
+    private static let open = Lock<[String: SessionSearch]>([:])
 
     /// The one search of the session at `path`, shared by the model's tool, `/search` and compaction.
     public static func of(session path: String) -> SessionSearch {

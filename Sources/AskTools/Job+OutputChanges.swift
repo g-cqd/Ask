@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 
 /// Non-consuming output notifications for a focused job lane, independent of the model's unread output cursor.
 extension Job {

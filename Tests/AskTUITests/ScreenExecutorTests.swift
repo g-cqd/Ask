@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import Foundation
-internal import Synchronization
 import Testing
 
 @testable import AskTUI
@@ -31,7 +31,7 @@ struct ScreenExecutorTests {
     @Test func `jobs run in the order they came, one at a time`() async {
         let executor = ScreenExecutor(name: "ask.screen.test")
         defer { executor.stop() }
-        let order = Mutex<[Int]>([])
+        let order = Lock<[Int]>([])
         await withTaskExecutorPreference(executor) {
             await withTaskGroup(of: Void.self) { group in
                 for index in 0 ..< 50 { group.addTask { order.withLock { $0.append(index) } } }

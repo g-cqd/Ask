@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import Foundation
-internal import Synchronization
 internal import Testing
 
 @testable import AskAI
@@ -16,7 +16,7 @@ struct SignInRunnerTests {
         let polled = Counter()
 
         final class Counter: Sendable {
-            private let count = Mutex<Int>(0)
+            private let count = Lock<Int>(0)
             func next() -> Int {
                 count.withLock { value in
                     defer { value += 1 }

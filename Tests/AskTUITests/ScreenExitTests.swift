@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import Foundation
-internal import Synchronization
 internal import TerminalKitCore
 internal import TerminalKitIO
 internal import Testing
@@ -56,7 +56,7 @@ struct ScreenExitTests {
 
     /// Watches in the background, until cancelled; announces something at once if told to.
     private final class Watching: Conversation {
-        private let state = Mutex<(watchStarted: Bool, watching: Task<Void, Never>?)>((false, nil))
+        private let state = Lock<(watchStarted: Bool, watching: Task<Void, Never>?)>((false, nil))
         private let announces: String?
 
         init(announces: String? = nil) { self.announces = announces }

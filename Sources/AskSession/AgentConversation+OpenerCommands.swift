@@ -1,8 +1,8 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
 internal import AskTools
 internal import Foundation
-internal import Synchronization
 
 /// Running the command an opener names for a clicked link (roadmap 0216, ADR-0148): asked first, unless the person allowed it always
 /// or runs everything unasked; then started with its arguments as they are, no shell between.

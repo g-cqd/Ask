@@ -1,7 +1,7 @@
 import AemiIO
+import AemiKernel
 import AskAI
 import Foundation
-import Synchronization
 import System
 import Testing
 
@@ -54,7 +54,7 @@ struct NoticingProviderTests {
     }
 
     @Test func `it is asked once per request, however long the stream`() async throws {
-        let asked = Mutex(0)
+        let asked = Lock(0)
         let provider = NoticingProvider(
             base: Fixed(events: Self.turn),
             notice: {

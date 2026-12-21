@@ -1,9 +1,9 @@
-internal import Synchronization
+internal import AemiKernel
 
 /// Work run off the screen's thread, one at a time: a request while it runs asks for one more run after it, so a burst of requests is
 /// two runs, not many (the status bar's git segment, the forge's lists: roadmap 0186).
 final class CoalescedRefresh: Sendable {
-    private let state = Mutex((running: false, again: false))
+    private let state = Lock((running: false, again: false))
 
     func request(_ work: @escaping @Sendable () async -> Void) {
         let starts = state.withLock { state in

@@ -1,8 +1,8 @@
+import AemiKernel
 import AemiMCP
 import AskAI
 import AskAgentCore
 import Foundation
-import Synchronization
 import Testing
 
 @testable import AskTools
@@ -15,8 +15,8 @@ struct MCPHubSignInTests {
         async throws
     {
         let other = FakeMCPServer(tools: ["a"])
-        let made = Mutex(0)
-        let signedIn = Mutex(false)
+        let made = Lock(0)
+        let signedIn = Lock(false)
         let hub = MCPHub(environment: [:]) { server, _, _ in
             guard server.name == "docs" else { return other }
             made.withLock { $0 += 1 }

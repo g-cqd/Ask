@@ -1,3 +1,4 @@
+internal import AemiKernel
 internal import Darwin
 internal import Foundation
 internal import Synchronization
@@ -30,8 +31,8 @@ public final class ProviderProxy: Sendable {
 
     /// A set every connection's thread reads when it decides.
     final class AllowList: Sendable {
-        private let targets: Mutex<Set<ProxyRequest.Target>>
-        init(_ targets: Set<ProxyRequest.Target>) { self.targets = Mutex(targets) }
+        private let targets: Lock<Set<ProxyRequest.Target>>
+        init(_ targets: Set<ProxyRequest.Target>) { self.targets = Lock(targets) }
         var current: Set<ProxyRequest.Target> { targets.withLock { $0 } }
         func replace(with targets: Set<ProxyRequest.Target>) { self.targets.withLock { $0 = targets } }
     }

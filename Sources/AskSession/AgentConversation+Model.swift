@@ -1,8 +1,8 @@
+internal import AemiKernel
 internal import AskAI
 internal import AskAgentCore
 internal import AskTUI
 internal import Foundation
-internal import Synchronization
 
 extension AgentConversation {
     /// What `/model` was asked.

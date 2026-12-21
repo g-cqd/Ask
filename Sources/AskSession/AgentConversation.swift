@@ -1,9 +1,9 @@
+internal import AemiKernel
 internal import AskAI
 internal import AskAgentCore
 internal import AskTUI
 internal import AskTools
 internal import Foundation
-internal import Synchronization
 internal import System
 
 /// Runs prompts through the agent loop, recording them in one session.
@@ -13,7 +13,7 @@ internal import System
 /// Configuration is read again before every prompt (ADR-0031): a valid change applies and is reported, an invalid one is reported once.
 final class AgentConversation: Conversation {
     /// Where settings are read from; `/model` replaces it with one carrying the run's selection.
-    let sourceState: Mutex<ConfigurationSource>
+    let sourceState: Lock<ConfigurationSource>
     var source: ConfigurationSource { sourceState.withLock { $0 } }
     let makeLoop: @Sendable (RunSettings, LoopHooks) throws -> AgentLoop
     /// The sandbox the model narrowed this conversation to (it outlives loop rebuilds, not /new or /resume); its tasks and notes.
@@ -21,24 +21,24 @@ final class AgentConversation: Conversation {
     /// Reply-path metadata is cached per conversation, never shared across policies or projects.
     let replyPaths = ReplyPathExistence()
     /// What the person's `!` commands printed since their last message, which goes with the next one (note n56).
-    let shellReports = Mutex<[String]>([])
+    let shellReports = Lock<[String]>([])
     /// The sessions whose naming from their first request was tried already (note n60), so a turn does not ask again.
-    let namingTried = Mutex<Set<String>>([]), namer = Mutex<(@Sendable (String) async -> String?)?>(nil)
+    let namingTried = Lock<Set<String>>([]), namer = Lock<(@Sendable (String) async -> String?)?>(nil)
     /// Approval questions waiting for an answer, the grants for this session, and where to ask (roadmap 0019).
-    let approvals = Mutex(Approvals())
+    let approvals = Lock(Approvals())
     let directory: SessionDirectory
-    let current: Mutex<Current>
-    let session = Mutex<SessionRecorder?>(nil)
+    let current: Lock<Current>
+    let session = Lock<SessionRecorder?>(nil)
     /// The file the next new session will be, named ahead so its colour holds from launch (roadmap 0164).
-    let plannedSession = Mutex<String?>(nil)
+    let plannedSession = Lock<String?>(nil)
     /// Launch consent is consumed once, not reused to authorize an account replacement later in this process.
-    let destinationSelected = Mutex(false)
+    let destinationSelected = Lock(false)
     /// Keeps the Mac awake while a turn or a job runs (`keepAwake`, roadmap 0090).
     let keepAwake: KeepAwake
-    let usage = Mutex(UsageTotals())
-    let promptInput = Mutex<PromptQueue?>(nil)
+    let usage = Lock(UsageTotals())
+    let promptInput = Lock<PromptQueue?>(nil)
     /// Whether the user was told about project skills waiting for trust: once, on the first prompt.
-    let skillNoticeGiven = Mutex(false), skillTrust = SessionSkills()
+    let skillNoticeGiven = Lock(false), skillTrust = SessionSkills()
     /// Jobs outlive turns, not a reload: `/reload` refuses while any run, or stops them when told to.
     let jobs: JobTable
     /// The MCP servers, which outlive the loop and follow the configuration (ADR-0099).
@@ -48,7 +48,7 @@ final class AgentConversation: Conversation {
     /// The build that is running (watching its install path across reloads), and the private staged build a successful `/reload`
     /// chose, which ``reExecute()`` starts.
     let startup: BinaryIdentity?
-    let reloadTarget = Mutex<(stagedPath: String, watchedPath: String)?>(nil)
+    let reloadTarget = Lock<(stagedPath: String, watchedPath: String)?>(nil)
     /// Where a settings change made during a turn is offered to it, for its next request (roadmap 0113).
     let handover = LoopHandover()
     /// The threads `/thread` started (roadmap 0194), and the jobs they are listed beside.
@@ -60,7 +60,7 @@ final class AgentConversation: Conversation {
     /// The `#` picker's pull requests and issues, and the branch's pull request (roadmap 0186).
     let forge = ForgeListing()
     /// The thread whose lane the screen shows, for `/reload` to show it again (roadmap 0195).
-    let focusedThread = Mutex<String?>(nil)
+    let focusedThread = Lock<String?>(nil)
     /// Brokerless XNU peer mesh state (`<stateRoot>/peers`) for inter-session discovery and messaging.
     let peers: PeerInbox
 
@@ -107,7 +107,7 @@ final class AgentConversation: Conversation {
             } else {
                 running
             }
-        sourceState = Mutex(source)
+        sourceState = Lock(source)
         self.jobs = jobs
         self.mcp = mcp
         self.makeLoop = makeLoop
@@ -118,7 +118,7 @@ final class AgentConversation: Conversation {
             stateRoot: stateRoot.hasSuffix("/output")
                 ? rootDir : SessionDirectory.stateRoot(environment: LaunchEnvironment.values)
         )
-        current = Mutex(Current(settings: settings))
+        current = Lock(Current(settings: settings))
         session.withLock { $0 = resumed }
         _ = lists.follow(resumed, scope: settings.configuration.taskScope.value)
         keepAwake = KeepAwake(

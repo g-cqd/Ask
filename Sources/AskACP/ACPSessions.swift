@@ -1,12 +1,12 @@
 internal import AemiJSON
 internal import AemiJSONRPC
-internal import Synchronization
+internal import AemiKernel
 
 /// The sessions active on a connection (ACP v1, Session Setup): made by `session/new`, named by the id it answered.
 final class ACPSessions: Sendable {
     private let source: ACPSession.Source
     private let loader: ACPSession.Loader?
-    private let active = Mutex<[String: ACPTurns]>([:])
+    private let active = Lock<[String: ACPTurns]>([:])
 
     init(source: @escaping ACPSession.Source, loader: ACPSession.Loader? = nil) {
         self.source = source

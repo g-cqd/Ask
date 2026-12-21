@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
-internal import Synchronization
 
 /// A thread's runs: one starts, its task is kept, it ends.
 extension ThreadTable {

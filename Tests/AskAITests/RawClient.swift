@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import Darwin
 internal import Foundation
-internal import Synchronization
 
 @testable import AskAI
 
@@ -20,7 +20,7 @@ enum RawClient {
     /// A connection that is open and says nothing, as a stalled browser tab is.
     final class Held: Sendable {
         private let descriptor: Int32
-        private let isClosed = Mutex(false)
+        private let isClosed = Lock(false)
         fileprivate init(_ descriptor: Int32) { self.descriptor = descriptor }
 
         /// Whether the server ends this connection within `seconds`, which is what it does to one that sends nothing.

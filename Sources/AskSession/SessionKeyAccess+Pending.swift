@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import AskAgentCore
-internal import Synchronization
 
 /// A decision left for the screen (idea i1): how this run's sessions are kept is asked once the screen is up, and a first prompt waits
 /// for it before its session is made.
@@ -11,7 +11,7 @@ extension SessionKeyAccess {
         case refused
     }
 
-    private static let pending = Mutex(Pending.none)
+    private static let pending = Lock(Pending.none)
 
     /// Leaves the decision for ``settle(_:)``.
     static func leavePending() { pending.withLock { $0 = .waiting([]) } }

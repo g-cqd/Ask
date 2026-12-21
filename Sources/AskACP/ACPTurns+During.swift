@@ -1,6 +1,6 @@
 internal import AemiJSON
+internal import AemiKernel
 internal import AskTUI
-internal import Synchronization
 
 /// What happens during a turn besides its reading: the client is asked, a prompt sent meanwhile is taken or refused, a
 /// compaction is given its id, and what is said after the turn's end is sorted.

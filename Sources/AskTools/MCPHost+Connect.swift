@@ -1,9 +1,9 @@
+internal import AemiKernel
 internal import AemiMCP
 internal import AskAI
 internal import AskAgentCore
 internal import AskCore
 internal import Foundation
-internal import Synchronization
 
 extension MCPHost {
     /// Starts one server, lists its tools, offers them, and then follows it until it goes.

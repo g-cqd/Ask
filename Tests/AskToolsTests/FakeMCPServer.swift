@@ -1,7 +1,7 @@
+import AemiKernel
 import AemiMCP
 import AemiRegex
 import Foundation
-import Synchronization
 
 /// A server played by the test, speaking JSON-RPC in memory: it answers `initialize`, `tools/list` and `tools/call`, can be made to
 /// fail, to change its tools, or to go away. Nothing sleeps.
@@ -37,7 +37,7 @@ final class FakeMCPServer: MCPTransport {
         /// Whether it offers `resources/subscribe`.
         var subscribable = false
     }
-    private let state: Mutex<State>
+    private let state: Lock<State>
 
     private let destructive: Set<String>
     private let readOnly: Set<String>
@@ -50,7 +50,7 @@ final class FakeMCPServer: MCPTransport {
         self.readOnly = Set(readOnly)
         self.harmless = Set(harmless)
         (incoming, continuation) = AsyncStream.makeStream(of: [UInt8].self)
-        state = Mutex(State(tools: tools))
+        state = Lock(State(tools: tools))
     }
 
     var calls: [(name: String, arguments: String)] { state.withLock { $0.calls } }

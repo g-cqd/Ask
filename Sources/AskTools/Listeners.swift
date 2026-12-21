@@ -1,8 +1,9 @@
+internal import AemiKernel
 internal import Synchronization
 
 /// Streams handed to whoever listens, each sent every value from then on, and forgotten once its listener stops.
 final class Listeners<Element: Sendable>: Sendable {
-    private let streams = Mutex<[Int: AsyncStream<Element>.Continuation]>([:])
+    private let streams = Lock<[Int: AsyncStream<Element>.Continuation]>([:])
     private let next = Atomic<Int>(0)
 
     /// A new listener's stream; `first`, when given, is sent to it at once.

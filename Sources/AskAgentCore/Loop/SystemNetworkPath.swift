@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import Network
-internal import Synchronization
 
 /// The system's route to the network, through `NWPathMonitor` (Network framework), which says when the Mac goes offline and when it is
 /// back, without polling (roadmap 0141). A monitor is made only when a request has failed, and cancelled once it has answered.
@@ -38,7 +38,7 @@ public struct SystemNetworkPath: NetworkPath {
 
     /// The one answer a wait returns, from whichever comes first: the path, the limit, or a cancellation.
     private final class Answer: Sendable {
-        private let continuation = Mutex<CheckedContinuation<Bool?, Never>?>(nil)
+        private let continuation = Lock<CheckedContinuation<Bool?, Never>?>(nil)
 
         func hold(_ held: CheckedContinuation<Bool?, Never>) { continuation.withLock { $0 = held } }
 

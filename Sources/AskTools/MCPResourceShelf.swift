@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import AemiMCP
-internal import Synchronization
 
 /// The connected servers that say they have resources, with the connection each is read through (roadmap 0067), and the resources ask
 /// follows on each: those a message attached, where the server offers `resources/subscribe`.
@@ -10,7 +10,7 @@ final class MCPResourceShelf: Sendable {
         var followed: Set<String> = []
     }
 
-    private let servers = Mutex<[String: Shelved]>([:])
+    private let servers = Lock<[String: Shelved]>([:])
 
     /// Makes `connection` the one `server` is read through, or forgets `server` for nil; `subscribable` when it offers subscriptions.
     func set(_ server: String, _ connection: MCPConnection?, subscribable: Bool = false) {

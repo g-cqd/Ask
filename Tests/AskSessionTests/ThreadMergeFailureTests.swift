@@ -1,8 +1,8 @@
+internal import AemiKernel
 internal import AskAI
 internal import AskTUI
 internal import AskTools
 internal import Foundation
-internal import Synchronization
 internal import Testing
 
 @testable internal import AskAgentCore
@@ -20,7 +20,7 @@ struct ThreadMergeFailureTests {
     }
 
     private final class FailingProvider: ModelProvider {
-        let attempts = Mutex(0)
+        let attempts = Lock(0)
         let error: any Error
         init(error: any Error) { self.error = error }
         func stream(_ request: ModelRequest) -> AsyncThrowingStream<ModelEvent, any Error> {

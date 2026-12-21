@@ -1,7 +1,7 @@
+internal import AemiKernel
 internal import AskAI
 internal import AskTools
 internal import Foundation
-internal import Synchronization
 
 @testable internal import AskAgentCore
 @testable import AskSession
@@ -11,7 +11,7 @@ internal import Synchronization
 enum RecordingConversation {
     /// Every request the provider was sent, in order.
     final class Requests: Sendable {
-        private let all = Mutex<[ModelRequest]>([])
+        private let all = Lock<[ModelRequest]>([])
         func add(_ request: ModelRequest) { all.withLock { $0.append(request) } }
         var sent: [ModelRequest] { all.withLock { $0 } }
     }

@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 
 /// Idle `job(status)` poll streak tracking and recent `swift build` detection for build-once/test-many reminders.
 extension JobTable {

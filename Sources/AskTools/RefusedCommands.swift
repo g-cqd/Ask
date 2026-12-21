@@ -1,9 +1,9 @@
-internal import Synchronization
+internal import AemiKernel
 
 /// The commands refused once for shellcheck's findings (the owner's choice, 2026-11-02): sending the same command again runs it as written,
 /// and uses that up. A few are kept, the oldest forgotten first.
 final class RefusedCommands: Sendable {
-    private let keys = Mutex<[String]>([])
+    private let keys = Lock<[String]>([])
     static let kept = 16
 
     /// Whether `command`, for `shell`, is refused now: true the first time, false when it was refused before (and then forgotten).

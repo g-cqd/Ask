@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 internal import Testing
 
 @testable import AskAgentCore
@@ -8,8 +8,8 @@ internal import Testing
 struct KeepAwakeTests {
     /// The system, played: every begin and end, in order.
     final class Recorder: PowerActivities {
-        let calls = Mutex<[String]>([])
-        private let next = Mutex(0)
+        let calls = Lock<[String]>([])
+        private let next = Lock(0)
 
         func begin(_ mode: KeepAwakeMode, display: Bool, reason: String) -> any Sendable {
             let id = next.withLock { value -> Int in

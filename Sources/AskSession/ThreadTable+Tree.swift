@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import AskTUI
-internal import Synchronization
 
 /// What the table answers about the tree of threads: names, how many work, how deep one is, what is under one.
 extension ThreadTable {

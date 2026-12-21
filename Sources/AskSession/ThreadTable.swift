@@ -1,7 +1,7 @@
+internal import AemiKernel
 internal import AskAI
 internal import AskAgentCore
 internal import AskTUI
-internal import Synchronization
 
 /// The threads `/thread` started (roadmaps 0194, 0195): each one's session, the queue its lane's messages go to while it runs, its state
 /// and how its last run ended; the summaries merged into each conversation, waiting for what is sent to it next; and the jobs they are
@@ -57,7 +57,7 @@ final class ThreadTable: Sendable {
     }
 
     /// Internal, for the queries in ThreadTable+Tree.swift.
-    let state = Mutex(State())
+    let state = Lock(State())
 
     /// A new thread over `recorder`, named `thread-N`, running, under `parent` when it was forked from that thread.
     func add(prompt: String, recorder: SessionRecorder, parent: String? = nil, scope: TaskScope = .session) -> String {

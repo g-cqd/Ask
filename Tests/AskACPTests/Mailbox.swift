@@ -1,4 +1,4 @@
-import Synchronization
+import AemiKernel
 
 /// What a test waits for without a clock: values posted from anywhere, taken one at a time in the order they were posted. A wait
 /// ends with nil when the test is cancelled (its time limit), so a value that never comes fails the test instead of holding it.
@@ -9,7 +9,7 @@ final class Mailbox<Value: Sendable>: Sendable {
         var nextTicket = 0
     }
 
-    private let state = Mutex(State())
+    private let state = Lock(State())
 
     func post(_ value: Value) {
         let waiter = state.withLock { state -> CheckedContinuation<Value?, Never>? in

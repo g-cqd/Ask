@@ -1,7 +1,7 @@
 import AemiIO
+import AemiKernel
 import AskAI
 import Foundation
-import Synchronization
 import System
 import Testing
 
@@ -47,7 +47,7 @@ struct NestedToolCallsTests {
         let file = SessionRecorder(try SessionFile.create(at: .init(path), durability: .none))
         let (script, bash, read) = (ScriptingTool(), CountingTool("bash"), CountingTool("read"))
         let (question, agent) = (CountingTool("question"), CountingTool("agent"))
-        let asked = Mutex(0)
+        let asked = Lock(0)
         let gate = ToolCallGate(policy: ApprovalPolicy()) { _ in
             asked.withLock { $0 += 1 }
             return true
@@ -60,7 +60,7 @@ struct NestedToolCallsTests {
             context: ToolContext(workingDirectory: directory.path, callGate: gated ? gate : nil),
             hooks: hooks
         )
-        let events = Mutex<[AgentEvent]>([])
+        let events = Lock<[AgentEvent]>([])
         try await loop.run("Go", in: file) { event in events.withLock { $0.append(event) } }
         let payloads = file.tree.entries.map(\.payload)
         var result = ""

@@ -1,5 +1,5 @@
+import AemiKernel
 import Foundation
-import Synchronization
 import Testing
 
 @testable import AskAI
@@ -8,7 +8,7 @@ import Testing
 final class ScriptedTransport: HTTPTransport {
     private let status: Int
     private let chunks: [String]
-    private let lastRequest = Mutex<HTTPRequest?>(nil)
+    private let lastRequest = Lock<HTTPRequest?>(nil)
 
     private let headers: [String: String]
     /// Thrown by the body after the chunks, as a connection that breaks part way.

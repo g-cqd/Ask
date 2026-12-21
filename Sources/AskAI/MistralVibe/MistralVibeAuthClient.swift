@@ -1,6 +1,6 @@
 internal import AemiJSON
+internal import AemiKernel
 internal import Foundation
-internal import Synchronization
 
 /// Network client for Mistral Vibe OIDC discovery, code exchange, refresh, and workspace tenant lookup.
 public struct MistralVibeAuthClient: Sendable {
@@ -32,7 +32,7 @@ public struct MistralVibeAuthClient: Sendable {
     }
 
     private final class EndpointCache: Sendable {
-        let endpoints = Mutex<MistralVibeOAuth.Endpoints?>(nil)
+        let endpoints = Lock<MistralVibeOAuth.Endpoints?>(nil)
     }
 
     private let transport: any HTTPTransport

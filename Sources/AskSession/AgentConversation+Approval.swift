@@ -1,7 +1,7 @@
+internal import AemiKernel
 internal import AskAI
 internal import AskAgentCore
 internal import AskTUI
-internal import Synchronization
 
 /// A tool call that asks for more than the sandbox allows is put to the user (roadmap 0019, ADR-0055).
 extension AgentConversation {

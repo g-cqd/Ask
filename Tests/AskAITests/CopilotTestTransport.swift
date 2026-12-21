@@ -1,11 +1,11 @@
+import AemiKernel
 import Foundation
-import Synchronization
 
 @testable import AskAI
 
 /// Synthetic requests only: never reads an account or sends a network request.
 final class CopilotTestTransport: HTTPTransport {
-    private let seen = Mutex<[HTTPRequest]>([])
+    private let seen = Lock<[HTTPRequest]>([])
     private let handler: @Sendable (HTTPRequest) throws -> HTTPStreamingResponse
     init(_ handler: @escaping @Sendable (HTTPRequest) throws -> HTTPStreamingResponse) { self.handler = handler }
     var requests: [HTTPRequest] { seen.withLock { $0 } }

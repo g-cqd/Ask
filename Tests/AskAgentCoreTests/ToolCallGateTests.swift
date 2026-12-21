@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import AskAI
-internal import Synchronization
 internal import Testing
 
 @testable import AskAgentCore
@@ -8,7 +8,7 @@ internal import Testing
 @Suite("The tool registry asks before a call that changes things")
 struct ToolCallGateTests {
     private final class Asked: Sendable {
-        let calls = Mutex<[ToolCallApproval]>([])
+        let calls = Lock<[ToolCallApproval]>([])
         let answer: Bool
         init(_ answer: Bool) { self.answer = answer }
         func gate(_ policy: ApprovalPolicy = ApprovalPolicy()) -> ToolCallGate {

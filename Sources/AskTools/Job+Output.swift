@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import Darwin
-internal import Synchronization
 
 /// Reading unread output, status, and cleaning up a `Job`'s output file.
 extension Job {

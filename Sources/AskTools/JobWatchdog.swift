@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import Darwin
-internal import Synchronization
 
 /// Stops the jobs' process groups if ask is killed in a way it cannot see (ADR-0079).
 ///
@@ -48,7 +48,7 @@ final class JobWatchdog: Sendable {
         }
     }
 
-    private let state = Mutex(State())
+    private let state = Lock(State())
     private let shell: String
 
     /// A watchdog that has not started anything.

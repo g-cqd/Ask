@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 
 /// Waiting for work that may never end, and may not end when cancelled either: a framework call that stalls.
 enum BoundedWait {
@@ -36,7 +36,7 @@ enum BoundedWait {
 
     /// The one answer a wait gets: the first given, whoever gives it; the others are dropped.
     private final class Answer<T: Sendable>: Sendable {
-        private let state = Mutex<(waiting: CheckedContinuation<T?, Never>?, given: T??)>((nil, nil))
+        private let state = Lock<(waiting: CheckedContinuation<T?, Never>?, given: T??)>((nil, nil))
 
         /// Starts waiting; an answer given before the wait began is the answer.
         func wait(_ continuation: CheckedContinuation<T?, Never>) {

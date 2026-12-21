@@ -1,7 +1,7 @@
 import AemiIO
+import AemiKernel
 import AskAI
 import Foundation
-import Synchronization
 import System
 import Testing
 
@@ -26,7 +26,7 @@ struct AgentHookTests {
     private final class Recorder: ArgumentTool {
         struct Arguments: Decodable, Sendable { let text: String }
         let definition = ToolDefinition(name: "echo", description: "Echo.") { ToolProperty.string("text") }
-        private let seen = Mutex<[String]>([])
+        private let seen = Lock<[String]>([])
         var ran: [String] { seen.withLock { $0 } }
 
         func run(_ arguments: Arguments, in context: ToolContext) async throws(ToolFailure) -> ToolOutput {
@@ -91,7 +91,7 @@ struct AgentHookTests {
 
     @Test func `hooks run in order: a rewrite is what the next hook sees, and the first block wins`() async throws {
         let tool = Recorder()
-        let seenBySecond = Mutex<String?>(nil)
+        let seenBySecond = Lock<String?>(nil)
         let first = Hook(decide: { _ in .rewrite(try! JSONObject(validating: Array(#"{"text":"rewritten"}"#.utf8))) })
         let second = Hook(decide: { call in
             seenBySecond.withLock { $0 = String(decoding: call.input.bytes, as: UTF8.self) }

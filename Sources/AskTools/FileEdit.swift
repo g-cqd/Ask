@@ -2,7 +2,6 @@ internal import AemiKernel
 internal import AskAI
 internal import AskAgentCore
 internal import Foundation
-internal import Synchronization
 
 /// The part of `write` that changes a part of a file: replaces an exact piece of text that occurs once, or everywhere when asked.
 /// Not a tool of its own (ADR-0160): a model is offered `write`, and this is what `old_text` reaches.
@@ -22,7 +21,7 @@ enum FileEdit {
     /// Held from an edit's reading of its file to its writing of it. A script makes its calls at once (ADR-0156), and of
     /// sixteen edits at once to one file each read the same text and wrote its own change over the others': all said they were
     /// made, two or three were. One lock for every file: an edit takes about a millisecond, and none waits on another's model.
-    private static let turn = Mutex(())
+    private static let turn = Lock(())
 
     /// Makes `change`, one edit at a time (``turn``).
     static func apply(_ change: Change, in context: ToolContext) throws(ToolFailure) -> ToolOutput {

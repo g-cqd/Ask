@@ -1,9 +1,9 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
 internal import Contracts
 internal import Darwin
 internal import Foundation
-internal import Synchronization
 
 /// Bounded in-memory inbox and peer endpoint lifecycle for an interactive `AgentConversation`.
 final class PeerInbox: Sendable {
@@ -26,7 +26,7 @@ final class PeerInbox: Sendable {
 
     let peerID: String
     let directory: PeerDirectory
-    private let state = Mutex(State())
+    private let state = Lock(State())
 
     init(stateRoot: String) {
         let random = UInt32.random(in: 0 ... UInt32.max)

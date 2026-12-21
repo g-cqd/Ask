@@ -1,5 +1,5 @@
+import AemiKernel
 import AskTUI
-import Synchronization
 
 /// A conversation the test directs: it says what was asked of it, and the test says what it tells its driver and when it ends.
 final class DirectedConversation: Conversation {
@@ -21,12 +21,12 @@ final class DirectedConversation: Conversation {
     }
 
     private let asked = Mailbox<Asked>()
-    private let log = Mutex<[Asked]>([])
+    private let log = Lock<[Asked]>([])
 
     /// Everything the driver has asked so far, in order.
     var everything: [Asked] { log.withLock { $0 } }
-    private let update = Mutex<(@Sendable (ConversationUpdate) -> Void)?>(nil)
-    private let jobs = Mutex<[String: @Sendable (JobUpdate) -> Void]>([:])
+    private let update = Lock<(@Sendable (ConversationUpdate) -> Void)?>(nil)
+    private let jobs = Lock<[String: @Sendable (JobUpdate) -> Void]>([:])
     /// The commands and the skills it says it has.
     let commands: [SlashCommand]
     private let skills: [SlashCommand]

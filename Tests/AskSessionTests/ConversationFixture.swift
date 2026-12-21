@@ -1,9 +1,9 @@
+internal import AemiKernel
 internal import AskAI
 internal import AskAgentCore
 internal import AskTUI
 internal import AskTools
 internal import Foundation
-internal import Synchronization
 internal import System
 
 @testable import AskSession
@@ -15,7 +15,7 @@ final class ConversationFixture: Sendable {
     let directory: SessionDirectory
     let conversation: AgentConversation
     let environment: [String: String]
-    private let seen = Mutex<[ConversationUpdate]>([])
+    private let seen = Lock<[ConversationUpdate]>([])
 
     var updates: [ConversationUpdate] { seen.withLock { $0 } }
     var update: @Sendable (ConversationUpdate) -> Void { { [self] update in self.seen.withLock { $0.append(update) } } }
@@ -66,7 +66,7 @@ final class ConversationFixture: Sendable {
         return SessionRecorder(try SessionFile.create(at: FilePath(path)))
     }
 
-    private let counter = Mutex(1_700_000_000.0)
+    private let counter = Lock(1_700_000_000.0)
     private func seconds() -> Double {
         counter.withLock { value in
             value += 1

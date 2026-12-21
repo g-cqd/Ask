@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import Foundation
-internal import Synchronization
 
 @testable import AskAI
 
@@ -14,7 +14,7 @@ final class GatedTransport: HTTPTransport {
     private let arrivedContinuation: AsyncStream<Void>.Continuation
     private let gate: AsyncStream<Void>
     private let gateContinuation: AsyncStream<Void>.Continuation
-    private let requests = Mutex<[HTTPRequest]>([])
+    private let requests = Lock<[HTTPRequest]>([])
 
     init(status: Int, text: String) {
         self.status = status

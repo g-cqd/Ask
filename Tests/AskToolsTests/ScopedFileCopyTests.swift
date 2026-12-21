@@ -1,6 +1,6 @@
+import AemiKernel
 import AskAgentCore
 import Foundation
-import Synchronization
 import Testing
 
 @testable import AskTools
@@ -17,7 +17,7 @@ struct ScopedFileCopyTests {
 
     /// Where the copy was, seen from inside the work.
     private final class Seen: Sendable {
-        private let copy = Mutex<URL?>(nil)
+        private let copy = Lock<URL?>(nil)
         func record(_ url: URL) { copy.withLock { $0 = url } }
         var directory: URL? { copy.withLock { $0?.deletingLastPathComponent() } }
     }

@@ -1,7 +1,7 @@
 import AemiIO
+import AemiKernel
 import AskAI
 import Foundation
-import Synchronization
 import System
 import Testing
 
@@ -36,7 +36,7 @@ struct AgentLoopNetworkWaitTests {
             network: network,
             networkWait: .seconds(300)
         )
-        let events = Mutex<[AgentEvent]>([])
+        let events = Lock<[AgentEvent]>([])
         do throws(AgentError) {
             try await loop.run("go", in: recorder) { event in events.withLock { $0.append(event) } }
             return (nil, events.withLock { $0 }, clock)

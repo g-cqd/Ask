@@ -1,7 +1,7 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
 internal import Foundation
-internal import Synchronization
 
 extension AgentConversation {
     /// The most turns `/tree` lists; the numbers it shows work for every turn, listed or not.

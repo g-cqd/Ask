@@ -1,7 +1,7 @@
 import AemiJSON
 import AemiJSONRPC
+import AemiKernel
 import AskCodemode
-import Synchronization
 import Testing
 
 @testable import AskTools
@@ -26,7 +26,7 @@ struct CodemodeCallsTests {
         // Held by the test: a call that has begun waits here, so it stays in flight until the test has looked.
         let gate = CodemodeLimiter(1)
         #expect(await gate.acquire())
-        let counts = Mutex((began: 0, ended: 0))
+        let counts = Lock((began: 0, ended: 0))
         let calls = CodemodeCalls(limit: 4) { tool, _ in
             if await gate.acquire() { gate.release() }
             return .success(tool)

@@ -1,5 +1,5 @@
+import AemiKernel
 import AskAI
-import Synchronization
 import Testing
 
 @testable import AskAgentCore
@@ -11,7 +11,7 @@ struct SessionSandboxRequestTests {
     /// Records the policy each call ran under.
     private final class Spy: Tool {
         let definition = ToolDefinition(name: "spy", description: "Record.") { SandboxRequest.propertyWithSession }
-        let seen = Mutex<[SandboxPolicy]>([])
+        let seen = Lock<[SandboxPolicy]>([])
         func run(_ input: JSONObject, in context: ToolContext) async -> ToolOutput {
             seen.withLock { $0.append(context.sandbox) }
             return ToolOutput("ran")
@@ -65,7 +65,7 @@ struct SessionSandboxRequestTests {
         let refused = try await call(#"{"network":"any","session":"keep"}"#)
         #expect(refused == .error("Not permitted: that request is refused."))
         #expect(narrowing.policy?.network == SandboxPolicy.Network.none, "a refused request keeps nothing")
-        let asked = Mutex<[SandboxApproval]>([])
+        let asked = Lock<[SandboxApproval]>([])
         _ = try await call(#"{"network":"any","session":"keep"}"#) { approval in
             asked.withLock { $0.append(approval) }
             return true
@@ -81,7 +81,7 @@ struct SessionSandboxRequestTests {
         #expect(refused == .error("Not permitted: that request is refused."))
         _ = try await call()
         #expect(ran == [.none, .none], "still narrowed, and the refused call did not run")
-        let asked = Mutex<[SandboxApproval]>([])
+        let asked = Lock<[SandboxApproval]>([])
         let reset = try await call(#"{"session":"reset"}"#) { approval in
             asked.withLock { $0.append(approval) }
             return true

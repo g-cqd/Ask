@@ -1,7 +1,7 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
 internal import AskTools
-internal import Synchronization
 
 /// The files the `@` picker offers (roadmap 0048, ADR-0069).
 extension AgentConversation {

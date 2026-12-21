@@ -1,8 +1,8 @@
+internal import AemiKernel
 public import AemiMCP
 public import AskAI
 internal import AskAgentCore
 public import Foundation
-internal import Synchronization
 
 /// Signing in to a remote server that needs it (roadmap 0067): what it asked for, the sign-in, and connecting it again.
 extension MCPHub {

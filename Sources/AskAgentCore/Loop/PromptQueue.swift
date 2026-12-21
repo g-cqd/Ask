@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 
 /// Input to one running agent. Producers may append concurrently; only the loop consumes it.
 /// Messages leave the queue only after their user entries are persisted. A failed run leaves unsent messages here.
@@ -9,7 +9,7 @@ public final class PromptQueue: Sendable {
         var recording: Int?
     }
 
-    private let state = Mutex(State())
+    private let state = Lock(State())
     /// What a message becomes when the loop takes it, before the hooks see it: `@server:uri` read and attached (roadmap 0067), which
     /// needs the network and so cannot be done as it is typed.
     private let prepare: @Sendable (String) async -> String

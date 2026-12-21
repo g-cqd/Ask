@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 
 /// The context window a server showed it has, learned during a run and kept for the loop's later runs.
 ///
@@ -6,7 +6,7 @@ internal import Synchronization
 /// (diary 14: 6,353 + 696 + 1,143 = 8,192 on an 8k llama.cpp server). Shared by reference, so an interactive
 /// conversation that reuses one loop keeps what it learned. Only ever shrinks: a smaller observation is the binding one.
 final class LearnedWindow: Sendable {
-    private let tokens = Mutex<Int?>(nil)
+    private let tokens = Lock<Int?>(nil)
 
     /// The smallest window observed, if any.
     var window: Int? { tokens.withLock { $0 } }

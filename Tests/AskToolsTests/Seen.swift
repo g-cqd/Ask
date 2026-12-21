@@ -1,8 +1,8 @@
-import Synchronization
+import AemiKernel
 
 /// What a transport factory was asked for, remembered so a test can look at it afterwards.
 final class Seen: Sendable {
-    private let state = Mutex<(called: Bool, environment: [String: String], headers: [String: String])>(
+    private let state = Lock<(called: Bool, environment: [String: String], headers: [String: String])>(
         (false, [:], [:])
     )
 

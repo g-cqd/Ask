@@ -1,9 +1,9 @@
+internal import AemiKernel
 internal import Contracts
 internal import Foundation
 public import HTTPClient
 internal import HTTPCore
 internal import HTTPTransport
-internal import Synchronization
 
 /// ``HTTPTransport`` backed by `AemiHTTP`'s `HTTPClient` (HTTP/2 ALPN → HTTP/1.1, Network.framework TLS).
 ///
@@ -151,7 +151,7 @@ public struct AemiHTTPTransport: HTTPTransport {
             case delivered
         }
 
-        private let state = Mutex<State>(.pending)
+        private let state = Lock<State>(.pending)
 
         /// Single-shot resolution gate predicate for `HeadGate` state tags:
         /// `0 = pending`, `1 = waiting`, `2 = ready`, `3 = delivered`.
@@ -214,7 +214,7 @@ public struct AemiHTTPTransport: HTTPTransport {
     }
 
     private final class LazyClient: Sendable {
-        private let client = Mutex<HTTPClient?>(nil)
+        private let client = Lock<HTTPClient?>(nil)
 
         deinit {
             if let created = client.withLock({ $0 }) {

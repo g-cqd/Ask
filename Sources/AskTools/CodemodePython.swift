@@ -1,9 +1,9 @@
+internal import AemiKernel
 internal import AemiLisp
 internal import AemiMCP
 internal import AemiSeatbelt
 internal import AskCodemode
 internal import Foundation
-internal import Synchronization
 
 /// The Python a codemode script runs on (ADR-0156): the first `python3` on the `PATH` (the owner, 2026-11-16), in a process
 /// that can reach its own interpreter and nothing else, compiled through `AemiSeatbelt` (`SeatbeltConfig` / `SeatbeltParameters`).
@@ -139,7 +139,7 @@ enum CodemodePython {
 
     /// Starts `python` under its `AemiSeatbelt`-compiled hermit profile, given the prelude and memory limit.
     static func child(_ python: String) -> CodemodeChild.Start {
-        let known = Mutex<Interpreter?>(nil)
+        let known = Lock<Interpreter?>(nil)
         return { memoryMiB in
             var interpreter = known.withLock { $0 }
             if interpreter == nil {

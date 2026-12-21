@@ -1,10 +1,10 @@
+internal import AemiKernel
 internal import AskAI
 internal import AskAgentCore
 internal import AskBasalt
 internal import AskTUI
 internal import AskTools
 internal import Foundation
-internal import Synchronization
 internal import System
 
 // The agent loop and the session recorder each run is given; apart from AgentConversation.swift to keep

@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
-internal import Synchronization
 
 /// The conversation's name (note n60; the owner's answers of 2026-11-11): from its first request, then from each compaction's summary,
 /// by the model `threads.names` chooses, as a thread's (note n66): Apple's on-device model by default, which costs nothing; a provider's

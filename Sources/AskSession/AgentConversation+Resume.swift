@@ -1,7 +1,7 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
 internal import Foundation
-internal import Synchronization
 internal import System
 
 extension AgentConversation {

@@ -1,9 +1,9 @@
+internal import AemiKernel
 internal import AskAI
 internal import AskAgentCore
 internal import AskTUI
 internal import AskTools
 internal import Foundation
-internal import Synchronization
 internal import System
 
 /// `/thread TEXT` (roadmap 0194, the owner's choices of 2026-11-03): a fork of the conversation as it stands, run beside it in this

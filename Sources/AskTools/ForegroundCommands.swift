@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 
 /// The commands the model is waiting on right now (roadmap 0173), so the person can send them to the background: each wait races the
 /// person's request, and a request ends every wait of the conversation it names (main, or a thread: ``JobOwner``), which then returns
@@ -11,7 +11,7 @@ final class ForegroundCommands: Sendable {
         var watchers: [CheckedContinuation<Void, Never>] = []
     }
 
-    private let state = Mutex(State())
+    private let state = Lock(State())
 
     /// Runs `body`, the wait for a command, unless the person sends the command to the background first: then nil. A request that ends
     /// because the wait is cancelled is no answer, so a cancelled wait still reports itself.

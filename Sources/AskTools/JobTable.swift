@@ -1,3 +1,4 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import Foundation
 internal import Synchronization
@@ -11,20 +12,20 @@ public final class JobTable: Sendable {
     /// The commands the model is waiting on, which the person may send to the background (roadmap 0173).
     let foreground = ForegroundCommands()
 
-    private let jobs = Mutex<[String: Job]>([:])
+    private let jobs = Lock<[String: Job]>([:])
     /// The thread each job was started for, when one was (``JobOwner``).
-    private let owners = Mutex<[String: String]>([:])
+    private let owners = Lock<[String: String]>([:])
     /// Consecutive `job(action: "status")` polls per job ID while nothing new was printed, to coalesce tight polling loops.
-    let statusPollStreaks = Mutex<[String: Int]>([:])
+    let statusPollStreaks = Lock<[String: Int]>([:])
     /// When `swift build` last succeeded in each working directory, so a bare `swift test` right after is reminded of `--skip-build`.
-    let recentSwiftBuilds = Mutex<[String: ContinuousClock.Instant]>([:])
+    let recentSwiftBuilds = Lock<[String: ContinuousClock.Instant]>([:])
     private let counter = Atomic<Int>(0)
-    private let displayIDs = Mutex(JobDisplayIDs())
+    private let displayIDs = Lock(JobDisplayIDs())
     private let observers = Listeners<[JobSummary]>()
     /// Who hears of the jobs whose end the model is to be told of (owner, 2026-11-27).
     let endListeners = Listeners<JobEnding>()
     /// How many finished jobs are kept, and which were let go (`jobs.keepFinished`).
-    let retention = Mutex(JobRetention())
+    let retention = Lock(JobRetention())
     /// Stops the jobs' groups if ask is killed, which nothing in ask can observe (ADR-0079).
     let watchdog = JobWatchdog()
     /// Distinguishes this process's output files from another ask's in the same directory.

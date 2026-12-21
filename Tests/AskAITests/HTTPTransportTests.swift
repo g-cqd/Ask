@@ -1,5 +1,5 @@
+import AemiKernel
 import Foundation
-import Synchronization
 import Testing
 
 @testable import AskAI
@@ -117,9 +117,9 @@ struct HTTPTransportTests {
     // SAFETY: URLProtocol is not Sendable; this subclass adds no mutable instance state, and the shared tables
     // it reads are guarded by a Mutex.
     final class StubProtocol: URLProtocol, @unchecked Sendable {
-        private static let scripts = Mutex<[URL: Script]>([:])
-        private static let requests = Mutex<[URL: Received]>([:])
-        private static let held = Mutex<[URL: HeldFailure]>([:])
+        private static let scripts = Lock<[URL: Script]>([:])
+        private static let requests = Lock<[URL: Received]>([:])
+        private static let held = Lock<[URL: HeldFailure]>([:])
 
         static let session: URLSession = {
             let configuration = URLSessionConfiguration.ephemeral

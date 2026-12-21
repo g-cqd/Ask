@@ -1,7 +1,7 @@
+internal import AemiKernel
 internal import AskAI
 internal import AskAgentCore
 internal import AskTUI
-internal import Synchronization
 
 extension AgentConversation {
     /// Builds the status update for the current live context window occupancy, accounting for post-response `ContextClearing`,

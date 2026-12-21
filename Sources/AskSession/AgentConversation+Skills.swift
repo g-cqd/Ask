@@ -1,7 +1,7 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
 internal import Foundation
-internal import Synchronization
 
 /// Skills in the conversation: the `/` picker's list, and `/skill:name` (roadmap 0061, phase 3).
 extension AgentConversation {

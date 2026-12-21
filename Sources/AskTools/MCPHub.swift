@@ -1,7 +1,7 @@
+internal import AemiKernel
 internal import AemiMCP
 public import AskAgentCore
 internal import Foundation
-internal import Synchronization
 
 /// Keeps the MCP servers across loop rebuilds and follows the configuration (ADR-0099).
 ///
@@ -31,7 +31,7 @@ public final class MCPHub: Sendable {
     private let transport: MCPHost.TransportFactory
     /// The servers that run beside whatever the configuration names, and in place of one of theirs with the same name.
     private let also: [MCPServerSetting]
-    let state = Mutex(State())
+    let state = Lock(State())
 
     /// A hub whose servers are made by `transport`.
     /// - Parameters:

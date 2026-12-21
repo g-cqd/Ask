@@ -1,7 +1,7 @@
+internal import AemiKernel
 internal import AemiMCP
 internal import AskAI
 internal import AskAgentCore
-internal import Synchronization
 
 /// The tools of the servers that are searched, not listed (ADR-0100), with the connection each is called through.
 final class MCPCatalog: Sendable {
@@ -11,7 +11,7 @@ final class MCPCatalog: Sendable {
         var connection: MCPConnection
     }
 
-    private let entries = Mutex<[Entry]>([])
+    private let entries = Lock<[Entry]>([])
 
     /// Makes `tools` all there is of `server`.
     func set(server: String, tools: [MCPTool], connection: MCPConnection) {

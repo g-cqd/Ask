@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 
 /// Decides when a person is told that a sign-in the server rotated could not be saved (roadmap 0056, ADR-0082, ADR-0091).
 ///
@@ -7,7 +7,7 @@ internal import Synchronization
 /// request while it lasts, and said again if it happens again after a save worked.
 public final class RotationNotice: Sendable {
     private let provider: String
-    private let said = Mutex(false)
+    private let said = Lock(false)
 
     /// A notice about `provider`'s sign-in, as the person knows it ("Claude", "Codex").
     public init(provider: String) { self.provider = provider }

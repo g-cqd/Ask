@@ -1,7 +1,7 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
 internal import Foundation
-internal import Synchronization
 
 /// What a clicked link opens with (roadmap 0216, ADR-0148): the person's openers, read from their own configuration only.
 extension AgentConversation {

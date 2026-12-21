@@ -1,7 +1,7 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
 internal import Foundation
-internal import Synchronization
 
 extension AgentConversation {
     /// `/encrypt [on|off]` (ADR-0138, roadmap 0182): rewrites this session's file encrypted, or not; before the first prompt, sets how

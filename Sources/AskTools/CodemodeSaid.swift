@@ -1,6 +1,6 @@
 internal import AemiJSONRPC
+internal import AemiKernel
 internal import AskCodemode
-internal import Synchronization
 
 /// What a script has said so far, as its keeper holds it (ADR-0156). Each thing a script says crosses to its keeper as it is
 /// said (``CodemodeWire/said``), so a script stopped at its deadline or at its memory keeps what it had said.
@@ -9,7 +9,7 @@ final class CodemodeSaid: Sendable {
     /// holds itself to what a script may say; this is for one that does not.
     static let maximumBytes = CodemodeVM.maximumCharacters * 4
 
-    private let kept = Mutex((items: [CodemodeItem](), bytes: 0))
+    private let kept = Lock((items: [CodemodeItem](), bytes: 0))
 
     /// What the script has said, in the order it said it.
     var items: [CodemodeItem] { kept.withLock { $0.items } }

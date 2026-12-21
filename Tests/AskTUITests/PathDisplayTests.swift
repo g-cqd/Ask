@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 import TerminalKitMarkdown
 import Testing
 
@@ -78,7 +78,7 @@ struct PathDisplayTests {
     /// The paths the existence check was asked about.
     // SAFETY: every access goes through the mutex.
     final class Asked: @unchecked Sendable {
-        private let asked = Mutex<[String]>([])
+        private let asked = Lock<[String]>([])
         var all: [String] { asked.withLock { $0 } }
         func add(_ path: String) { asked.withLock { $0.append(path) } }
     }

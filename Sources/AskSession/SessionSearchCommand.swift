@@ -1,8 +1,8 @@
+internal import AemiKernel
 internal import AemiSearch
 internal import AskAgentCore
 internal import AskTools
 internal import Foundation
-internal import Synchronization
 
 /// `/search QUERY` (t209): the same search of the current session as the model's `search_session`, shown to the person.
 enum SessionSearchCommand {

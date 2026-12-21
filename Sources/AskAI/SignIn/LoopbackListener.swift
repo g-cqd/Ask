@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import Darwin
 internal import Foundation
-internal import Synchronization
 
 /// A one-shot listener for the browser's redirect at the end of an authorization-code sign-in.
 ///
@@ -19,11 +19,11 @@ public final class LoopbackListener: Sendable {
 
     /// The port this listener holds.
     public let port: UInt16
-    private let state: Mutex<State>
+    private let state: Lock<State>
 
     private init(descriptor: Int32, port: UInt16) {
         self.port = port
-        state = Mutex(State(descriptor: descriptor))
+        state = Lock(State(descriptor: descriptor))
     }
 
     /// Starts listening on `127.0.0.1:port`; port 0 takes any free port, which is for tests, since a redirect address

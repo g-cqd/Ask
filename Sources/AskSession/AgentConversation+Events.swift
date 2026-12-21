@@ -1,7 +1,7 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
 internal import AskTools
-internal import Synchronization
 
 extension AgentConversation {
     /// Reads the workspace's git state again for the status bar.

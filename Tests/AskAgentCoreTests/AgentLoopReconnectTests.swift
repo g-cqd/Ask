@@ -1,7 +1,7 @@
 import AemiIO
+import AemiKernel
 import AskAI
 import Foundation
-import Synchronization
 import System
 import Testing
 
@@ -37,7 +37,7 @@ struct AgentLoopReconnectTests {
     }
 
     private func run(_ loop: AgentLoop, in recorder: SessionRecorder) async -> (AgentError?, [AgentEvent]) {
-        let events = Mutex<[AgentEvent]>([])
+        let events = Lock<[AgentEvent]>([])
         do throws(AgentError) {
             try await loop.run("go", in: recorder) { event in events.withLock { $0.append(event) } }
             return (nil, events.withLock { $0 })

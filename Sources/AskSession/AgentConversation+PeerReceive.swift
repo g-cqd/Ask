@@ -1,7 +1,7 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
 internal import Foundation
-internal import Synchronization
 
 /// Inbound inter-session RPC policy evaluation (`PeerSecurityGate.interSessionDeliveryGate`) and bounded inbox delivery.
 extension AgentConversation {

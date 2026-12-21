@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
-internal import Synchronization
 
 extension AgentConversation {
     /// What the screen shows first for a resumed session: its conversation, then its usage so far, which the

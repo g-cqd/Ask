@@ -1,7 +1,7 @@
 import AemiIO
+import AemiKernel
 import AskAI
 import Foundation
-import Synchronization
 import System
 import Testing
 
@@ -16,7 +16,7 @@ struct AgentHookRunStopTests {
     /// Answers each end of a run with `answer(continued)`, and keeps the counts it was given.
     private final class Stopper: AgentHook {
         let answer: @Sendable (Int) -> RunStopDecision
-        private let seen = Mutex<[Int]>([])
+        private let seen = Lock<[Int]>([])
         var asked: [Int] { seen.withLock { $0 } }
         init(_ answer: @escaping @Sendable (Int) -> RunStopDecision) { self.answer = answer }
 
@@ -53,7 +53,7 @@ struct AgentHookRunStopTests {
             context: ToolContext(workingDirectory: directory.path),
             hooks: hooks
         )
-        let events = Mutex<[AgentEvent]>([])
+        let events = Lock<[AgentEvent]>([])
         try await loop.run("Go", in: file, input: input) { event in events.withLock { $0.append(event) } }
         let users = file.tree.entries.compactMap { entry -> String? in
             if case .user(let text, _) = entry.payload { text } else { nil }
@@ -91,7 +91,7 @@ struct AgentHookRunStopTests {
     /// A hook with a bound of its own (a goal, roadmap 0227) is asked past the setting; the others are not.
     private final class Bounded: AgentHook {
         var hasOwnBound: Bool { true }
-        private let seen = Mutex(0)
+        private let seen = Lock(0)
         var asked: Int { seen.withLock { $0 } }
         func runStop(_ stop: RunStop) async -> RunStopDecision {
             let count = seen.withLock { count in
@@ -155,7 +155,7 @@ struct AgentHookRunStopTests {
 
     /// Keeps whether each stop it was asked about followed a change.
     private final class Changes: AgentHook {
-        private let seen = Mutex<[Bool]>([])
+        private let seen = Lock<[Bool]>([])
         var changed: [Bool] { seen.withLock { $0 } }
         func runStop(_ stop: RunStop) async -> RunStopDecision {
             seen.withLock { $0.append(stop.changed) }
@@ -199,7 +199,7 @@ struct AgentHookRunStopTests {
             .reply("Read.")
         ])
         final class Watch: AgentHook {
-            let seen = Mutex<[Bool]>([])
+            let seen = Lock<[Bool]>([])
             func runStop(_ stop: RunStop) async -> RunStopDecision {
                 seen.withLock { $0.append(stop.changed) }
                 return .stop

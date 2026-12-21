@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import Contracts
-internal import Synchronization
 
 /// A number of places that may be held at once (ADR-0156): a script's calls in flight, the scripts running in a process. One
 /// that asks when all are held waits its turn, in the order asked; a wait that is cancelled takes no place.
@@ -11,7 +11,7 @@ final class CodemodeLimiter: Sendable {
         var watchers: [(id: Int, count: Int, resume: CheckedContinuation<Void, Never>)] = []
     }
 
-    private let state: Mutex<State>
+    private let state: Lock<State>
 
     /// Ensures a limiter always starts with at least one available permit.
     @Proof(.realizes, .smt2("initialPlaces"))
@@ -22,7 +22,7 @@ final class CodemodeLimiter: Sendable {
         places < 1 ? 1 : places
     }
 
-    init(_ places: Int) { state = Mutex(State(free: Self.initialPlaces(places))) }
+    init(_ places: Int) { state = Lock(State(free: Self.initialPlaces(places))) }
 
     /// The places nobody holds.
     var free: Int { state.withLock { $0.free } }

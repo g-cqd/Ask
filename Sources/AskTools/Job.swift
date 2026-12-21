@@ -1,8 +1,8 @@
+internal import AemiKernel
 internal import Contracts
 internal import Darwin
 internal import Foundation
 internal import Subprocess
-internal import Synchronization
 internal import System
 
 internal import struct AskAgentCore.SandboxPolicy
@@ -71,7 +71,7 @@ public final class Job: Sendable {
     static let maximumFileBytes = 64 << 20
 
     /// Internal only for Job's own extensions, which split it by behaviour; nothing else touches it.
-    let state: Mutex<State>
+    let state: Lock<State>
     let keeping: Int
 
     /// What the command is allowed to do; its output is explained against it when the sandbox refused something.
@@ -95,7 +95,7 @@ public final class Job: Sendable {
         self.displayID = displayID ?? id
         self.command = command
         self.outputPath = outputPath
-        state = Mutex(State(unread: OutputBuffer(keeping: keeping)))
+        state = Lock(State(unread: OutputBuffer(keeping: keeping)))
     }
 
     /// Starts a job.

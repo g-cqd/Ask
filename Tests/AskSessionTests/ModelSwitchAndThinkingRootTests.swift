@@ -1,10 +1,10 @@
+internal import AemiKernel
 internal import AskAI
 internal import AskAgentCore
 internal import AskCore
 internal import AskTUI
 internal import CryptoKit
 internal import Foundation
-internal import Synchronization
 internal import Testing
 
 @testable import AskSession

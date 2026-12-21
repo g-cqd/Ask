@@ -1,6 +1,6 @@
+import AemiKernel
 import Darwin
 import Foundation
-import Synchronization
 import Testing
 
 @testable import AskAgentCore
@@ -11,7 +11,7 @@ import Testing
 struct ProjectTrustDurabilityTests {
     /// The flushes a test saw, in order.
     private final class Events: Sendable {
-        private let log = Mutex<[String]>([])
+        private let log = Lock<[String]>([])
         func add(_ event: String) { log.withLock { $0.append(event) } }
         var all: [String] { log.withLock { $0 } }
     }

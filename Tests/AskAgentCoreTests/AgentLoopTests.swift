@@ -1,7 +1,7 @@
 import AemiIO
+import AemiKernel
 import AskAI
 import Foundation
-import Synchronization
 import System
 import Testing
 
@@ -189,7 +189,7 @@ struct AgentLoopTests {
         )
         let provider = ScriptedProvider([.reply("one"), .reply("two")])
         let agent = try loop(provider)
-        let repairs = Mutex<[[RequestContext.Repair]]>([])
+        let repairs = Lock<[[RequestContext.Repair]]>([])
         for prompt in ["First", "Second"] {
             try await agent.run(prompt, in: file) { event in
                 if case .repaired(let list) = event { repairs.withLock { $0.append(list) } }

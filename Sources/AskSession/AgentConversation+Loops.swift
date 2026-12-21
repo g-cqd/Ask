@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
-internal import Synchronization
 
 /// `/loop` (roadmap 0228): prompts sent on a schedule, in the main conversation.
 extension AgentConversation {

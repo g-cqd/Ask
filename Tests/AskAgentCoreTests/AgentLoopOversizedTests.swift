@@ -1,7 +1,7 @@
 import AemiJSON
+import AemiKernel
 import AskAI
 import Foundation
-import Synchronization
 import Testing
 
 @testable import AskAgentCore
@@ -17,7 +17,7 @@ struct AgentLoopOversizedTests {
     private final class Windowed: ModelProvider {
         let window: Int
         let namesWindow: Bool
-        private let seen = Mutex<(accepted: [ModelRequest], refused: Int)>(([], 0))
+        private let seen = Lock<(accepted: [ModelRequest], refused: Int)>(([], 0))
 
         init(window: Int, namesWindow: Bool = true) {
             self.window = window

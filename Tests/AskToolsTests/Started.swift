@@ -1,9 +1,9 @@
+import AemiKernel
 import Darwin
-import Synchronization
 
 /// Resolves once the command has printed `child <pid>`.
 final class Started: Sendable {
-    private let state = Mutex<(text: String, waiter: CheckedContinuation<pid_t, any Error>?, pid: pid_t?)>(
+    private let state = Lock<(text: String, waiter: CheckedContinuation<pid_t, any Error>?, pid: pid_t?)>(
         ("", nil, nil)
     )
 

@@ -1,7 +1,7 @@
+import AemiKernel
 import AskAI
 import AskAgentCore
 import Foundation
-import Synchronization
 import Testing
 
 @testable import AskTools
@@ -133,7 +133,7 @@ struct CommandCheckRefusalTests {
         let clock = ContinuousClock()
         let start = clock.now
         let stopped: Bool = await withCheckedContinuation { over in
-            let box = Mutex<CheckWatchdog?>(nil)
+            let box = Lock<CheckWatchdog?>(nil)
             let watchdog = CheckWatchdog(process, deadline: .seconds(120)) {
                 over.resume(returning: box.withLock { $0 }?.stopped ?? false)
             }

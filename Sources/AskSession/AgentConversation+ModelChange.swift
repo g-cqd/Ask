@@ -1,7 +1,7 @@
+internal import AemiKernel
 internal import AskAI
 internal import AskAgentCore
 internal import AskTUI
-internal import Synchronization
 
 /// Where another model starts answering (owner, 2026-11-27): a gray line before the first reply it writes, live and when the session is
 /// shown again, in main and in a thread's lane. The session records the routing of each run, and a change shows where it was recorded.

@@ -1,13 +1,13 @@
+internal import AemiKernel
 internal import AskAI
 internal import AskAgentCore
 internal import Foundation
-internal import Synchronization
 
 /// `ask -p --json` (roadmap 0234): the run's events as JSON lines on standard output, then an `end` line with the session and the
 /// tokens used. Standard error keeps ask's own diagnostics.
 final class JSONEvents: Sendable {
     private let writer = JSONEventWriter()
-    private let usage = Mutex(TokenUsage())
+    private let usage = Lock(TokenUsage())
 
     func write(_ event: AgentEvent) {
         if let spent = event.usage {

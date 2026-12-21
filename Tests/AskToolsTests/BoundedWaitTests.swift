@@ -1,4 +1,4 @@
-import Synchronization
+import AemiKernel
 import Testing
 
 @testable import AskTools
@@ -9,8 +9,8 @@ import Testing
 struct BoundedWaitTests {
     /// Work that ignores cancellation until the test lets it go.
     private final class Stall: Sendable {
-        private let held = Mutex<UnsafeContinuation<Void, Never>?>(nil)
-        private let released = Mutex(false)
+        private let held = Lock<UnsafeContinuation<Void, Never>?>(nil)
+        private let released = Lock(false)
         /// Yields once the work has begun, for a test to wait on instead of on a clock.
         let started: AsyncStream<Void>
         private let start: AsyncStream<Void>.Continuation

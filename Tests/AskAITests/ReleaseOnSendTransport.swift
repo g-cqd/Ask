@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 
 @testable import AskAI
 
@@ -6,7 +6,7 @@ internal import Synchronization
 /// frees up in the middle of a refresh, as another ask's does when its save finishes.
 final class ReleaseOnSendTransport: HTTPTransport {
     private let inner: SequencedTransport
-    private let held = Mutex<CredentialLock?>(nil)
+    private let held = Lock<CredentialLock?>(nil)
     private let releasingAt: Int
 
     init(_ inner: SequencedTransport, releasing held: CredentialLock, at releasingAt: Int) {

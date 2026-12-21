@@ -1,7 +1,7 @@
+import AemiKernel
 import AskAI
 import CryptoKit
 import Foundation
-import Synchronization
 import Testing
 
 @testable import AskAgentCore
@@ -10,7 +10,7 @@ import Testing
 @Suite
 struct RememberedSessionKeyTests {
     final class Kept: SecretStore {
-        let items = Mutex<[String: [String: String]]>([:])
+        let items = Lock<[String: [String: String]]>([:])
         func secrets(for account: String) throws(SecretStoreError) -> [String: String]? {
             items.withLock { $0[account] }
         }

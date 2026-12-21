@@ -1,6 +1,6 @@
+import AemiKernel
 import AskAI
 import AskAgentCore
-import Synchronization
 import Testing
 
 @testable import AskTools
@@ -19,7 +19,7 @@ struct MessageToolTests {
 
     /// A messenger with `thread` to write to; what it was sent, kept.
     private final class Sent: Sendable {
-        let all = Mutex<[String]>([])
+        let all = Lock<[String]>([])
     }
 
     private static func context(_ sent: Sent, answering outcome: MessageOutcome) -> ToolContext {

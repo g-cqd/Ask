@@ -1,5 +1,5 @@
+import AemiKernel
 import AskAI
-import Synchronization
 import Testing
 
 @testable import AskAgentCore
@@ -11,7 +11,7 @@ struct PrintRendererTests {
     /// Remembers what it was written, by handle.
     private final class Recorded: Sendable {
         private final class Writes: Sendable {
-            let state = Mutex<[String: [String]]>(["out": [], "err": []])
+            let state = Lock<[String: [String]]>(["out": [], "err": []])
         }
 
         private let writes = Writes()

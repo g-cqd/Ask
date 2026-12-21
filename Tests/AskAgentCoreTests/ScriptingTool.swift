@@ -1,6 +1,6 @@
 import AemiJSON
+import AemiKernel
 import AskAI
-import Synchronization
 
 @testable import AskAgentCore
 
@@ -13,7 +13,7 @@ final class ScriptingTool: ArgumentTool {
     }
 
     let definition = ToolDefinition(name: "script", description: "Calls other tools.") { ToolProperty.string("calls") }
-    private let seen = Mutex<[String]?>(nil)
+    private let seen = Lock<[String]?>(nil)
 
     /// The names it was offered at its last run; nil when it was offered none.
     var offered: [String]? { seen.withLock { $0 } }

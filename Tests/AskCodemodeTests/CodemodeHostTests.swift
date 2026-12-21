@@ -1,7 +1,7 @@
 import AemiJSON
 import AemiJSONRPC
+import AemiKernel
 import Foundation
-import Synchronization
 import Testing
 
 @testable import AskCodemode
@@ -14,9 +14,9 @@ struct CodemodeHostTests {
     private final class Parent: JSONRPCSink, Sendable {
         let toHost = AsyncThrowingStream<[UInt8], any Error>.makeStream()
         let fromHost = AsyncThrowingStream<[UInt8], any Error>.makeStream()
-        let calls = Mutex<[String]>([])
+        let calls = Lock<[String]>([])
         /// What the host told of what the script said, and each as it came, for a call that waits to have heard.
-        let said = Mutex<[CodemodeItem]>([])
+        let said = Lock<[CodemodeItem]>([])
         let heard = AsyncStream<Void>.makeStream()
 
         func write(_ bytes: [UInt8]) async throws { toHost.continuation.yield(bytes) }

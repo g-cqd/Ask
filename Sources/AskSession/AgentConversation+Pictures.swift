@@ -1,7 +1,7 @@
+internal import AemiKernel
 internal import AskAI
 internal import AskTUI
 internal import AskTools
-internal import Synchronization
 
 /// A picture the person pasted (roadmap 0224; the owner, 2026-11-06 and 2026-11-12): refused, with the reason, when the model takes
 /// none; otherwise bounded as the read tool bounds one, and that is what is attached and sent.

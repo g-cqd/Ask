@@ -1,8 +1,8 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
 internal import AskTools
 internal import Foundation
-internal import Synchronization
 
 /// The person's own `!` and `!!` commands (note n56; the owner's answers of 2026-11-11): run at once, beside any turn, in their login
 /// shell, under the session's sandbox, without asking. The result goes with their next message, or, for `!!`, is sent at once.

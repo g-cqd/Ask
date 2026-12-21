@@ -1,8 +1,8 @@
+internal import AemiKernel
 internal import AskGateway
 internal import CryptoKit
 internal import Darwin
 internal import Foundation
-internal import Synchronization
 internal import Testing
 
 @testable import AskSession
@@ -116,8 +116,8 @@ struct NodeAgentTests {
     }
 
     private final class SessionsBox: Sendable {
-        private let items: Mutex<[ViewerEndpoint.Description]>
-        init(_ initial: [ViewerEndpoint.Description]) { items = Mutex(initial) }
+        private let items: Lock<[ViewerEndpoint.Description]>
+        init(_ initial: [ViewerEndpoint.Description]) { items = Lock(initial) }
         func list() -> [ViewerEndpoint.Description] { items.withLock { $0 } }
         func add(_ item: ViewerEndpoint.Description) { items.withLock { $0.append(item) } }
     }

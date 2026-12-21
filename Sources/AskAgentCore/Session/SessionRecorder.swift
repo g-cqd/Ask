@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import CryptoKit
-internal import Synchronization
 public import System
 
 /// The one owner of an open session file, shareable with the task that runs the loop.
@@ -7,7 +7,7 @@ public import System
 /// A run is its own task so that abort can cancel it, and that task needs the session by reference: an `inout`
 /// borrow cannot cross into it. Appends happen under the lock; readers get a copy of the tree.
 public final class SessionRecorder: Sendable {
-    private let file: Mutex<SessionFile>
+    private let file: Lock<SessionFile>
     private let openedFormatVersion: Int
     /// The repairs made when the session was opened. Empty for an undamaged file.
     public let issues: [SessionLogIssue]
@@ -16,7 +16,7 @@ public final class SessionRecorder: Sendable {
     public init(_ file: consuming sending SessionFile) {
         openedFormatVersion = file.formatVersion
         issues = file.issues
-        self.file = Mutex(file)
+        self.file = Lock(file)
     }
 
     /// A sentence telling the user what was wrong with the session file and what was done, or nil when nothing was.

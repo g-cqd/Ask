@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import AskAI
 internal import Foundation
-internal import Synchronization
 internal import Testing
 
 @testable import AskAgentCore
@@ -26,7 +26,7 @@ struct ModelStreamTests {
     }
 
     @Test func `the prepared stream's events arrive in order after the preparation ran`() async {
-        let order = Mutex<[String]>([])
+        let order = Lock<[String]>([])
         let result = await events(
             ModelStream.after {
                 order.withLock { $0.append("prepared") }
@@ -50,7 +50,7 @@ struct ModelStreamTests {
     }
 
     @Test func `nothing is requested from the prepared stream before preparation returns`() async {
-        let started = Mutex(false)
+        let started = Lock(false)
         let stream = ModelStream.after {
             AsyncThrowingStream { continuation in
                 started.withLock { $0 = true }

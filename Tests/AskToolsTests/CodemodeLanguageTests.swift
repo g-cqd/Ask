@@ -1,9 +1,9 @@
 import AemiJSON
+import AemiKernel
 import AskAI
 import AskAgentCore
 import AskCodemode
 import Foundation
-import Synchronization
 import Testing
 
 @testable import AskTools
@@ -14,7 +14,7 @@ import Testing
 struct CodemodeLanguageTests {
     /// Which language's child was started, in order.
     private final class Started: Sendable {
-        private let languages = Mutex<[String]>([])
+        private let languages = Lock<[String]>([])
         func note(_ language: String) { languages.withLock { $0.append(language) } }
         var all: [String] { languages.withLock { $0 } }
     }

@@ -1,7 +1,7 @@
+internal import AemiKernel
 // @dl:disable structural-clone -- CompactionSpend and TaskSpend are sibling spend reporters over SessionTree
 internal import AskAgentCore
 internal import AskTUI
-internal import Synchronization
 
 extension AgentConversation {
     /// After a compaction, a line comparing what the work it summarised cost with the stretch before it (roadmap 0239; the owner,

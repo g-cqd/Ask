@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import Contracts
-internal import Synchronization
 
 /// A continuation resumed once, by whichever comes first: the servers settling, the wait's limit, or the turn being cancelled
 /// (``MCPHub/connect(waitingAtMost:)``).
@@ -12,7 +12,7 @@ final class MCPConnectWaiter: Sendable {
         var released = false
     }
 
-    private let state = Mutex(State())
+    private let state = Lock(State())
 
     @Proof(.realizes, .tla("MCPFirstNeed!NoLostWakeup"), note: "resumes immediately if release() already fired")
     @Proof(.realizes, .tla("MCPFirstNeed!NoDoubleResume"), note: "continuation resumed at most once")

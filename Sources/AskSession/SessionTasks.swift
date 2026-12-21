@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
-internal import Synchronization
 
 /// The task list and the notes of a conversation's session (ADR-0140, roadmaps 0179 and 0180): their tools and commands read them,
 /// and they follow the session as one is made, resumed, forked or replaced.
@@ -11,9 +11,9 @@ final class SessionTasks: Sendable {
     let board = TaskBoard()
     let ideas = IdeaBoard()
     /// Why the session's lists could not be opened, for `/tasks` and `/notes` to say.
-    let problem = Mutex<String?>(nil)
+    let problem = Lock<String?>(nil)
     /// The done tasks whose cost was said, by the moment they were done, so each is said once a time it is done (roadmap 0239).
-    let costSaid = Mutex<[Int: Int]>([:])
+    let costSaid = Lock<[Int: Int]>([:])
 
     /// Uses `recorder`'s lists, or none; why they could not be opened, when they could not.
     func follow(_ recorder: SessionRecorder?, scope: TaskScope) -> String? {

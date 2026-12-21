@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import Security
-internal import Synchronization
 
 /// Where keys and tokens are kept (`credentials`, roadmap 0110): the Keychain, or the credential file. `auto`, the default, is the
 /// Keychain for a build signed with a stable identity and the file for an ad-hoc one, whose every rebuild the Keychain would ask about.
@@ -19,7 +19,7 @@ public enum CredentialStorage: String, Sendable, CaseIterable {
     }
 
     /// The process's choice, set once the configuration is read; `auto` until then.
-    private static let current = Mutex(CredentialStorage.auto)
+    private static let current = Lock(CredentialStorage.auto)
 
     /// Makes `choice` the process's choice: credential files made from now on follow it.
     public static func choose(_ choice: CredentialStorage) { current.withLock { $0 = choice } }

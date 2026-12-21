@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
-internal import Synchronization
 
 /// What the threads know of the messages their runs send each other (ADR-0172).
 extension ThreadTable {

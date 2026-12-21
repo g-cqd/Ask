@@ -1,7 +1,7 @@
 import AemiIO
+import AemiKernel
 import Darwin
 import Foundation
-import Synchronization
 import System
 import Testing
 
@@ -86,7 +86,7 @@ struct SessionFileFailureTests {
 
     @Test func `a rewrite that fails to rename again and again keeps the original once, not once per attempt`() throws {
         try Data(damaged.utf8).write(to: directory.appending(path: "s.jsonl"))
-        let failures = Mutex(3)
+        let failures = Lock(3)
         var calls = SessionFileCalls.system
         calls.rename = { from, to in
             let fail = failures.withLock { left in
@@ -112,7 +112,7 @@ struct SessionFileFailureTests {
 
     @Test func `a rewrite after the file changed keeps the new original too, whatever was kept before`() throws {
         try Data(damaged.utf8).write(to: directory.appending(path: "s.jsonl"))
-        let failures = Mutex(1)
+        let failures = Lock(1)
         var calls = SessionFileCalls.system
         calls.rename = { from, to in
             let fail = failures.withLock { left in
@@ -146,7 +146,7 @@ struct SessionFileFailureTests {
             first = try file.append(.user("one"))
         }
         var calls = SessionFileCalls.system
-        let failing = Mutex(true)
+        let failing = Lock(true)
         calls.flush = { descriptor, durability throws(SessionFileError) in
             if failing.withLock({ $0 }) { throw .io(.flush, errno: EIO) }
             try SessionFileIO.flush(descriptor, durability)

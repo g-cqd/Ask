@@ -1,6 +1,6 @@
+import AemiKernel
 import AskAI
 import Foundation
-import Synchronization
 import Testing
 
 @testable import AskAgentCore
@@ -11,7 +11,7 @@ struct ToolRegistrySandboxTests {
     /// Records the policy each call ran under.
     private final class Spy: Tool {
         let definition = ToolDefinition(name: "spy", description: "Record.") { ToolProperty.string("x").optional }
-        let seen = Mutex<[SandboxPolicy]>([])
+        let seen = Lock<[SandboxPolicy]>([])
         func run(_ input: JSONObject, in context: ToolContext) async -> ToolOutput {
             seen.withLock { $0.append(context.sandbox) }
             return ToolOutput("ran")

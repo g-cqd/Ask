@@ -1,8 +1,8 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
 internal import Darwin
 internal import Foundation
-internal import Synchronization
 
 /// A colour of the session's own on the status line (roadmap 0164), so sessions can be told apart: `ui.sessionColor` read every few
 /// seconds, so a change to the file applies without a restart.

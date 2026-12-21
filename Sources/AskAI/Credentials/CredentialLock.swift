@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import Darwin
 internal import Foundation
-internal import Synchronization
 
 /// An exclusive advisory lock beside the credential file, shared by every ask process on this machine.
 ///
@@ -30,9 +30,9 @@ final class CredentialLock: Sendable {
         case failed(Int32)
     }
 
-    private let descriptor: Mutex<Int32?>
+    private let descriptor: Lock<Int32?>
 
-    private init(descriptor: Int32) { self.descriptor = Mutex(descriptor) }
+    private init(descriptor: Int32) { self.descriptor = Lock(descriptor) }
 
     deinit { release() }
 

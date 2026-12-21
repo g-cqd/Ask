@@ -1,7 +1,7 @@
 internal import AemiJSON
 internal import AemiJSONRPC
+internal import AemiKernel
 internal import AskTUI
-internal import Synchronization
 
 /// The turns of one session (ACP v1, Prompt Turn): a `session/prompt` starts one, its updates go to the client as they come, and
 /// the request is answered when the turn ends, after the last of them.
@@ -62,7 +62,7 @@ final class ACPTurns: Sendable {
     static let cancelled: Outcome = .success(["stopReason": "cancelled"])
 
     let session: ACPSession
-    let state = Mutex(State())
+    let state = Lock(State())
 
     init(session: ACPSession) { self.session = session }
 

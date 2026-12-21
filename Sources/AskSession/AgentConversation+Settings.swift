@@ -1,7 +1,7 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
 internal import AskTools
-internal import Synchronization
 
 /// The settings in force, read again when they may have changed.
 extension AgentConversation {

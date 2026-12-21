@@ -1,9 +1,9 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
 internal import AskTools
 internal import Darwin
 internal import Foundation
-internal import Synchronization
 
 /// Brokerless inter-session discovery, metadata publishing, and outbound `@peer` RPC dispatch.
 extension AgentConversation {

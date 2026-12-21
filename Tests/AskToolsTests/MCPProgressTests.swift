@@ -1,7 +1,7 @@
+import AemiKernel
 import AemiMCP
 import AskAI
 import AskAgentCore
-import Synchronization
 import Testing
 
 @testable import AskTools
@@ -27,7 +27,7 @@ struct MCPProgressTests {
             #""progress":1,"total":4,"message":"reading files""#, #""progress":12"#, #""progress":0.5,"message":"x""#,
             #""progress":3,"total":0"#
         ])
-        let seen = Mutex<[String]>([])
+        let seen = Lock<[String]>([])
         let output = try await calling(fake, reporter: { call, text in seen.withLock { $0.append("\(call) \(text)") } })
         #expect(output == ToolOutput("ran index"))
         #expect(seen.withLock { $0 } == ["c1 25% · reading files", "c1 12", "c1 x", "c1 3"])

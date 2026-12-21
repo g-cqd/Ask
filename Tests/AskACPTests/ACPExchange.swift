@@ -1,6 +1,6 @@
 import AemiJSON
 import AemiJSONRPC
-import Synchronization
+import AemiKernel
 
 @testable import AskACP
 
@@ -16,7 +16,7 @@ final class ACPExchange: JSONRPCSink, Sendable {
         var nextID = 1
     }
 
-    private let state = Mutex(State())
+    private let state = Lock(State())
     private let feed: AsyncThrowingStream<[UInt8], any Error>.Continuation
     private let served = Mailbox<Bool>()
     private let asked = Mailbox<JSON>()
@@ -45,7 +45,7 @@ final class ACPExchange: JSONRPCSink, Sendable {
             weak var exchange: ACPExchange?
         }
 
-        let exchange = Mutex(Weak())
+        let exchange = Lock(Weak())
         func write(_ bytes: [UInt8]) async throws { try await exchange.withLock { $0.exchange }?.write(bytes) }
     }
 

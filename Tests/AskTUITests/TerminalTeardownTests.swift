@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import Foundation
-internal import Synchronization
 internal import TerminalKitCore
 internal import TerminalKitIO
 internal import Testing
@@ -170,7 +170,7 @@ struct TerminalTeardownTests {
 
     /// Records prompts; optionally runs until cancelled, as a long tool call would.
     private final class RecordingConversation: Conversation {
-        private let state = Mutex<(prompts: [String], cancelled: Bool)>(([], false))
+        private let state = Lock<(prompts: [String], cancelled: Bool)>(([], false))
         private let waitsForCancellation: Bool
 
         init(waitsForCancellation: Bool = false) { self.waitsForCancellation = waitsForCancellation }

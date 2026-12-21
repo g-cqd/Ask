@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import Foundation
-internal import Synchronization
 
 /// The screen's own thread, as a task executor (note n18): the loop that applies keys, the wheel and the conversation's updates to the
 /// screen runs here, at the highest quality of service, instead of on Swift's shared threads. On a machine under heavy contention a
@@ -10,7 +10,7 @@ internal import Synchronization
 /// loop starts with `Task {}`, which is how the conversation's work starts, does not inherit the preference, so it stays on the shared
 /// threads (SE-0417).
 final class ScreenExecutor: TaskExecutor, Sendable {
-    private let jobs = Mutex<(queue: [UnownedJob], stopped: Bool)>(([], false))
+    private let jobs = Lock<(queue: [UnownedJob], stopped: Bool)>(([], false))
     private let wake = DispatchSemaphore(value: 0)
 
     /// Starts the thread, named `name`.

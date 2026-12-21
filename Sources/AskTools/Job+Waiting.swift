@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import Contracts
-internal import Synchronization
 
 /// Waiting on a job: for a text in its output, or for its end. The job resumes waiters itself, as output
 /// arrives and when it ends.

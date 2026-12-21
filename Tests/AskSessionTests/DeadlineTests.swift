@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import AemiTestKit
-internal import Synchronization
 internal import Testing
 
 @testable import AskSession
@@ -15,7 +15,7 @@ struct DeadlineTests {
     @Test func `work still running at the limit is cancelled, and the result says it timed out`() async throws {
         let clock = TestClock()
         let idle = TestClock()  // never advanced: its sleep ends only when cancelled
-        let cancelled = Mutex(false)
+        let cancelled = Lock(false)
         let running = Task {
             await Deadline.run(.seconds(5), clock: clock) {
                 do { try await idle.sleep(for: .seconds(3_600)) } catch {

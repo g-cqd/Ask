@@ -1,10 +1,10 @@
-import Synchronization
+import AemiKernel
 
 /// Resolves once the output seen so far contains a text: lets a test act after a command printed, without
 /// sleeping.
 final class Printed: Sendable {
     private let needle: String
-    private let state = Mutex<(text: String, waiter: CheckedContinuation<Void, Never>?, seen: Bool)>(("", nil, false))
+    private let state = Lock<(text: String, waiter: CheckedContinuation<Void, Never>?, seen: Bool)>(("", nil, false))
 
     init(_ needle: String) { self.needle = needle }
 

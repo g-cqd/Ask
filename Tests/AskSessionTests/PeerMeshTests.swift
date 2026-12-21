@@ -1,10 +1,10 @@
+internal import AemiKernel
 internal import AskAI
 internal import AskAgentCore
 internal import AskTUI
 internal import AskTools
 internal import Darwin
 internal import Foundation
-internal import Synchronization
 internal import Testing
 
 @testable import AskSession
@@ -14,7 +14,7 @@ internal import Testing
 )
 struct PeerMeshTests {
     private final class RecordedUpdates: Sendable {
-        let items = Mutex<[ConversationUpdate]>([])
+        let items = Lock<[ConversationUpdate]>([])
         func append(_ update: ConversationUpdate) { items.withLock { $0.append(update) } }
         var snapshot: [ConversationUpdate] { items.withLock { $0 } }
     }

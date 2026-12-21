@@ -1,5 +1,5 @@
+internal import AemiKernel
 public import AskAI
-internal import Synchronization
 
 /// A provider whose thinking control needs a lookup that must not delay startup. The lookup runs just before the
 /// first request that needs it, and its result is kept; a failed lookup is not kept, so the next request tries again.
@@ -15,7 +15,7 @@ public final class DeferredThinkingProvider: ModelProvider {
 
     private let inner: any ModelProvider
     private let resolve: @Sendable () async throws -> ThinkingControl?
-    private let lookup = Mutex(Lookup.pending)
+    private let lookup = Lock(Lookup.pending)
 
     /// - Parameters:
     ///   - inner: the provider every resolved request is sent to.

@@ -1,4 +1,5 @@
 internal import AemiJSON
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskGateway
 internal import Contracts
@@ -35,7 +36,7 @@ final class PeerEndpoint: Sendable {
     }
 
     private final class InFlightCounter: Sendable {
-        let count = Mutex<Int>(0)
+        let count = Lock<Int>(0)
     }
 
     static let maxFrameBytes = 16_384

@@ -1,9 +1,9 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
 internal import AskTools
 internal import Darwin
 internal import Foundation
-internal import Synchronization
 
 /// Reloading ask into a newer build of itself (ADR-0033).
 extension AgentConversation {

@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import AskAI
 internal import Foundation
-internal import Synchronization
 internal import Testing
 
 @testable import AskAgentCore
@@ -19,7 +19,7 @@ struct DeferredThinkingProviderTests {
 
     @Test func `the first request carries the looked-up control and the lookup runs once for later ones`() async {
         let inner = ScriptedProvider([.reply("a"), .reply("b")])
-        let calls = Mutex(0)
+        let calls = Lock(0)
         let provider = DeferredThinkingProvider(inner: inner) {
             calls.withLock { $0 += 1 }
             return .effort(.high)
@@ -33,7 +33,7 @@ struct DeferredThinkingProviderTests {
 
     @Test func `no control is a result too, and it is kept rather than looked up again`() async {
         let inner = ScriptedProvider([.reply("a"), .reply("b")])
-        let calls = Mutex(0)
+        let calls = Lock(0)
         let provider = DeferredThinkingProvider(inner: inner) {
             calls.withLock { $0 += 1 }
             return nil
@@ -48,7 +48,7 @@ struct DeferredThinkingProviderTests {
         async
     {
         let inner = ScriptedProvider([.reply("later")])
-        let calls = Mutex(0)
+        let calls = Lock(0)
         let provider = DeferredThinkingProvider(inner: inner) {
             let attempt = calls.withLock { value -> Int in
                 value += 1

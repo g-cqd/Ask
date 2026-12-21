@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 
 /// Tracks recently read text file hashes per conversation/tool context so an unchanged re-read in the same window returns a compact
 /// receipt instead of re-injecting thousands of duplicate lines into the context window.
@@ -15,7 +15,7 @@ public final class ReadCache: Sendable {
         let limit: Int?
     }
 
-    private let entries = Mutex<[Key: Entry]>([:])
+    private let entries = Lock<[Key: Entry]>([:])
 
     public init() {}
 

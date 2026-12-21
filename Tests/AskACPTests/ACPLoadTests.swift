@@ -1,6 +1,6 @@
 import AemiJSON
+import AemiKernel
 import AskTUI
-import Synchronization
 import Testing
 
 @testable import AskACP
@@ -27,7 +27,7 @@ struct ACPLoadTests {
 
     /// What the loader was asked, in order.
     private final class Asked: Sendable {
-        private let values = Mutex<[String]>([])
+        private let values = Lock<[String]>([])
         func note(_ value: String) { values.withLock { $0.append(value) } }
         var all: [String] { values.withLock { $0 } }
     }

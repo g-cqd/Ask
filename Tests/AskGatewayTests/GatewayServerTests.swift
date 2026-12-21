@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import CryptoKit
 internal import Foundation
-internal import Synchronization
 internal import Testing
 
 @testable import AskGateway
@@ -105,7 +105,7 @@ struct GatewayServerTests {
 
         let signer1 = try TestRSASigner(kid: "k1")
         let signer2 = try TestRSASigner(kid: "k2")
-        let jwks = Mutex(Array(#"{"keys":[\#(signer1.jwkJSON)]}"#.utf8))
+        let jwks = Lock(Array(#"{"keys":[\#(signer1.jwkJSON)]}"#.utf8))
         let access = AccessVerifier(
             mode: .required(issuer: Self.issuer, audience: Self.audience, fetchKeys: { jwks.withLock { $0 } })
         )

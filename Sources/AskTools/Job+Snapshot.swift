@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import AskAgentCore
-internal import Synchronization
 
 extension Job {
     /// Keep the background job's file available after `job` consumes its model-facing result.

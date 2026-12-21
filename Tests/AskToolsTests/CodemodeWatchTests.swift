@@ -1,5 +1,5 @@
+import AemiKernel
 import AskCodemode
-import Synchronization
 import Testing
 
 @testable import AskTools
@@ -10,11 +10,11 @@ import Testing
 struct CodemodeWatchTests {
     /// A child's memory that reads as `readings` say, the last of them from then on, and records what is done to it.
     private final class Fake: Sendable {
-        let events = Mutex<[String]>([])
+        let events = Lock<[String]>([])
         let stopped = AsyncStream<Void>.makeStream()
-        private let readings: Mutex<[Int]>
+        private let readings: Lock<[Int]>
 
-        init(_ readings: [Int]) { self.readings = Mutex(readings) }
+        init(_ readings: [Int]) { self.readings = Lock(readings) }
 
         var memory: CodemodeChild.Memory {
             CodemodeChild.Memory(
@@ -41,7 +41,7 @@ struct CodemodeWatchTests {
     /// What it said crosses before its call does, and its memory reads as too much only once that call has arrived.
     @Test func `a script whose process passes its memory is stopped by its keeper, and keeps what it had said`() async {
         let said = [CodemodeItem(text: "before")]
-        let taken = Mutex(0)
+        let taken = Lock(0)
         let never = AsyncStream<Void>.makeStream()
         let result = await CodemodeKeeper(
             start: CodemodeChildren.saying(said) { taken.withLock { $0 } },

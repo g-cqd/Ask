@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import AskAI
-internal import Synchronization
 
 /// Per-thread thinking effort and `!` shell outputs kept isolated to a thread's lane.
 extension ThreadTable {

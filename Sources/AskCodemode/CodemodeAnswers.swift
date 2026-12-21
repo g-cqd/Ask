@@ -1,12 +1,12 @@
+internal import AemiKernel
 internal import Foundation
-internal import Synchronization
 
 /// The answers to a script's calls, on their way from the tasks that got them to the one thread the script runs on: put from
 /// anywhere, taken by that thread, which sleeps until there is one.
 final class CodemodeAnswers: Sendable {
     typealias Answer = (call: Int, outcome: Result<String, CodemodeCallFailure>)
 
-    private let waiting = Mutex<[Answer]>([])
+    private let waiting = Lock<[Answer]>([])
     private let arrived = DispatchSemaphore(value: 0)
 
     func put(_ call: Int, _ outcome: Result<String, CodemodeCallFailure>) {

@@ -1,8 +1,8 @@
 import AemiIO
+import AemiKernel
 import AemiTestKit
 import AskAI
 import Foundation
-import Synchronization
 import System
 import Testing
 
@@ -51,7 +51,7 @@ struct AgentLoopHandoverTests {
         let handover = LoopHandover()
         let running = try loop(before, model: "old", handover: handover)
         let next = try loop(after, model: "new")
-        let offered = Mutex(false)
+        let offered = Lock(false)
         try await running.run("go", in: try session()) { event in
             if case .responded = event, !offered.withLock({ $0 }) {
                 offered.withLock { $0 = true }

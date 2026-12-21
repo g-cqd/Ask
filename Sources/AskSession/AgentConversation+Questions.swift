@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
-internal import Synchronization
 
 /// The model's questions (roadmap 0117): put to the person on the screen, in the approval section's place, and answered there.
 extension AgentConversation {

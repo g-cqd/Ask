@@ -1,8 +1,8 @@
+import AemiKernel
 import AemiMCP
 import AskAI
 import AskAgentCore
 import Foundation
-import Synchronization
 import Testing
 
 @testable import AskTools
@@ -12,7 +12,7 @@ import Testing
 @Suite("The hub keeps the servers across rebuilds, and follows the configuration", .timeLimit(.minutes(1)))
 struct MCPHubTests {
     private final class Factory: Sendable {
-        private let state = Mutex<(made: [String], fakes: [String: FakeMCPServer])>(([], [:]))
+        private let state = Lock<(made: [String], fakes: [String: FakeMCPServer])>(([], [:]))
         var made: [String] { state.withLock { $0.made } }
         func fake(_ name: String) -> FakeMCPServer? { state.withLock { $0.fakes[name] } }
         func make(_ server: MCPServerSetting) -> FakeMCPServer {

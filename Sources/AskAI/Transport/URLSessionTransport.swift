@@ -1,5 +1,5 @@
+internal import AemiKernel
 public import Foundation
-internal import Synchronization
 
 /// ``HTTPTransport`` over URLSession, delivering the body in the chunks the system receives.
 ///
@@ -67,7 +67,7 @@ public struct URLSessionTransport: HTTPTransport {
 
     /// An ephemeral session made once, on first use, by whichever request needs it first.
     private final class LazySession: Sendable {
-        private let session = Mutex<URLSession?>(nil)
+        private let session = Lock<URLSession?>(nil)
 
         var value: URLSession {
             session.withLock { existing in
@@ -83,7 +83,7 @@ public struct URLSessionTransport: HTTPTransport {
     private final class StreamingDelegate: NSObject, URLSessionDataDelegate, Sendable {
         private let body: AsyncThrowingStream<[UInt8], any Error>.Continuation
         /// Resumed exactly once: by the response, or by completion when no response came.
-        private let head = Mutex<CheckedContinuation<(Int, [String: String]), any Error>?>(nil)
+        private let head = Lock<CheckedContinuation<(Int, [String: String]), any Error>?>(nil)
 
         private let allowsRedirects: Bool
 

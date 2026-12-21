@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import Foundation
-internal import Synchronization
 internal import Testing
 
 @testable import AskTools
@@ -62,7 +62,7 @@ struct ReplyPathExistenceTests {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
         let start = ContinuousClock.now
-        let elapsed = Mutex(Duration.zero)
+        let elapsed = Lock(Duration.zero)
         let checker = ReplyPathExistence(now: { start + elapsed.withLock { $0 } })
         let file = root.appending(path: "new.txt")
         #expect(!checker.exists(file.path, in: root.path, policy: .unrestricted))

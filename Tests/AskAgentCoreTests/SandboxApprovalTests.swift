@@ -1,6 +1,6 @@
+import AemiKernel
 import AskAI
 import Foundation
-import Synchronization
 import Testing
 
 @testable import AskAgentCore
@@ -48,7 +48,7 @@ struct SandboxApprovalTests {
     /// Records the policy each call ran under.
     private final class Spy: Tool {
         let definition = ToolDefinition(name: "spy", description: "Record.") { ToolProperty.string("x").optional }
-        let seen = Mutex<[SandboxPolicy]>([])
+        let seen = Lock<[SandboxPolicy]>([])
         func run(_ input: JSONObject, in context: ToolContext) async -> ToolOutput {
             seen.withLock { $0.append(context.sandbox) }
             return ToolOutput("ran")
@@ -73,7 +73,7 @@ struct SandboxApprovalTests {
     @Test func `an approved widening runs, under the widened policy, and the user was asked what it wants`()
         async throws
     {
-        let asked = Mutex<[SandboxApproval]>([])
+        let asked = Lock<[SandboxApproval]>([])
         let (output, seen) = try await run(#"{"x":"a","sandbox":{"network":"any"}}"#) { approval in
             asked.withLock { $0.append(approval) }
             return true
@@ -90,7 +90,7 @@ struct SandboxApprovalTests {
     }
 
     @Test func `narrowing never asks`() async throws {
-        let asked = Mutex(0)
+        let asked = Lock(0)
         let (output, _) = try await run(#"{"sandbox":{"network":"none"}}"#) { _ in
             asked.withLock { $0 += 1 }
             return true

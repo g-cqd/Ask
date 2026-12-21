@@ -1,5 +1,5 @@
+import AemiKernel
 import AskAI
-import Synchronization
 import Testing
 
 @testable import AskAgentCore
@@ -31,14 +31,14 @@ struct GoalTests {
     }
 
     private final class Notices: Sendable {
-        private let kept = Mutex<[String]>([])
+        private let kept = Lock<[String]>([])
         func add(_ text: String) { kept.withLock { $0.append(text) } }
         var all: [String] { kept.withLock { $0 } }
     }
 
     private func hook(_ state: GoalState, replies: [String?], goOn: Bool = false) -> (GoalHook, Notices) {
         let notices = Notices()
-        let queue = Mutex(replies)
+        let queue = Lock(replies)
         let hook = GoalHook(
             state: state,
             judge: { _ in queue.withLock { $0.isEmpty ? nil : $0.removeFirst() } },

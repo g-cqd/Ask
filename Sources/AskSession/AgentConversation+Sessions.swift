@@ -1,7 +1,7 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
 internal import AskTools
-internal import Synchronization
 
 extension AgentConversation {
     /// Leaves the current session intact on disk. A new file is created only when a prompt needs it.
@@ -23,7 +23,7 @@ extension AgentConversation {
     /// and its destination; what adopting them says (a kept sandbox, a pinned model) is shown after the switch has cleared the screen,
     /// not wiped by it.
     func switchSession(to replacement: SessionRecorder?, update: @Sendable (ConversationUpdate) -> Void) async {
-        let said = Mutex<[ConversationUpdate]>([])
+        let said = Lock<[ConversationUpdate]>([])
         await adoptRecords(of: replacement) { item in said.withLock { $0.append(item) } }
         activateSession(replacement, update: update)
         for item in said.withLock({ $0 }) { update(item) }

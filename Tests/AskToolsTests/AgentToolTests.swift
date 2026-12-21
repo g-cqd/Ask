@@ -1,7 +1,7 @@
 import AemiJSON
+import AemiKernel
 import AskAI
 import AskAgentCore
-import Synchronization
 import Testing
 
 @testable import AskTools
@@ -17,7 +17,7 @@ struct AgentToolTests {
         #"{"task": "Find the flaky test", "context": "Tests/Net, since #12", "done": "name it, with why"}"#
 
     private func run(_ json: String, answer: SubagentOutcome?) async throws -> (ToolOutput, SubagentTask?) {
-        let asked = Mutex<SubagentTask?>(nil)
+        let asked = Lock<SubagentTask?>(nil)
         var start: SubagentTask.Starter?
         if let answer {
             start = { @Sendable task in
@@ -99,7 +99,7 @@ struct AgentToolTests {
 
     @Test func `a named definition goes with the task, its instructions first`() async throws {
         let reviewer = try #require(Self.reviewer)
-        let asked = Mutex<SubagentTask?>(nil)
+        let asked = Lock<SubagentTask?>(nil)
         let context = ToolContext(
             workingDirectory: "/tmp",
             startSubagent: { @Sendable task in

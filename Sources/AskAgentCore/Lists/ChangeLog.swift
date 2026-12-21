@@ -1,8 +1,8 @@
 internal import AemiIO
 internal import AemiJSON
+internal import AemiKernel
 internal import Darwin
 internal import Foundation
-internal import Synchronization
 internal import System
 
 /// A list's file (ADR-0140): one record per change, in the session's format (JSONL, or ADR-0138's framed file under a data key of
@@ -13,7 +13,7 @@ final class ChangeLog<List: ChangeList>: Sendable {
     static var largest: Int { 16 << 20 }
     let path: String
     let keyring: SessionKeyring?
-    private let state: Mutex<State>
+    private let state: Lock<State>
 
     /// What was read: the list, the changes that make it, and how the file stands.
     struct State: ~Copyable {
@@ -34,7 +34,7 @@ final class ChangeLog<List: ChangeList>: Sendable {
     init(path: String, format: SessionFormat, keyring: SessionKeyring?) throws {
         self.path = path
         self.keyring = keyring
-        state = Mutex(try Self.read(path, format: format, keyring: keyring))
+        state = Lock(try Self.read(path, format: format, keyring: keyring))
     }
 
     var list: List { state.withLock { $0.list } }

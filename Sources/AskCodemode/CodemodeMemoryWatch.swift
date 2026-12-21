@@ -1,3 +1,4 @@
+internal import AemiKernel
 internal import Dispatch
 internal import Foundation
 internal import Synchronization
@@ -7,7 +8,7 @@ internal import Synchronization
 /// `interval`, as a script can take 10 MB a millisecond; between scripts its thread sleeps until the next one begins.
 package final class CodemodeMemoryWatch: Sendable {
     /// How many scripts are running, and how many times the memory was read, for tests.
-    private let running = Mutex(0)
+    private let running = Lock(0)
     private let readings = Atomic<Int>(0)
     private let wake = DispatchSemaphore(value: 0)
 

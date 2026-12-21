@@ -1,8 +1,8 @@
+internal import AemiKernel
 internal import AskAI
 internal import AskAgentCore
 internal import AskTUI
 internal import Foundation
-internal import Synchronization
 
 /// `/btw QUESTION` (roadmap 0194): asked at once, during a turn too, answered over the conversation so far in a block of its own colour,
 /// and never added to the conversation.

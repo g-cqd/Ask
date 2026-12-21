@@ -1,7 +1,7 @@
+import AemiKernel
 import AemiMCP
 import AskAI
 import Foundation
-import Synchronization
 import Testing
 
 @testable import AskTools
@@ -11,7 +11,7 @@ import Testing
 struct MCPStoredAuthorizationTests {
     /// The token endpoint, answering every refresh with `fresh-n`.
     final class TokenEndpoint: HTTPTransport {
-        let bodies = Mutex<[String]>([])
+        let bodies = Lock<[String]>([])
         func send(_ request: AskAI.HTTPRequest) async throws -> HTTPStreamingResponse {
             let count = bodies.withLock { bodies in
                 bodies.append(String(decoding: request.body, as: UTF8.self))

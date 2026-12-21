@@ -1,7 +1,7 @@
 import AemiIO
+import AemiKernel
 import AskAI
 import Foundation
-import Synchronization
 import System
 import Testing
 
@@ -35,7 +35,7 @@ struct AgentHookPointsTests {
 
     private final class RequestHook: AgentHook {
         let name = "trimmer"
-        let seenResponses = Mutex<[String]>([])
+        let seenResponses = Lock<[String]>([])
 
         func requestBefore(_ request: ModelRequest) async -> RequestBeforeDecision {
             var next = request
@@ -61,7 +61,7 @@ struct AgentHookPointsTests {
             context: ToolContext(workingDirectory: directory.path),
             hooks: [hook]
         )
-        let events = Mutex<[AgentEvent]>([])
+        let events = Lock<[AgentEvent]>([])
         try await loop.run("Hello", in: file) { event in events.withLock { $0.append(event) } }
         #expect(provider.requests.first?.systemPrompt == ["BASE", "EXTRA-SYSTEM"])
         #expect(events.withLock { $0 }.contains(.hookRewroteRequest(hooks: ["trimmer"])))
@@ -85,7 +85,7 @@ struct AgentHookPointsTests {
             context: ToolContext(workingDirectory: directory.path),
             hooks: [ResultContextHook()]
         )
-        let events = Mutex<[AgentEvent]>([])
+        let events = Lock<[AgentEvent]>([])
         try await loop.run("Go", in: file) { event in events.withLock { $0.append(event) } }
         let users = file.tree.entries.compactMap { entry -> String? in
             if case .user(let text, _) = entry.payload { text } else { nil }
@@ -96,7 +96,7 @@ struct AgentHookPointsTests {
 
     private final class CompactionHook: AgentHook {
         let name = "compactor"
-        let summaries = Mutex<[String]>([])
+        let summaries = Lock<[String]>([])
         func compactionBefore(entries: [SessionEntry]) async -> CompactionBeforeDecision {
             .instructions("Keep all file paths.")
         }
@@ -151,7 +151,7 @@ struct AgentHookPointsTests {
         let name = "slow"
         let deadline: Duration? = .seconds(1)
         let failureMode: HookFailureMode
-        let saved = Mutex<CheckedContinuation<Void, Never>?>(nil)
+        let saved = Lock<CheckedContinuation<Void, Never>?>(nil)
 
         init(failureMode: HookFailureMode) { self.failureMode = failureMode }
 
@@ -189,7 +189,7 @@ struct AgentHookPointsTests {
             clock: ImmediateClock(),
             hooks: [SlowHook(failureMode: .open)]
         )
-        let events = Mutex<[AgentEvent]>([])
+        let events = Lock<[AgentEvent]>([])
         try await openLoop.run("Hello", in: file) { event in events.withLock { $0.append(event) } }
         #expect(events.withLock { $0 }.contains(.hookTimedOut(hook: "slow", point: "prompt.submit")))
 

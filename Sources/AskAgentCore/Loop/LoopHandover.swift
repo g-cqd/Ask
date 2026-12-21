@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import Foundation
-internal import Synchronization
 
 /// Where a running turn finds the loop to continue with (roadmap 0113): a model, effort or settings change made while the turn runs is
 /// offered here, and the turn takes it before its next request, or ends a retry's wait to take it. The newest offer wins; one not taken
@@ -10,7 +10,7 @@ public final class LoopHandover: Sendable {
         var waiters: [UUID: CheckedContinuation<Void, Never>] = [:]
     }
 
-    private let state = Mutex(State())
+    private let state = Lock(State())
 
     /// An empty handover.
     public init() {}

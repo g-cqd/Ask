@@ -1,12 +1,12 @@
-import Synchronization
+import AemiKernel
 
 @testable import AskCodemode
 
 /// The tools a test gives a script: each answers by what its name and arguments are, and every call is kept.
 final class ScriptedTools: Sendable {
-    private let made = Mutex<[String]>([])
+    private let made = Lock<[String]>([])
     /// Released to let the calls of `held` answer.
-    private let gate = Mutex<[CheckedContinuation<Void, Never>]>([])
+    private let gate = Lock<[CheckedContinuation<Void, Never>]>([])
     /// Told of each held call as it arrives, for a test to wait on without a clock; its wait ends when the test is cancelled.
     private let arrivals = AsyncStream<Void>.makeStream()
 

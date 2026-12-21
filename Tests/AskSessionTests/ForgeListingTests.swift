@@ -1,6 +1,6 @@
+import AemiKernel
 import AskTUI
 import AskTools
-import Synchronization
 import Testing
 
 @testable import AskSession
@@ -10,7 +10,7 @@ import Testing
 @Suite("The workspace's pull requests and issues are read once, off the screen, when due")
 struct ForgeListingTests {
     @Test func `a read fills the picker's rows and tells the screen the list and the branch's pull request`() async {
-        let asked = Mutex<[String]>([])
+        let asked = Lock<[String]>([])
         let listing = ForgeListing { workspace in
             asked.withLock { $0.append(workspace) }
             let printed =
@@ -18,7 +18,7 @@ struct ForgeListingTests {
                 + #"{"number":7,"kind":"issue","title":"Bug"}],"pullRequest":42}"#
             return ForgeSnapshot(json: Array(printed.utf8)) ?? ForgeSnapshot()
         }
-        let seen = Mutex<[String]>([])
+        let seen = Lock<[String]>([])
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
             listing.request(in: "/work") { update in
                 switch update {

@@ -1,9 +1,9 @@
+internal import AemiKernel
 internal import AskAI
 internal import AskAgentCore
 internal import AskTUI
 internal import Contracts
 internal import Foundation
-internal import Synchronization
 
 /// Commands run from a thread's lane (`/compact`, `/notes`, `/tasks`, `/btw`, `/search`): they act on that thread's own session
 /// (when session-scoped) and report back in that thread's lane instead of kicking the person out to main.

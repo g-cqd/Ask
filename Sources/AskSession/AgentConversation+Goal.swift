@@ -1,3 +1,4 @@
+internal import AemiKernel
 internal import AemiRuntime
 internal import AemiSearch
 internal import AskAI
@@ -5,7 +6,6 @@ internal import AskAgentCore
 internal import AskBasalt
 internal import AskTUI
 internal import Foundation
-internal import Synchronization
 
 /// `/goal` (roadmap 0227): the conversation's goal, its judge on the provider's cheap model, and the person asked at a bound.
 extension AgentConversation {

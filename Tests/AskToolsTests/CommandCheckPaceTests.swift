@@ -1,5 +1,5 @@
+import AemiKernel
 import Foundation
-import Synchronization
 import Testing
 
 @testable import AskTools
@@ -57,7 +57,7 @@ struct CommandCheckPaceTests {
     @Test func `each part is run with its own arguments, the command, the PATH alone and the deadline`() async throws {
         let fixture = try CheckFixture(shellcheck: "exit 0")
         defer { fixture.remove() }
-        let calls = Mutex<[String]>([])
+        let calls = Lock<[String]>([])
         let runner: CommandCheck.Runner = { executable, arguments, input, environment, deadline in
             let name = (executable as NSString).lastPathComponent
             calls.withLock { $0.append("\(name) \(arguments) input \(input ?? "none") \(environment) \(deadline)") }

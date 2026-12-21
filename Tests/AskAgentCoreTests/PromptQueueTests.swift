@@ -1,6 +1,6 @@
 import AemiIO
+import AemiKernel
 import Foundation
-import Synchronization
 import System
 import Testing
 
@@ -40,7 +40,7 @@ struct PromptQueueTests {
         input.append(QueuedPrompt(id: 3, text: "Third"))
         #expect(input.withdraw(id: 2))
         #expect(!input.withdraw(id: 2), "already gone")
-        let duringWrite = Mutex<Bool?>(nil)
+        let duringWrite = Lock<Bool?>(nil)
         let session = SessionRecorder(
             try SessionFile.open(at: FilePath(path), durability: .none) { bytes, descriptor throws(SessionFileError) in
                 // While the first is written it is the loop's: withdrawing it fails, and another may still go.
@@ -77,7 +77,7 @@ struct PromptQueueTests {
         let path = FileManager.default.temporaryDirectory.appending(path: "ask-queue-\(UUID().uuidString).jsonl").path
         defer { try? FileManager.default.removeItem(atPath: path) }
         _ = try SessionFile.create(at: FilePath(path), durability: .none)
-        let prepared = Mutex<[String]>([])
+        let prepared = Lock<[String]>([])
         let input = PromptQueue { text in
             prepared.withLock { $0.append(text) }
             return text + "\n--- resource docs:a ---\nA\n--- end of resource ---"
@@ -85,7 +85,7 @@ struct PromptQueueTests {
         input.append(QueuedPrompt(id: 1, text: "Read @docs:a"))
         #expect(prepared.withLock { $0 }.isEmpty, "nothing is read while it waits")
         let session = SessionRecorder(try SessionFile.open(at: FilePath(path), durability: .none))
-        let seen = Mutex<String?>(nil)
+        let seen = Lock<String?>(nil)
         let entered = try await input.recordNext(finished: false, in: session) { prompt in
             seen.withLock { $0 = prompt.text }
             return prompt.text
@@ -103,8 +103,8 @@ struct PromptQueueTests {
         let path = FileManager.default.temporaryDirectory.appending(path: "ask-queue-\(UUID().uuidString).jsonl").path
         defer { try? FileManager.default.removeItem(atPath: path) }
         _ = try SessionFile.create(at: FilePath(path), durability: .none)
-        let during = Mutex<Bool?>(nil)
-        let box = Mutex<PromptQueue?>(nil)
+        let during = Lock<Bool?>(nil)
+        let box = Lock<PromptQueue?>(nil)
         let input = PromptQueue { text in
             during.withLock { $0 = box.withLock { $0 }?.withdraw(id: 1) }
             return text

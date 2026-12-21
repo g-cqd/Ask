@@ -1,14 +1,14 @@
+internal import AemiKernel
 internal import AskAI
 internal import Foundation
-internal import Synchronization
 
 /// What `ask -p` prints (roadmap 0028): the answer to standard output, tool activity and diagnostics to standard error, with
 /// `out` and `err` injectable so the behaviour can be tested.
 public final class PrintRenderer: Sendable {
-    private let midLine = Mutex(false)
+    private let midLine = Lock(false)
     /// The answer's filter, kept across deltas so a control sequence split between two is still removed (roadmap 0153, finding 5).
-    private let answerFilter = Mutex(TerminalTextFilter())
-    private let usage = Mutex(UsageTotals())
+    private let answerFilter = Lock(TerminalTextFilter())
+    private let usage = Lock(UsageTotals())
     private let out: @Sendable (String) -> Void
     private let err: @Sendable (String) -> Void
 

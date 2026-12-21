@@ -1,5 +1,5 @@
 import AemiJSONRPC
-import Synchronization
+import AemiKernel
 import Testing
 
 @testable import AskACP
@@ -9,7 +9,7 @@ import Testing
 struct ACPOutputTests {
     /// What was written, and what ran, in order.
     private final class Lines: JSONRPCSink {
-        private let lines = Mutex<[String]>([])
+        private let lines = Lock<[String]>([])
         var all: [String] { lines.withLock { $0 } }
         func note(_ line: String) { lines.withLock { $0.append(line) } }
         func write(_ bytes: [UInt8]) async throws { note(String(decoding: bytes, as: UTF8.self)) }

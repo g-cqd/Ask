@@ -1,7 +1,7 @@
 import AemiJSON
+import AemiKernel
 import AskAI
 import AskAgentCore
-import Synchronization
 import Testing
 
 @testable import AskTools
@@ -30,7 +30,7 @@ struct QuestionToolTests {
         """#
 
     private func run(_ json: String, answering: [PersonAnswer]?) async -> (ToolOutput, [PersonQuestion]) {
-        let asked = Mutex<[PersonQuestion]>([])
+        let asked = Lock<[PersonQuestion]>([])
         let context = ToolContext(
             workingDirectory: "/tmp",
             askPerson: { questions in

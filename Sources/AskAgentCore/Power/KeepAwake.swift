@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 
 /// Keeps the Mac awake while ask works (roadmap 0090): from the moment a turn starts or a background job runs, until the last of them ends.
 /// One activity is held at most, begun with the first reason to hold it and ended with the last; with `off`, none ever is.
@@ -14,7 +14,7 @@ public final class KeepAwake: Sendable {
     /// What `pmset -g assertions` shows while ask holds one.
     public static let reason = "ask is working"
 
-    private let state: Mutex<State>
+    private let state: Lock<State>
     private let activities: any PowerActivities
 
     /// - Parameters:
@@ -22,7 +22,7 @@ public final class KeepAwake: Sendable {
     ///   - display: whether the display stays on as well (`keepDisplayAwake`).
     ///   - activities: the system's power activities, or a test's.
     public init(mode: KeepAwakeMode, display: Bool = false, activities: any PowerActivities = SystemPowerActivities()) {
-        state = Mutex(State(mode: mode, display: display))
+        state = Lock(State(mode: mode, display: display))
         self.activities = activities
         change { _ in }
     }

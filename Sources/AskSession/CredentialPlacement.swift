@@ -1,12 +1,12 @@
+internal import AemiKernel
 internal import AskAI
 internal import Foundation
-internal import Synchronization
 
 /// Puts keys and tokens where `credentials` says (roadmap 0110), once per process and again whenever the choice changes: ask's own
 /// credential file and every named connection's. A Keychain that refuses leaves everything where it was and says so; nothing is lost,
 /// since an item is read back before the file lets go of its secret.
 enum CredentialPlacement {
-    private static let settled = Mutex<CredentialStorage?>(nil)
+    private static let settled = Lock<CredentialStorage?>(nil)
 
     /// Makes `choice` the process's and moves what is stored to match.
     /// - Returns: notices for the person: a file whose secrets could not be moved, and why.

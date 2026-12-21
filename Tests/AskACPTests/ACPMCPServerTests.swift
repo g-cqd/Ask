@@ -1,5 +1,5 @@
 import AemiJSON
-import Synchronization
+import AemiKernel
 import Testing
 
 @testable import AskACP
@@ -40,7 +40,7 @@ struct ACPMCPServerTests {
 
     /// What the source and the loader were asked.
     private final class Asked: Sendable {
-        private let all = Mutex<[ACPSession.Asked]>([])
+        private let all = Lock<[ACPSession.Asked]>([])
         var each: [ACPSession.Asked] { all.withLock { $0 } }
         func note(_ asked: ACPSession.Asked) { all.withLock { $0.append(asked) } }
     }

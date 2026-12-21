@@ -1,7 +1,7 @@
 internal import AemiJSON
 internal import AemiJSONRPC
+internal import AemiKernel
 internal import AskCodemode
-internal import Synchronization
 
 /// The tool calls one script makes, as its keeper serves them: no more than a number at once, the others waiting their turn,
 /// and a count of those begun and ended for whoever shows the script's progress.
@@ -10,7 +10,7 @@ final class CodemodeCalls: Sendable {
     let limiter: CodemodeLimiter
     private let call: CodemodeVM.Caller
     private let called: @Sendable (Int, Int) -> Void
-    private let counts = Mutex((began: 0, ended: 0))
+    private let counts = Lock((began: 0, ended: 0))
 
     init(limit: Int, call: @escaping CodemodeVM.Caller, called: @escaping @Sendable (Int, Int) -> Void) {
         limiter = CodemodeLimiter(limit)

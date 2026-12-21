@@ -1,7 +1,7 @@
 import AemiIO
+import AemiKernel
 import AskAI
 import Foundation
-import Synchronization
 import System
 import Testing
 
@@ -18,7 +18,7 @@ struct AgentHookApprovalTests {
     private final class Approver: AgentHook {
         let name: String
         let answer: ApprovalDecision
-        private let seen = Mutex<[String]>([])
+        private let seen = Lock<[String]>([])
         var asked: [String] { seen.withLock { $0 } }
         init(_ name: String, _ answer: ApprovalDecision) {
             self.name = name
@@ -33,7 +33,7 @@ struct AgentHookApprovalTests {
 
     /// The person: says `answer`, and counts the questions.
     private final class Person: Sendable {
-        let asked = Mutex(0)
+        let asked = Lock(0)
         let answer: Bool
         init(_ answer: Bool) { self.answer = answer }
         var gate: ToolCallGate {
@@ -66,7 +66,7 @@ struct AgentHookApprovalTests {
             context: ToolContext(workingDirectory: directory.path, callGate: person?.gate),
             hooks: hooks
         )
-        let events = Mutex<[AgentEvent]>([])
+        let events = Lock<[AgentEvent]>([])
         try await loop.run("Go", in: file) { event in events.withLock { $0.append(event) } }
         var result: (String, Bool)?
         for case .toolResult(_, let content, let isError, _, _) in file.tree.entries.map(\.payload) {

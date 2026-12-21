@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import CryptoKit
-internal import Synchronization
 internal import Testing
 
 @testable import AskGateway

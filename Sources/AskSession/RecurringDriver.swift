@@ -1,12 +1,12 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
-internal import Synchronization
 
 /// Sends `/loop`'s prompts when they are due (roadmap 0228): one task sleeps until the next is due, then sends it as the person's next
 /// message, or skips it while a turn runs; it is started again whenever the schedule changes. Loops live as long as ask is open.
 final class RecurringDriver: Sendable {
     private let origin = ContinuousClock.now
-    private let state = Mutex<(schedule: RecurringPrompts, task: Task<Void, Never>?)>((RecurringPrompts(), nil))
+    private let state = Lock<(schedule: RecurringPrompts, task: Task<Void, Never>?)>((RecurringPrompts(), nil))
 
     var now: Duration { ContinuousClock.now - origin }
     var schedule: RecurringPrompts { state.withLock { $0.schedule } }

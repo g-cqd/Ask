@@ -1,8 +1,8 @@
+internal import AemiKernel
 internal import AskAI
 internal import AskAgentCore
 internal import AskBasalt
 internal import AskTUI
-internal import Synchronization
 
 /// Merge-summary execution with optional local Basalt handoff (`basalt.threadSummaries`) and automatic fallback
 /// when the primary/cloud summary model errors.

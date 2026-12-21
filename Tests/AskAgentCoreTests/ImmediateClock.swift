@@ -1,4 +1,4 @@
-import Synchronization
+import AemiKernel
 
 /// A clock whose sleeps return at once and are recorded, so a test sees every wait the code asked for and can
 /// never hang on a wait it did not expect.
@@ -10,7 +10,7 @@ final class ImmediateClock: Clock {
         static func < (lhs: Instant, rhs: Instant) -> Bool { lhs.offset < rhs.offset }
     }
 
-    private let state = Mutex<(now: Duration, sleeps: [Duration])>((.zero, []))
+    private let state = Lock<(now: Duration, sleeps: [Duration])>((.zero, []))
 
     var now: Instant { Instant(offset: state.withLock { $0.now }) }
     var minimumResolution: Duration { .zero }

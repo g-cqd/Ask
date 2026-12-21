@@ -1,8 +1,8 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
 internal import AskTools
 internal import Foundation
-internal import Synchronization
 
 /// The workspace's open pull requests and issues for the `#` picker, and its branch's pull request for the status bar (roadmap 0186):
 /// read off the screen's thread at the start and, at most every five minutes, when a run ends, so an unauthenticated person stays well
@@ -16,7 +16,7 @@ final class ForgeListing: Sendable {
 
     static let interval: Duration = .seconds(300)
     private let refresh = CoalescedRefresh()
-    private let state = Mutex<(rows: [ChoiceRow], read: ContinuousClock.Instant?)>(([], nil))
+    private let state = Lock<(rows: [ChoiceRow], read: ContinuousClock.Instant?)>(([], nil))
     private let read: Read
 
     /// A listing read by `read`: by a child of the running executable unless a test says otherwise.

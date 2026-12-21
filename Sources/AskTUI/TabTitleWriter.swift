@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import Dispatch
 internal import Foundation
-internal import Synchronization
 internal import TerminalKitIO
 
 /// Sends the tab's title (note n60), its progress and notifications (note n62) from a thread of its own, in the order asked: never from the screen's thread, which a terminal that
@@ -13,7 +13,7 @@ final class TabTitleWriter: Sendable {
         var finished = false
     }
 
-    private let pending = Mutex(Pending())
+    private let pending = Lock(Pending())
     private let wake = DispatchSemaphore(value: 0)
     private let done = DispatchSemaphore(value: 0)
     private let connection: any TerminalConnection

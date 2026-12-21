@@ -1,8 +1,8 @@
+internal import AemiKernel
 internal import AemiMCP
 internal import AskAI
 internal import AskMCP
 internal import Foundation
-internal import Synchronization
 
 /// A server's sign-in as the credential file keeps it (roadmap 0067): the header its requests carry, renewed through the stored token
 /// endpoint before it runs out, or when the server refuses it. One renewal at a time; requests that find one under way wait for it.
@@ -11,7 +11,7 @@ final class MCPStoredAuthorization: MCPAuthorization {
     private let file: CredentialFile
     private let http: any HTTPTransport
     private let now: @Sendable () -> Date
-    private let renewal = Mutex<Task<Bool, Never>?>(nil)
+    private let renewal = Lock<Task<Bool, Never>?>(nil)
 
     /// The sign-in to `server` (its canonical address) in `file`, renewed over `http`.
     init(

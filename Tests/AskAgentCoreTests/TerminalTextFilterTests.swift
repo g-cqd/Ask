@@ -1,5 +1,5 @@
+import AemiKernel
 import AskAI
-import Synchronization
 import Testing
 
 @testable import AskAgentCore
@@ -39,7 +39,7 @@ struct TerminalTextFilterTests {
     }
 
     @Test func `a print run writes the answer and the tool lines through it`() {
-        let written = Mutex<[String]>([])
+        let written = Lock<[String]>([])
         let renderer = PrintRenderer(
             out: { text in written.withLock { $0.append("out:" + text) } },
             err: { text in written.withLock { $0.append("err:" + text) } }

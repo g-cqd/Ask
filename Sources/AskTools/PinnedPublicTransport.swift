@@ -1,5 +1,5 @@
+internal import AemiKernel
 public import AskAI
-internal import Synchronization
 
 /// A ``URLSessionTransport`` whose HTTPS connections dial through a shared ``ProviderProxy`` in `.publicInternet` mode so DNS
 /// resolution and TCP connection are atomic: a hostname that rebinds to an inward address (`127.0.0.1`, `169.254.169.254`, RFC 1918,
@@ -20,7 +20,7 @@ public struct PinnedPublicTransport: HTTPTransport {
     }
 
     private final class LazyPinnedSession: Sendable {
-        private let state = Mutex<(proxy: ProviderProxy, transport: URLSessionTransport)?>(nil)
+        private let state = Lock<(proxy: ProviderProxy, transport: URLSessionTransport)?>(nil)
 
         func transport() throws -> URLSessionTransport {
             try state.withLock { slot in

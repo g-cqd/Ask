@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import Foundation
-internal import Synchronization
 
 extension AgentConversation {
     /// A command tied to this workspace and exact session path, with shell-safe argument boundaries.

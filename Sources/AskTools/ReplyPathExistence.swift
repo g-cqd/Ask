@@ -1,7 +1,7 @@
+internal import AemiKernel
 public import AskAgentCore
 internal import Darwin
 internal import Foundation
-internal import Synchronization
 
 /// Whether a relative path in a reply may be linked without inspecting a protected file (roadmap 0215).
 /// Symlinks are deliberately not followed: a rendered reference is not permission to resolve an arbitrary target.
@@ -14,7 +14,7 @@ public final class ReplyPathExistence: Sendable {
         /// When each path was last not found: asked again once that is older than ``missingFor``.
         var missing: [String: ContinuousClock.Instant] = [:]
     }
-    private let cache = Mutex(Cache())
+    private let cache = Lock(Cache())
 
     private let now: @Sendable () -> ContinuousClock.Instant
 

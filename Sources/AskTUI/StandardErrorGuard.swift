@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import Darwin
-internal import Synchronization
 
 /// Keeps the process's standard error off the terminal while the screen is drawn on it (the owner, 2026-11-14).
 ///
@@ -19,7 +19,7 @@ public final class StandardErrorGuard: Sendable {
 
     private let descriptor: Int32
     private let logPath: String
-    private let state: Mutex<State>
+    private let state: Lock<State>
 
     /// Sends `descriptor` (standard error) to the file at `logPath`, made with its folder when missing, the person's alone.
     /// Nil, with nothing changed, when the file cannot be opened or the descriptor cannot be kept.
@@ -45,7 +45,7 @@ public final class StandardErrorGuard: Sendable {
         }
         self.descriptor = descriptor
         self.logPath = logPath
-        state = Mutex(State(saved: saved, start: Self.size(of: logPath)))
+        state = Lock(State(saved: saved, start: Self.size(of: logPath)))
     }
 
     /// Gives the descriptor back what it was. Returns the bytes written to the log since the guard began; 0 when already ended.

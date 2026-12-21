@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 
 @testable import AskTUI
 
@@ -6,7 +6,7 @@ internal import Synchronization
 /// the test chose, and lets a test wait for the final notice a copy reports later.
 // SAFETY: every access goes through a mutex or the stream, so the class has no unsynchronised state.
 final class ClipboardRecorder: @unchecked Sendable {
-    private let copied = Mutex<[String]>([])
+    private let copied = Lock<[String]>([])
     private let answer: PasteboardResult
     private let results: AsyncStream<(notice: String, failed: Bool)>
     private let report: AsyncStream<(notice: String, failed: Bool)>.Continuation

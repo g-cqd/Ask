@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 
 /// Credentials the server has rotated that could not be written to the file yet (roadmap 0056, ADR-0082).
 ///
@@ -15,7 +15,7 @@ final class UnsavedRotation<Credentials: Sendable & Equatable>: Sendable {
         let reason: String
     }
 
-    private let held = Mutex<Held?>(nil)
+    private let held = Lock<Held?>(nil)
 
     /// What is held, if anything.
     var value: Held? { held.withLock { $0 } }

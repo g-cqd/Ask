@@ -1,6 +1,6 @@
 internal import AemiJSON
+internal import AemiKernel
 internal import AskTUI
-internal import Synchronization
 
 /// The commands that go on after their calls have ended: the session's, not a turn's, since one outlives the turn that
 /// started it.

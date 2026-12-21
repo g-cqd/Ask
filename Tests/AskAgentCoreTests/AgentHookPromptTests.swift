@@ -1,7 +1,7 @@
 import AemiIO
+import AemiKernel
 import AskAI
 import Foundation
-import Synchronization
 import System
 import Testing
 
@@ -43,7 +43,7 @@ struct AgentHookPromptTests {
             context: ToolContext(workingDirectory: directory.path),
             hooks: hooks
         )
-        let events = Mutex<[AgentEvent]>([])
+        let events = Lock<[AgentEvent]>([])
         var failure: AgentError?
         do { try await loop.run("Go", in: file, input: input) { event in events.withLock { $0.append(event) } } } catch
         {

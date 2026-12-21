@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 internal import TerminalKitIO
 
 /// Where a running screen can be mirrored from (ADR-0170): it registers here while it runs, and the gateway's viewer host attaches
@@ -13,7 +13,7 @@ final class ScreenMirrors: Sendable {
     /// The process's screen.
     static let process = ScreenMirrors()
 
-    private let running = Mutex<Running?>(nil)
+    private let running = Lock<Running?>(nil)
 
     init() {}
 

@@ -1,5 +1,5 @@
+import AemiKernel
 import AskAI
-import Synchronization
 import Testing
 
 @testable import AskAgentCore
@@ -9,7 +9,7 @@ import Testing
 @Suite("The check hook sends a failing check back, and only after a run changed things")
 struct CheckHookTests {
     private final class Runs: Sendable {
-        let count = Mutex(0)
+        let count = Lock(0)
         let outcome: CheckOutcome
         init(_ outcome: CheckOutcome) { self.outcome = outcome }
         func hook() -> CheckHook {

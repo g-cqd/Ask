@@ -1,11 +1,11 @@
-import Synchronization
+import AemiKernel
 
 @testable import AskAI
 
 /// A secret store that keeps items in memory, for the file's logic: what goes where, and when.
 final class MemorySecretStore: SecretStore {
-    let items = Mutex<[String: [String: String]]>([:])
-    let failWrites = Mutex(false)
+    let items = Lock<[String: [String: String]]>([:])
+    let failWrites = Lock(false)
 
     func secrets(for account: String) throws(SecretStoreError) -> [String: String]? { items.withLock { $0[account] } }
 

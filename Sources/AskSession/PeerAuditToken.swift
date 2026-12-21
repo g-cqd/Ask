@@ -1,8 +1,8 @@
+internal import AemiKernel
 internal import AskTools
 internal import Darwin
 internal import Foundation
 internal import Security
-internal import Synchronization
 
 /// Kernel-unforgeable `LOCAL_PEERTOKEN` (`audit_token_t`) verification on `AF_UNIX` sockets, with `SecCode` signature/CDHash
 /// validation cached by XNU's monotonically unique `(pid, pidversion)` pair (~3.7 us fast path vs ~2.3 ms cold `SecCode` check).
@@ -28,8 +28,8 @@ enum PeerAuditToken {
     private static let solLocal: Int32 = 0
     private static let localPeerToken: Int32 = 0x006
 
-    private static let cache = Mutex<[ProcessKey: VerifiedPeer]>([:])
-    private static let ownSignature = Mutex<SelfSignature?>(nil)
+    private static let cache = Lock<[ProcessKey: VerifiedPeer]>([:])
+    private static let ownSignature = Lock<SelfSignature?>(nil)
 
     /// Verifies the peer at the other end of connected `AF_UNIX` descriptor `fd`:
     /// 1. `euid == getuid()` directly from the kernel `audit_token_t`

@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import Foundation
-internal import Synchronization
 internal import TerminalKitCore
 internal import TerminalKitIO
 internal import TerminalKitInput
@@ -85,7 +85,7 @@ struct SignalShutdownTests {
         // A dead or detached terminal must not leave `termios` raw. The write is best-effort; the
         // restore is not.
         final class DetachingConnection: TerminalConnection {
-            private let state = Mutex((writes: 0, restores: 0))
+            private let state = Lock((writes: 0, restores: 0))
 
             var restoreCount: Int { state.withLock { $0.restores } }
 
@@ -131,7 +131,7 @@ struct SignalShutdownTests {
     }
 
     private final class ExitRecorder: Sendable {
-        private let recorded = Mutex<[Int32]>([])
+        private let recorded = Lock<[Int32]>([])
 
         var codes: [Int32] { recorded.withLock { $0 } }
 

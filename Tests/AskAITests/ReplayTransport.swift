@@ -1,6 +1,6 @@
 import AemiJSON
+import AemiKernel
 import Foundation
-import Synchronization
 
 @testable import AskAI
 
@@ -112,12 +112,12 @@ final class ReplayTransport: HTTPTransport {
         var recorded: [Recorded] = []
     }
 
-    private let state: Mutex<State>
+    private let state: Lock<State>
 
     init(_ routes: [(Route, [Reply])]) {
         var map: [Route: [Reply]] = [:]
         for (route, replies) in routes { map[route, default: []].append(contentsOf: replies) }
-        state = Mutex(State(scripts: map))
+        state = Lock(State(scripts: map))
     }
 
     /// Every captured outgoing request, in send order.

@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import Darwin
-internal import Synchronization
 
 /// A keeper's watch over the memory of a script's process, from outside it (ADR-0156). A Python script that makes one
 /// allocation larger than its limit holds the interpreter's lock while it is filled, so the thread that watches from inside
@@ -10,7 +10,7 @@ final class CodemodeWatch: Sendable {
 
     /// Whether the watch is over. Held while the footprint is read and the child stopped, so that after ``end()`` nothing is
     /// read or stopped.
-    private let ended = Mutex(false)
+    private let ended = Lock(false)
 
     /// Watches `memory` from a thread of its own until ``end()``. Past `limit` bytes, `exceeded` is called and then the child
     /// stopped, once: who is told the child is gone already knows why.

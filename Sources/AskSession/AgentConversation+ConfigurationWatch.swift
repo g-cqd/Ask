@@ -1,7 +1,7 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
 internal import AskTools
-internal import Synchronization
 
 /// The configuration files are watched, and a change is applied at once (roadmap 0127): between turns, and during one from its
 /// next request (roadmap 0113); never over the draft. An invalid file keeps the last valid settings and says why, once, as the read

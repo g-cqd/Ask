@@ -1,7 +1,7 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
 internal import AskTools
-internal import Synchronization
 
 extension AgentConversation {
     /// `text` after a note naming the skills the person trusted since the last message, which the `skill` tool now loads: the

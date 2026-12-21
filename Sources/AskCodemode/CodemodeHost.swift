@@ -1,8 +1,8 @@
 internal import AemiJSON
 package import AemiJSONRPC
+internal import AemiKernel
 internal import AemiRuntime
 internal import Foundation
-internal import Synchronization
 
 /// The process that hosts a script's VM (ADR-0156): `ask codemode`, a child of the ask that runs the tools. It is asked to run
 /// one script, asks its parent for each tool the script calls, tells it each thing the script says, and answers with how the
@@ -15,7 +15,7 @@ package final class CodemodeHost: Sendable {
     private static let patience: Duration = .seconds(7 * 24 * 3600)
 
     /// The connection to the parent, which is made after this and so given once it exists.
-    private let parent = Mutex<JSONRPCConnection?>(nil)
+    private let parent = Lock<JSONRPCConnection?>(nil)
     /// The watch over the host's memory, told when each script begins and ends; none in tests that host in-process.
     private let watch: CodemodeMemoryWatch?
 

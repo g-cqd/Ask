@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
-internal import Synchronization
 
 /// The keys' questions inside the screen (idea i1, ADR-0138).
 extension AgentConversation {

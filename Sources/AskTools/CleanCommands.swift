@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 
 /// The commands the check before a run had nothing to say about (they parse, and shellcheck found nothing), which are not checked again
 /// (the owner's choice, 2026-11-14). The check costs up to 30 ms on every command (shellcheck's start alone is 21), and an agent sends
@@ -10,7 +10,7 @@ internal import Synchronization
 final class CleanCommands: Sendable {
     static let kept = 256
     static let maximumBytes = 4096
-    private let state = Mutex<(path: String?, keys: Set<String>)>((nil, []))
+    private let state = Lock<(path: String?, keys: Set<String>)>((nil, []))
 
     /// Whether `command` was found clean for `shell` under `path`.
     func contains(_ command: String, shell: String, path: String?) -> Bool {

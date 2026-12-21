@@ -1,7 +1,7 @@
+import AemiKernel
 import AskAI
 import AskAgentCore
 import Foundation
-import Synchronization
 import Testing
 
 @testable import AskTools
@@ -14,7 +14,7 @@ struct FetchToolTests {
     /// A transport that answers from a closure and keeps what it was asked.
     private final class Stub: HTTPTransport {
         private let answer: @Sendable (HTTPRequest) -> HTTPStreamingResponse
-        private let seen = Mutex<[HTTPRequest]>([])
+        private let seen = Lock<[HTTPRequest]>([])
         var requests: [HTTPRequest] { seen.withLock { $0 } }
 
         init(_ answer: @escaping @Sendable (HTTPRequest) -> HTTPStreamingResponse) { self.answer = answer }
@@ -120,7 +120,7 @@ struct FetchToolTests {
     }
 
     @Test func `an endless body is read no further than the limit`() async throws {
-        let pulled = Mutex(0)
+        let pulled = Lock(0)
         let chunk = [UInt8](repeating: 0x78, count: 64 * 1024)
         let http = Stub { _ in
             HTTPStreamingResponse(

@@ -1,7 +1,7 @@
 import AemiIO
+import AemiKernel
 import AskAI
 import Foundation
-import Synchronization
 import System
 import Testing
 
@@ -43,7 +43,7 @@ struct ToolProgressTests {
     }
 
     @Test func `a report is told with the id of the call that made it`() async throws {
-        let seen = Mutex<[String]>([])
+        let seen = Lock<[String]>([])
         let events = try await run(reporter: { call, text in seen.withLock { $0.append("\(call): \(text)") } })
         #expect(seen.withLock { $0 } == ["c7: half way"])
         #expect(events.contains(.toolFinished(id: "c7", name: "long", output: ToolOutput("listened to"))))
@@ -55,7 +55,7 @@ struct ToolProgressTests {
     }
 
     @Test func `a context outside a call reports nothing, even with a reporter`() {
-        let seen = Mutex(0)
+        let seen = Lock(0)
         let context = ToolContext(workingDirectory: "/tmp", progress: { _, _ in seen.withLock { $0 += 1 } })
         context.reportProgress("lost")
         #expect(seen.withLock { $0 } == 0 && !context.reportsProgress)

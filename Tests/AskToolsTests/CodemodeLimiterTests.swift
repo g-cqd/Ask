@@ -1,4 +1,4 @@
-import Synchronization
+import AemiKernel
 import Testing
 
 @testable import AskTools
@@ -23,7 +23,7 @@ struct CodemodeLimiterTests {
         // Held by the test: whoever has a place waits here, so the places stay taken until the test has looked.
         let gate = CodemodeLimiter(1)
         #expect(await gate.acquire())
-        let running = Mutex((now: 0, most: 0))
+        let running = Lock((now: 0, most: 0))
         await withTaskGroup(of: Void.self) { group in
             for _ in 0 ..< 40 {
                 group.addTask {

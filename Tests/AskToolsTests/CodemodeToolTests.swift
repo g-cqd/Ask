@@ -1,9 +1,9 @@
 import AemiJSON
+import AemiKernel
 import AskAI
 import AskAgentCore
 import AskCodemode
 import Foundation
-import Synchronization
 import Testing
 
 @testable import AskTools
@@ -16,7 +16,7 @@ struct CodemodeToolTests {
 
     /// What the nested tools were called with, in order.
     private final class Calls: Sendable {
-        private let made = Mutex<[String]>([])
+        private let made = Lock<[String]>([])
         func note(_ call: String) { made.withLock { $0.append(call) } }
         var all: [String] { made.withLock { $0 } }
     }
@@ -129,7 +129,7 @@ struct CodemodeToolTests {
     }
 
     @Test func `it is told how far the script's calls have got`() async throws {
-        let lines = Mutex<[String]>([])
+        let lines = Lock<[String]>([])
         let reporting = ToolContext(
             workingDirectory: "/work",
             progress: { _, line in lines.withLock { $0.append(line) } }

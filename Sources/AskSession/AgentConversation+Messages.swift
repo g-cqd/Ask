@@ -1,8 +1,8 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
 internal import AskTools
 internal import Foundation
-internal import Synchronization
 
 /// The runs of a conversation write to each other (ADR-0172): main, the threads the person started, and the subagents.
 extension AgentConversation {

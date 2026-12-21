@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 
 @testable import AskGateway
 
@@ -8,7 +8,7 @@ actor MemoryStream: ByteStream {
     private let outgoing: AsyncStream<[UInt8]>.Continuation
     private let closer: AsyncStream<[UInt8]>.Continuation
     /// Every piece sent, for a test that looks at what crossed the wire.
-    nonisolated let sent = Mutex<[[UInt8]]>([])
+    nonisolated let sent = Lock<[[UInt8]]>([])
 
     private init(
         incoming: AsyncStream<[UInt8]>,

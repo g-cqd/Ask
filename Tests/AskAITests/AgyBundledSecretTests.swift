@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import CryptoKit
 internal import Foundation
-internal import Synchronization
 internal import Testing
 
 @testable import AskAI
@@ -28,7 +28,7 @@ struct AgyBundledSecretTests {
 
     @Test func `resolution confirms the bundled secret without looking for a local agy binary`() async throws {
         let transport = SequencedTransport([.json(400, Self.right)])
-        let located = Mutex(false)
+        let located = Lock(false)
         let secret = try await AgyClientSecret.resolve(
             transport: transport,
             bundled: "GOCSPX-" + String(repeating: "b", count: 28),
@@ -48,7 +48,7 @@ struct AgyBundledSecretTests {
         async throws
     {
         let transport = SequencedTransport([.json(401, Self.wrong), .json(400, Self.right)])
-        let scanned = Mutex<String?>(nil)
+        let scanned = Lock<String?>(nil)
         let secret = try await AgyClientSecret.resolve(
             transport: transport,
             bundled: "GOCSPX-" + String(repeating: "x", count: 28),
@@ -79,7 +79,7 @@ struct AgyBundledSecretTests {
 
     @Test func `an inconclusive Google answer stops immediately instead of blaming a missing binary`() async {
         let transport = SequencedTransport([.json(503, #"{"error":"backend_error"}"#)])
-        let located = Mutex(false)
+        let located = Lock(false)
         await #expect(throws: AgySecretError.inconclusive(status: 503)) {
             try await AgyClientSecret.resolve(
                 transport: transport,

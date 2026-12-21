@@ -1,10 +1,10 @@
+internal import AemiKernel
 internal import AskTUI
-internal import Synchronization
 
 /// Lines a running command asks the person for, and the answers: one continuation per question, resumed by the screen's answer or by the
 /// command being cancelled, so a stopped sign-in never waits for a person who has gone (ADR-0117).
 final class InputBroker: Sendable {
-    private let state = Mutex(State())
+    private let state = Lock(State())
 
     private struct State {
         var next = 0

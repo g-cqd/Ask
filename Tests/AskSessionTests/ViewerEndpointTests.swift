@@ -1,7 +1,7 @@
+internal import AemiKernel
 internal import AskGateway
 internal import Darwin
 internal import Foundation
-internal import Synchronization
 internal import TerminalKitIO
 internal import Testing
 
@@ -127,7 +127,7 @@ struct ViewerEndpointTests {
 
     /// What the endpoint audited, in order.
     private final class AuditLog: Sendable {
-        private let lines = Mutex<[String]>([])
+        private let lines = Lock<[String]>([])
         func add(_ what: String) { lines.withLock { $0.append(what) } }
         var entries: [String] { lines.withLock { $0 } }
     }

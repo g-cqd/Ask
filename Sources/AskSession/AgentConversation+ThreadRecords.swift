@@ -1,8 +1,8 @@
+internal import AemiKernel
 internal import AskAI
 internal import AskAgentCore
 internal import AskTUI
 internal import Foundation
-internal import Synchronization
 internal import System
 
 /// Threads kept with the session (roadmap 0195, step 3): main's session records where each thread started and where it merged, a

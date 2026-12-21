@@ -1,5 +1,5 @@
+import AemiKernel
 import AskAI
-import Synchronization
 
 @testable import AskAgentCore
 
@@ -66,10 +66,10 @@ final class ScriptedProvider: ModelProvider {
         var description: String { "scripted failure" }
     }
 
-    private let turns: Mutex<[Turn]>
-    private let received = Mutex<[ModelRequest]>([])
+    private let turns: Lock<[Turn]>
+    private let received = Lock<[ModelRequest]>([])
 
-    init(_ turns: [Turn]) { self.turns = Mutex(turns) }
+    init(_ turns: [Turn]) { self.turns = Lock(turns) }
 
     var requests: [ModelRequest] { received.withLock { $0 } }
 

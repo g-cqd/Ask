@@ -1,8 +1,8 @@
+import AemiKernel
 import AemiMCP
 import AskAI
 import AskAgentCore
 import Foundation
-import Synchronization
 import Testing
 
 @testable import AskTools
@@ -13,7 +13,7 @@ import Testing
 struct MCPLazyHubTests {
     /// The servers the hub made, by name.
     private final class Made: Sendable {
-        let fakes = Mutex<[(name: String, fake: FakeMCPServer)]>([])
+        let fakes = Lock<[(name: String, fake: FakeMCPServer)]>([])
         var names: [String] { fakes.withLock { $0.map(\.name) } }
         func fake(_ name: String) -> FakeMCPServer? { fakes.withLock { $0.first { $0.name == name }?.fake } }
     }

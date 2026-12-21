@@ -1,9 +1,9 @@
+internal import AemiKernel
 internal import AskAI
 internal import AskAgentCore
 internal import AskTUI
 internal import AskTools
 internal import Foundation
-internal import Synchronization
 
 /// Running one turn inside a thread or subagent (roadmaps 0194, 0195, 0063): separated from `AgentConversation+Threads.swift` to
 /// keep each file under the 250-line ceiling.

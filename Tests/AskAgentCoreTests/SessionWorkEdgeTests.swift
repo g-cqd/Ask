@@ -1,8 +1,8 @@
 internal import AemiJSON
+internal import AemiKernel
 internal import AemiSearch
 internal import AskAI
 internal import Foundation
-internal import Synchronization
 internal import System
 internal import Testing
 
@@ -20,7 +20,7 @@ struct SessionWorkEdgeTests {
         for (reply, expected) in [("MET", "Goal met: done"), ("MET: tests pass", "Goal met: done\ntests pass")] {
             let state = GoalState()
             state.set("done")
-            let seen = Mutex<[String]>([])
+            let seen = Lock<[String]>([])
             let hook = GoalHook(
                 state: state,
                 judge: { _ in reply },

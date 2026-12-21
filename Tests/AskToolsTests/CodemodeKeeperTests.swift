@@ -1,5 +1,5 @@
+import AemiKernel
 import AskCodemode
-import Synchronization
 import Testing
 
 @testable import AskTools
@@ -16,7 +16,7 @@ struct CodemodeKeeperTests {
 
     /// Answers `read` with its arguments and fails `fail`, and counts the calls.
     private final class Tools: Sendable {
-        private let made = Mutex(0)
+        private let made = Lock(0)
         var count: Int { made.withLock { $0 } }
 
         func call(_ tool: String, _ arguments: String) async -> Result<String, CodemodeCallFailure> {
@@ -47,7 +47,7 @@ struct CodemodeKeeperTests {
 
     @Test func `every call of a script that makes many is run, and counted as it begins and ends`() async {
         let served = Tools()
-        let progress = Mutex<[String]>([])
+        let progress = Lock<[String]>([])
         let result = await keeper()
             .run(
                 "const all = await Promise.all(Array.from({ length: 60 }, (_, i) => tools.read({ i }))); return all.length;",

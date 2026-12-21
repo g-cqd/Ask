@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import Darwin
-internal import Synchronization
 
 // Writing to a job and stopping it; apart from Job.swift to keep each file under the
 // 250-line ceiling.

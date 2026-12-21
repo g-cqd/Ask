@@ -40,7 +40,7 @@ final class MarkdownRowCache: Sendable, Equatable {
     }
 
     private static let messages = 2
-    private let entries = Mutex<[Entry]>([])
+    private let entries = Lock<[Entry]>([])
     private let laidOut = Atomic<Int>(0)
 
     /// How many blocks have been laid out rather than taken from the cache. For tests.

@@ -1,7 +1,7 @@
 internal import AemiJSON
 internal import AemiJSONRPC
+internal import AemiKernel
 internal import AskCodemode
-internal import Synchronization
 
 /// Keeps one script's process (ADR-0156): starts it, gives it the script, runs the tools it asks for, keeps what it says, and
 /// holds it to its limits. A script past its deadline, past its memory, or whose process is gone is a failure that says which,
@@ -31,7 +31,7 @@ struct CodemodeKeeper: Sendable {
         let said = CodemodeSaid()
         let (chunks, feed) = AsyncThrowingStream<[UInt8], any Error>.makeStream()
         // Why the keeper itself ended the script, when it did: the first reason, and the child is read no further.
-        let stopped = Mutex<String?>(nil)
+        let stopped = Lock<String?>(nil)
         let stop: @Sendable (String) -> Void = { why in
             stopped.withLock { $0 = $0 ?? why }
             feed.finish()

@@ -1,7 +1,7 @@
 import AemiIO
+import AemiKernel
 import AskAI
 import Foundation
-import Synchronization
 import System
 import Testing
 
@@ -39,7 +39,7 @@ struct AgentLoopRetryTests {
 
     /// Runs the loop to its end and returns how it ended and every event.
     private func run(_ loop: AgentLoop) async throws -> (Result<Void, AgentError>, [AgentEvent]) {
-        let events = Mutex<[AgentEvent]>([])
+        let events = Lock<[AgentEvent]>([])
         let recorder = try session()
         do throws(AgentError) {
             try await loop.run("go", in: recorder) { event in events.withLock { $0.append(event) } }

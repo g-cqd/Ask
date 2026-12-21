@@ -1,4 +1,4 @@
-import Synchronization
+import AemiKernel
 
 /// A clock whose sleeps return at once, are recorded, and move its time forward, so a deadline passes in no time and
 /// a test sees every wait the code asked for.
@@ -10,7 +10,7 @@ final class StepClock: Clock {
         static func < (lhs: Instant, rhs: Instant) -> Bool { lhs.offset < rhs.offset }
     }
 
-    private let state = Mutex<(now: Duration, sleeps: [Duration])>((.zero, []))
+    private let state = Lock<(now: Duration, sleeps: [Duration])>((.zero, []))
 
     var now: Instant { Instant(offset: state.withLock { $0.now }) }
     var minimumResolution: Duration { .zero }

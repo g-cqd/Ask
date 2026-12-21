@@ -1,7 +1,7 @@
+internal import AemiKernel
 internal import AskAI
 internal import AskAgentCore
 internal import AskBasalt
-internal import Synchronization
 
 /// Which model names threads and the conversation, and so the tab (`threads.names`, roadmap 0195; note n66, the owner 2026-11-11):
 /// `basalt.threadNames` when configured and available locally, else Apple's on-device model by default, a provider's with "model",

@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 
 /// Telling the model when a job it left running ends (owner, 2026-11-27): it may go on with something else instead of waiting, and
 /// an end that comes while it is idle starts its next turn.

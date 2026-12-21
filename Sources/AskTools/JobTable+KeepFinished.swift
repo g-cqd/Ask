@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 
 /// `jobs.keepFinished` (t232; the owner, 2026-11-06): every finished job is kept by default, its unread output with it; with a limit,
 /// the oldest finished ones past it are let go, a running one never. Checked when the limit is set, as a job starts and as one ends.

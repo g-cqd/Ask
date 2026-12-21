@@ -1,6 +1,6 @@
+import AemiKernel
 import AskAgentCore
 import Foundation
-import Synchronization
 import Testing
 
 @testable import AskTools
@@ -12,8 +12,8 @@ struct JobObserverTests {
     @Test func `the buffer already holds what the observer is told`() async {
         let context = ToolContext(workingDirectory: FileManager.default.temporaryDirectory.path)
         let jobs = JobTable()
-        let job = Mutex<Job?>(nil)
-        let held = Mutex<[Bool]>([])
+        let job = Lock<Job?>(nil)
+        let held = Lock<[Bool]>([])
         let started = jobs.start("read go; echo one", in: context, keepsInputOpen: true, keeping: 1_000) { bytes in
             // The job is stored before it is written to, so by now it is there.
             let total = job.withLock { $0 }?.state.withLock { $0.totalBytes } ?? 0

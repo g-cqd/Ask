@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import Foundation
-internal import Synchronization
 
 /// Thread-safe per-conversation trajectory, session, and step state for Antigravity exchanges.
 ///
@@ -40,7 +40,7 @@ public final class AgyConversation: Sendable {
     public let sessionID: String
     public let writesACL: Bool
     private let nowMillis: @Sendable () -> Int64
-    private let state = Mutex<State>(State())
+    private let state = Lock<State>(State())
 
     /// Creates a conversation with deterministic or randomly generated identifiers.
     public init(

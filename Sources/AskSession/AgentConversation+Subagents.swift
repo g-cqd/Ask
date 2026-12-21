@@ -1,10 +1,10 @@
+internal import AemiKernel
 internal import AemiMCP
 internal import AskAI
 internal import AskAgentCore
 internal import AskTUI
 internal import AskTools
 internal import Foundation
-internal import Synchronization
 internal import System
 
 /// Subagents (roadmap 0063, ADR-0146): threads the model starts with the `agent` tool. One sees only its task, works read-only unless

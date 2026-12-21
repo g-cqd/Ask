@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
-internal import Synchronization
 
 /// What the conversation keeps beside its messages (roadmap 0230): a write of it that fails is said to the person, never dropped,
 /// since what was not saved is missing after a resume and nothing else would tell them.

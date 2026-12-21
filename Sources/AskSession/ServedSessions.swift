@@ -1,9 +1,9 @@
+internal import AemiKernel
 internal import AskAI
 package import AskAgentCore
 package import AskTUI
 internal import AskTools
 internal import Foundation
-internal import Synchronization
 internal import System
 
 /// The conversations `ask serve` holds (ADR-0154): one for each session a client asks for, made for the client's folder as the
@@ -57,10 +57,10 @@ package final class ServedSessions: Sendable {
     private let environment: [String: String]
     private let flags: ConfigurationSource.Flags
     private let allowNetwork: Bool
-    private let held = Mutex<[Held]>([])
+    private let held = Lock<[Held]>([])
     /// How sessions are kept is decided once, with the first session's configuration, as a launch decides it; a test leaves it.
     private let decidesProtection: Bool
-    private let protection = Mutex<Task<Void, Never>?>(nil)
+    private let protection = Lock<Task<Void, Never>?>(nil)
 
     /// Sessions made in the process's environment, with the configuration's own choice of a model.
     package convenience init() {

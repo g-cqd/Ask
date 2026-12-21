@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 
 /// A conversation's goal (roadmap 0227): the condition, optional bounds (uncapped by default), the turns judged and how it ended.
 public final class GoalState: Sendable {
@@ -26,7 +26,7 @@ public final class GoalState: Sendable {
     public static let defaultMaxTurns: Int? = nil
     public static let defaultMaxDuration: Duration? = nil
 
-    private let state = Mutex<Goal?>(nil)
+    private let state = Lock<Goal?>(nil)
 
     public init() {}
 

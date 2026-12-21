@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import Foundation
 internal import Subprocess
-internal import Synchronization
 internal import System
 
 /// Starts the command of an opener the person clicked through (roadmap 0216, ADR-0148): the arguments as they are, with no shell
@@ -43,7 +43,7 @@ public enum OpenerLaunch {
         let rest = Array(arguments.dropFirst())
         return await withCheckedContinuation { (answer: CheckedContinuation<Outcome, Never>) in
             // Answered once, by whichever comes first: the command's end, or the end of the wait.
-            let waiting = Mutex<CheckedContinuation<Outcome, Never>?>(answer)
+            let waiting = Lock<CheckedContinuation<Outcome, Never>?>(answer)
             let say: @Sendable (Outcome) -> Void = { outcome in
                 waiting.withLock { $0.take() }?.resume(returning: outcome)
             }

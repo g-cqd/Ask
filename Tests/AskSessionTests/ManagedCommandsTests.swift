@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import AskTUI
 internal import Foundation
-internal import Synchronization
 internal import Testing
 
 @testable import AskAgentCore

@@ -1,7 +1,7 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import AskTUI
 internal import Foundation
-internal import Synchronization
 
 /// `/sync` in a thread's lane (owner, 2026-12-07): the thread and its parent tell each other what they did since they last did,
 /// without merging. Up (the default) reports the thread's work to its parent; down tells the thread what its parent did; both.

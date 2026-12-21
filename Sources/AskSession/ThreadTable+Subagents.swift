@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import AskAgentCore
 internal import Contracts
-internal import Synchronization
 
 /// Which threads are subagents (roadmap 0063, ADR-0146), and the `agent` calls waiting for their reports.
 extension ThreadTable {

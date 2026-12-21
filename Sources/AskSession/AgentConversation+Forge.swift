@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import AskTUI
-internal import Synchronization
 
 /// `#123` in a message (roadmap 0186).
 extension AgentConversation {

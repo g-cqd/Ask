@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import AskAI
-internal import Synchronization
 
 /// Tools that arrive and leave while a session runs, held in named groups (ADR-0099). A server's tools are one group: they are
 /// there once it has connected, and gone when it has not.
@@ -12,7 +12,7 @@ public final class LiveTools: Sendable {
         var tools: [any Tool]
     }
 
-    private let groups = Mutex<[Group]>([])
+    private let groups = Lock<[Group]>([])
 
     /// Nothing offered yet.
     public init() {}

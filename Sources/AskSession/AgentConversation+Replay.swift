@@ -1,7 +1,7 @@
+internal import AemiKernel
 internal import AskAI
 internal import AskAgentCore
 internal import AskTUI
-internal import Synchronization
 
 /// Session branch and thread-lane replay into `ConversationUpdate`s, extracting clean `PersonPrompt` entries for Up/Down history.
 extension AgentConversation {

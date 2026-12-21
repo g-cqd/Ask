@@ -1,11 +1,11 @@
 /// `ask -p`: one prompt, run by the agent loop with the tools, recorded as a session. Binding only: the
 /// behaviour is in AskAgentCore, AskAI and AskTools.
 
+internal import AemiKernel
 internal import AskAI
 internal import AskAgentCore
 internal import AskTools
 internal import Foundation
-internal import Synchronization
 internal import System
 internal import TerminalKitInput
 
@@ -124,7 +124,7 @@ func runPrompt(
         let attached = await ForgeAttachment.attach(await mcp.attachResources(sent), workspace: settings.workspace)
         try await loop.run(attached, in: session, events: show)
     }
-    let interrupted = Mutex<Int32?>(nil)
+    let interrupted = Lock<Int32?>(nil)
     let signals = SignalHandler(
         onResize: {},
         onShutdown: { signal in

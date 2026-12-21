@@ -1,5 +1,5 @@
+import AemiKernel
 import Foundation
-import Synchronization
 
 @testable import AskAI
 
@@ -15,7 +15,7 @@ final class SequencedTransport: HTTPTransport {
     }
 
     private let replies: [Reply]
-    private let state = Mutex<(next: Int, sent: [HTTPRequest])>((0, []))
+    private let state = Lock<(next: Int, sent: [HTTPRequest])>((0, []))
 
     init(_ replies: [Reply]) { self.replies = replies }
 

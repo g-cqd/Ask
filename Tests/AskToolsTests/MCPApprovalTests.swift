@@ -1,8 +1,8 @@
+import AemiKernel
 import AemiMCP
 import AskAI
 import AskAgentCore
 import Foundation
-import Synchronization
 import Testing
 
 @testable import AskTools
@@ -16,7 +16,7 @@ import Testing
 struct MCPApprovalTests {
     /// Remembers what it was asked and answers what it was told.
     private final class RecordingApprover: Sendable {
-        private let state = Mutex<(asked: [DestructiveToolCall], answers: [Bool], nextAnswer: Int)>(([], [], 0))
+        private let state = Lock<(asked: [DestructiveToolCall], answers: [Bool], nextAnswer: Int)>(([], [], 0))
 
         /// Answers `answers` in order, then the last one again.
         init(_ answers: [Bool]) { state.withLock { $0.answers = answers } }

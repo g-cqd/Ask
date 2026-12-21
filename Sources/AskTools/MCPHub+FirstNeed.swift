@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 
 /// Connecting on first need (roadmap 0143): an interactive session starts its servers when the first message is sent, and that turn waits.
 extension MCPHub {

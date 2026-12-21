@@ -1,6 +1,6 @@
+import AemiKernel
 import AskAgentCore
 import Foundation
-import Synchronization
 import Testing
 
 @testable import AskTools
@@ -32,7 +32,7 @@ struct ForgeReaderTests {
     @Test func `each number is read from the origin's repository, in order, with the token`() async throws {
         let directory = try repository(origin: "git@github.com:g-cqd/ask.git")
         defer { try? FileManager.default.removeItem(at: directory) }
-        let asked = Mutex<[(String, String?)]>([])
+        let asked = Lock<[(String, String?)]>([])
         let items = await ForgeReader.items(
             for: "see #7 and #3",
             workspace: directory.path,
@@ -67,7 +67,7 @@ struct ForgeReaderTests {
             try? FileManager.default.removeItem(at: none)
             try? FileManager.default.removeItem(at: other)
         }
-        let asked = Mutex(0)
+        let asked = Lock(0)
         let fetch: ForgeReader.Fetch = { request in
             asked.withLock { $0 += 1 }
             return (Data(), Self.response(request, 404))
@@ -93,7 +93,7 @@ struct ForgeReaderTests {
     {
         let directory = try repository(origin: "https://github.com/g-cqd/ask.git")
         defer { try? FileManager.default.removeItem(at: directory) }
-        let asked = Mutex<[String]>([])
+        let asked = Lock<[String]>([])
         let fetch: ForgeReader.Fetch = { request in
             let url = request.url?.absoluteString ?? ""
             asked.withLock { $0.append(url) }

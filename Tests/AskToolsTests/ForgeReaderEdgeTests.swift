@@ -1,7 +1,7 @@
+import AemiKernel
 import AskAI
 import AskAgentCore
 import Foundation
-import Synchronization
 import Testing
 
 @testable import AskTools
@@ -46,7 +46,7 @@ struct ForgeReaderEdgeTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         try git(["init", "-q"], in: directory)
         try git(["remote", "add", "origin", "https://github.com/o/r.git"], in: directory)
-        let asked = Mutex(0)
+        let asked = Lock(0)
         let fetch: ForgeReader.Fetch = { request in
             asked.withLock { $0 += 1 }
             let reply = HTTPURLResponse(

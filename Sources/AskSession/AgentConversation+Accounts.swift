@@ -1,7 +1,7 @@
+internal import AemiKernel
 internal import AskAI
 internal import AskTUI
 internal import Foundation
-internal import Synchronization
 
 /// `/login` and `/logout`: sign in to any provider, or out of any account, without leaving the conversation (ADR-0117). They are the same
 /// code as `ask login` and `ask logout`, over the screen instead of the terminal.
