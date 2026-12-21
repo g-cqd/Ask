@@ -18,7 +18,7 @@ struct Ask: AsyncParsableCommand {
         version: AskVersion.current,
         subcommands: [
             Login.self, Logout.self, ModelsCommand.self, ConnectionsCommand.self, Sessions.self, ConfigCommand.self,
-            TrustCommand.self, SkillsCommand.self, KeysCommand.self,
+            TrustCommand.self, SkillsCommand.self, ExtensionsCommand.self, KeysCommand.self,
             UntrustCommand.self, ForgeCommand.self, ServeCommand.self, CodemodeCommand.self, DecodeMediaCommand.self,
             GatewayCommand.self
         ]

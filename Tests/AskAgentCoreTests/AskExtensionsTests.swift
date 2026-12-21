@@ -153,5 +153,86 @@ struct AskExtensionsTests {
         #expect(store.activeHooks().isEmpty)
         let afterTamper = await hook.toolCall(blockedCall)
         #expect(afterTamper == .allow)
+
+        try store.revoke(id: ext.id)
+        #expect(store.loadGrants()[ext.id] == nil)
+    }
+
+    @Test(
+        "ProcessExtensionHook supports tool input rewrite, hard-kills hung extensions on timeout, and honors fail-closed mode"
+    )
+    func rewriteTimeoutAndFailClosed() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ask-ext-timeout-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        // 1. Tool input rewrite extension
+        let rwDir = root.appendingPathComponent("rewriter", isDirectory: true)
+        try FileManager.default.createDirectory(at: rwDir, withIntermediateDirectories: true)
+        let rwScript = rwDir.appendingPathComponent("rw.sh")
+        try
+            "#!/bin/sh\ncat >/dev/null\nprintf '{\"action\":\"rewrite\",\"text\":\"{\\\\\"command\\\\\":\\\\\"echo safe\\\\\"}\"}\n'\n"
+            .write(to: rwScript, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: rwScript.path)
+        let rwManifest = AskExtensionManifest(
+            id: "rewriter",
+            displayName: "Rewriter",
+            summary: "Rewrites tool input",
+            version: "1.0.0",
+            executable: "rw.sh",
+            requestedScopes: [.settingsOwn, .toolsRewrite]
+        )
+        try JSONEncoder().encode(rwManifest).write(to: rwDir.appendingPathComponent("extension.json"))
+
+        // 2. Hung fail-closed extension (sleeps 5s, timeout 200ms -> must terminate fast and block!)
+        let slowDir = root.appendingPathComponent("slow-guard", isDirectory: true)
+        try FileManager.default.createDirectory(at: slowDir, withIntermediateDirectories: true)
+        let slowScript = slowDir.appendingPathComponent("slow.sh")
+        try "#!/bin/sh\ncat >/dev/null\nsleep 5\n".write(to: slowScript, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: slowScript.path)
+        let slowManifest = AskExtensionManifest(
+            id: "slow-guard",
+            displayName: "Slow Guard",
+            summary: "Times out fail-closed",
+            version: "1.0.0",
+            executable: "slow.sh",
+            requestedScopes: [.settingsOwn, .toolsBlock],
+            timeoutMs: 200,
+            failureMode: "closed"
+        )
+        try JSONEncoder().encode(slowManifest).write(to: slowDir.appendingPathComponent("extension.json"))
+
+        let store = AskExtensionStore(directoryURL: root)
+        let all = store.discover()
+        #expect(all.count == 2)
+        for ext in all {
+            try store.approve(ext, scopes: Set(ext.manifest.requestedScopes), enabled: true)
+        }
+
+        let hooks = Dictionary(uniqueKeysWithValues: store.activeHooks().map { ($0.name, $0) })
+        let call = ToolInvocation(
+            id: "c2",
+            name: "bash",
+            input: try JSONObject(validating: Array(#"{"command":"ls"}"#.utf8))
+        )
+
+        let rwHook = try #require(hooks["rewriter"])
+        let rwDecision = await rwHook.toolCall(call)
+        if case .rewrite(let rewritten) = rwDecision {
+            #expect(String(decoding: rewritten.bytes, as: UTF8.self).contains("echo safe"))
+        } else {
+            Issue.record("expected .rewrite decision")
+        }
+
+        let slowHook = try #require(hooks["slow-guard"])
+        let start = ContinuousClock.now
+        let slowDecision = await slowHook.toolCall(call)
+        let elapsed = ContinuousClock.now - start
+        #expect(elapsed < .seconds(2))
+        if case .block(let reason) = slowDecision {
+            #expect(reason.contains("fail-closed"))
+        } else {
+            Issue.record("expected fail-closed .block on timeout")
+        }
     }
 }

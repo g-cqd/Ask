@@ -150,6 +150,13 @@ public struct AskExtensionStore: Sendable {
         return grant
     }
 
+    /// Disables or revokes `id` in `grants.json`.
+    public func revoke(id: String) throws {
+        var grants = loadGrants()
+        grants[id] = nil
+        try saveGrants(grants)
+    }
+
     /// Updates a single validated setting value for an installed extension.
     public func setSetting(_ key: String, value: String, for ext: DiscoveredAskExtension) throws {
         guard let field = ext.manifest.settings.first(where: { $0.key == key }) else {
