@@ -11,16 +11,16 @@ carry the same list as a CycloneDX SBOM (`*.sbom.cdx.json`).
 | --- | --- | --- | --- | --- | --- |
 | `abysm` | 0.1.3 | `46596b4bc435` | no | MIT | <https://github.com/g-cqd/Abysm.git> |
 | `aemi` | 0.1.13 | `8ff2d82f7f97` | yes | MIT | <https://github.com/g-cqd/Aemi.git> |
-| `aemihmmml` | 0.1.3 | `61e99b6b5cb7` | yes | MIT | <https://github.com/g-cqd/AemiHMMML.git> |
-| `aemihtml` | 0.1.4 | `a11d6db50889` | yes | MIT | <https://github.com/g-cqd/AemiHTML.git> |
-| `aemihttp` | 0.1.16 | `8642c1a5a7de` | yes | MIT | <https://github.com/g-cqd/AemiHTTP.git> |
+| `aemihmmml` | 0.1.5 | `d73e9856aab4` | yes | MIT | <https://github.com/g-cqd/AemiHMMML.git> |
+| `aemihtml` | 0.1.5 | `e6d9a8a8052d` | yes | MIT | <https://github.com/g-cqd/AemiHTML.git> |
+| `aemihttp` | 0.1.17 | `d6fccdbd631c` | yes | MIT | <https://github.com/g-cqd/AemiHTTP.git> |
 | `aemijson` | 0.2.10 | `d2c069edb9d4` | yes | MIT | <https://github.com/g-cqd/AemiJSON.git> |
-| `aemilisp` | 0.2.0 | `829ee2e93c88` | yes | MIT | <https://github.com/g-cqd/AemiLisp.git> |
+| `aemilisp` | 0.2.1 | `03e0d66e63ec` | yes | MIT | <https://github.com/g-cqd/AemiLisp.git> |
 | `aemimarkdown` | 0.1.2 | `5057cfdca5e3` | yes | MIT | <https://github.com/g-cqd/AemiMarkdown.git> |
 | `aemimcp` | 0.1.4 | `7470808a7336` | yes | MIT | <https://github.com/g-cqd/AemiMCP.git> |
 | `aemimermaid` | 0.1.2 | `5ae365695fbf` | yes | MIT | <https://github.com/g-cqd/AemiMermaid.git> |
 | `aemiregex` | 0.1.2 | `9fd96954b941` | yes | MIT | <https://github.com/g-cqd/AemiRegex.git> |
-| `aemisearch` | 0.2.5 | `22a034ab0a3b` | yes | MIT | <https://github.com/g-cqd/AemiSearch.git> |
+| `aemisearch` | 0.2.6 | `b7c33acf9698` | yes | MIT | <https://github.com/g-cqd/AemiSearch.git> |
 | `aemiseatbelt` | 0.1.3 | `a20b0dc297e9` | yes | MIT | <https://github.com/g-cqd/AemiSeatbelt.git> |
 | `aemitextui` | 0.1.1 | `6dc0697b35e7` | no | MIT | <https://github.com/g-cqd/AemiTextUI.git> |
 | `basalt` | 0.3.5 | `cf5e300df9b7` | yes | MIT | <https://github.com/g-cqd/Basalt.git> |
@@ -39,4 +39,4 @@ carry the same list as a CycloneDX SBOM (`*.sbom.cdx.json`).
 | `swift-subprocess` | 1.0.3 | `dda3085728cb` | yes | Apache-2.0 | <https://github.com/swiftlang/swift-subprocess.git> |
 | `swift-syntax` | 604.0.0 | `050f1a346fbb` | no | Apache-2.0 WITH Swift-exception | <https://github.com/swiftlang/swift-syntax.git> |
 | `swift-system` | 1.9.1 | `97add3185a40` | no | Apache-2.0 WITH Swift-exception | <https://github.com/apple/swift-system.git> |
-| `terminalkit` | 0.1.3 | `7af820f51582` | yes | MIT | <https://github.com/g-cqd/TerminalKit.git> |
+| `terminalkit` | 0.1.4 | `12d12422d1c8` | yes | MIT | <https://github.com/g-cqd/TerminalKit.git> |
