@@ -175,14 +175,13 @@ func makeLoop(
         run: run,
         limit: agent.maximumTokens
     )
-    let extensionHooks = AskExtensionStore(configDirectory: askConfigDirectory()).activeHooks()
     return AgentLoop(
         provider: primary,
         tools: tools,
         settings: agent,
         context: context,
         hooks: checkHooks(run.configuration.hooks.value, tools: tools, context: context, reportEvent: reportEvent)
-            + extensionHooks
+            + AskExtensionStore(configDirectory: askConfigDirectory()).activeHooks(workingDirectory: run.workspace)
             + extraHooks,
         // Offline, a failed request waits for the network instead of spending its retries (roadmap 0141).
         network: SystemNetworkPath(),

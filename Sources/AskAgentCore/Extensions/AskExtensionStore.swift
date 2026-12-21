@@ -81,7 +81,8 @@ public struct AskExtensionStore: Sendable {
             let manifestURL = child.appendingPathComponent("extension.json")
             guard let data = try? Data(contentsOf: manifestURL),
                 let raw = try? JSONDecoder().decode(AskExtensionManifest.self, from: data),
-                let manifest = try? raw.validated()
+                let manifest = try? raw.validated(),
+                manifest.id == child.lastPathComponent
             else { continue }
 
             let canonicalDir = child.standardizedFileURL.resolvingSymlinksInPath()
@@ -122,8 +123,17 @@ public struct AskExtensionStore: Sendable {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         let data = try encoder.encode(grants)
-        try data.write(to: grantsURL, options: .atomic)
-        try? fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: grantsURL.path)
+        let stagingURL = directoryURL.appendingPathComponent(".grants.json.\(UUID().uuidString).tmp")
+        guard fm.createFile(atPath: stagingURL.path, contents: data, attributes: [.posixPermissions: 0o600]) else {
+            throw AskExtensionManifest.ValidationError("Could not create private grants staging file")
+        }
+        do {
+            try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: stagingURL.path)
+            _ = try fm.replaceItemAt(grantsURL, withItemAt: stagingURL)
+        } catch {
+            try? fm.removeItem(at: stagingURL)
+            throw error
+        }
     }
 
     /// Approves `ext` with `scopes`, pinning its current executable SHA-256 and merging default setting values.
@@ -177,7 +187,11 @@ public struct AskExtensionStore: Sendable {
                 break
         }
         var grants = loadGrants()
-        guard var grant = grants[ext.id] else { return }
+        guard var grant = grants[ext.id] else {
+            throw AskExtensionManifest.ValidationError(
+                "Extension '\(ext.id)' must be approved before changing settings"
+            )
+        }
         grant.settings[key] = value
         grants[ext.id] = grant
         try saveGrants(grants)
@@ -193,7 +207,7 @@ public struct AskExtensionStore: Sendable {
     }
 
     /// Instantiates `ProcessExtensionHook`s for every discovered extension that passes `AskExtensionPolicy.admitsExecution`.
-    public func activeHooks() -> [any AgentHook] {
+    public func activeHooks(workingDirectory: String? = nil) -> [any AgentHook] {
         let grants = loadGrants()
         return discover()
             .compactMap { ext in
@@ -210,7 +224,8 @@ public struct AskExtensionStore: Sendable {
                 return ProcessExtensionHook(
                     extensionInfo: ext,
                     grant: grant,
-                    settings: effectiveSettings(for: ext, grant: grant)
+                    settings: effectiveSettings(for: ext, grant: grant),
+                    workingDirectory: workingDirectory
                 )
             }
     }
