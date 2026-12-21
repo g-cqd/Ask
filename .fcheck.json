@@ -11,10 +11,13 @@
     },
     "require": [
       "smt2:adjustedOccupancyTokens",
+      "smt2:admitsExecution",
+      "smt2:authorizesDecision",
       "smt2:canFoldSameRootOffers",
       "smt2:clampedFirstLine",
       "smt2:clampedImageCount",
       "smt2:clampedLastLine",
+      "smt2:clampedTimeoutMs",
       "smt2:classifyBlock",
       "smt2:deadlineMilliseconds",
       "smt2:droppedByteCount",

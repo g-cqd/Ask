@@ -77,6 +77,60 @@ theorem adjustedOccupancyTokens_spec (recordedTokens : Int64) (freedTokens : Int
   unfold adjustedOccupancyTokens_pre adjustedOccupancyTokens_post adjustedOccupancyTokens
   bv_decide
 
+/-- Precondition of `AskExtensionPolicy.admitsExecution(enabled:hashMatches:crashesInWindow:maxCrashes:)`. -/
+def admitsExecution_pre (enabled : Int64) (hashMatches : Int64) (crashesInWindow : Int64) (maxCrashes : Int64) : Prop :=
+  (enabled ≥ 0) ∧ (enabled ≤ 1) ∧ (hashMatches ≥ 0) ∧ (hashMatches ≤ 1) ∧ (crashesInWindow ≥ 0) ∧ (maxCrashes ≥ 1) ∧ (maxCrashes ≤ 100)
+
+/-- Postcondition of `AskExtensionPolicy.admitsExecution(enabled:hashMatches:crashesInWindow:maxCrashes:)`. -/
+def admitsExecution_post (enabled : Int64) (hashMatches : Int64) (crashesInWindow : Int64) (maxCrashes : Int64) (result : Int64) : Prop :=
+  (result ≥ 0) ∧ (result ≤ 1) ∧ ((enabled = 0) → (result = 0)) ∧ ((hashMatches = 0) → (result = 0)) ∧ ((crashesInWindow ≥ maxCrashes) → (result = 0))
+
+/-- Executable Lean 4 model lifted from `AskExtensionPolicy.admitsExecution(enabled:hashMatches:crashesInWindow:maxCrashes:)`. -/
+def admitsExecution (enabled : Int64) (hashMatches : Int64) (crashesInWindow : Int64) (maxCrashes : Int64) : Int64 :=
+  (if ((((enabled = 1) ∧ (hashMatches = 1)) ∧ (crashesInWindow < maxCrashes))) then 1 else 0)
+
+/-- Kernel-checked functional specification theorem for `AskExtensionPolicy.admitsExecution(enabled:hashMatches:crashesInWindow:maxCrashes:)`. -/
+theorem admitsExecution_spec (enabled : Int64) (hashMatches : Int64) (crashesInWindow : Int64) (maxCrashes : Int64) :
+    admitsExecution_pre enabled hashMatches crashesInWindow maxCrashes → admitsExecution_post enabled hashMatches crashesInWindow maxCrashes (admitsExecution enabled hashMatches crashesInWindow maxCrashes) := by
+  unfold admitsExecution_pre admitsExecution_post admitsExecution
+  bv_decide
+
+/-- Precondition of `AskExtensionPolicy.authorizesDecision(isBaseline:declaredInManifest:grantedByUser:)`. -/
+def authorizesDecision_pre (isBaseline : Int64) (declaredInManifest : Int64) (grantedByUser : Int64) : Prop :=
+  (isBaseline ≥ 0) ∧ (isBaseline ≤ 1) ∧ (declaredInManifest ≥ 0) ∧ (declaredInManifest ≤ 1) ∧ (grantedByUser ≥ 0) ∧ (grantedByUser ≤ 1)
+
+/-- Postcondition of `AskExtensionPolicy.authorizesDecision(isBaseline:declaredInManifest:grantedByUser:)`. -/
+def authorizesDecision_post (isBaseline : Int64) (declaredInManifest : Int64) (grantedByUser : Int64) (result : Int64) : Prop :=
+  (result ≥ 0) ∧ (result ≤ 1) ∧ ((isBaseline = 1) → (result = 1)) ∧ (((isBaseline = 0) ∧ (declaredInManifest = 0)) → (result = 0)) ∧ (((isBaseline = 0) ∧ (grantedByUser = 0)) → (result = 0))
+
+/-- Executable Lean 4 model lifted from `AskExtensionPolicy.authorizesDecision(isBaseline:declaredInManifest:grantedByUser:)`. -/
+def authorizesDecision (isBaseline : Int64) (declaredInManifest : Int64) (grantedByUser : Int64) : Int64 :=
+  if (isBaseline = 1) then 1 else (if (((declaredInManifest = 1) ∧ (grantedByUser = 1))) then 1 else 0)
+
+/-- Kernel-checked functional specification theorem for `AskExtensionPolicy.authorizesDecision(isBaseline:declaredInManifest:grantedByUser:)`. -/
+theorem authorizesDecision_spec (isBaseline : Int64) (declaredInManifest : Int64) (grantedByUser : Int64) :
+    authorizesDecision_pre isBaseline declaredInManifest grantedByUser → authorizesDecision_post isBaseline declaredInManifest grantedByUser (authorizesDecision isBaseline declaredInManifest grantedByUser) := by
+  unfold authorizesDecision_pre authorizesDecision_post authorizesDecision
+  bv_decide
+
+/-- Precondition of `AskExtensionPolicy.clampedTimeoutMs(requestedMs:maxMs:)`. -/
+def clampedTimeoutMs_pre (requestedMs : Int64) (maxMs : Int64) : Prop :=
+  (requestedMs ≥ (-1000000)) ∧ (requestedMs ≤ 1000000) ∧ (maxMs ≥ 100) ∧ (maxMs ≤ 60000)
+
+/-- Postcondition of `AskExtensionPolicy.clampedTimeoutMs(requestedMs:maxMs:)`. -/
+def clampedTimeoutMs_post (requestedMs : Int64) (maxMs : Int64) (result : Int64) : Prop :=
+  (result ≥ 100) ∧ (result ≤ maxMs) ∧ ((requestedMs < 100) → (result = 100)) ∧ ((requestedMs > maxMs) → (result = maxMs)) ∧ (((requestedMs ≥ 100) ∧ (requestedMs ≤ maxMs)) → (result = requestedMs))
+
+/-- Executable Lean 4 model lifted from `AskExtensionPolicy.clampedTimeoutMs(requestedMs:maxMs:)`. -/
+def clampedTimeoutMs (requestedMs : Int64) (maxMs : Int64) : Int64 :=
+  if (requestedMs < 100) then 100 else if (requestedMs > maxMs) then maxMs else requestedMs
+
+/-- Kernel-checked functional specification theorem for `AskExtensionPolicy.clampedTimeoutMs(requestedMs:maxMs:)`. -/
+theorem clampedTimeoutMs_spec (requestedMs : Int64) (maxMs : Int64) :
+    clampedTimeoutMs_pre requestedMs maxMs → clampedTimeoutMs_post requestedMs maxMs (clampedTimeoutMs requestedMs maxMs) := by
+  unfold clampedTimeoutMs_pre clampedTimeoutMs_post clampedTimeoutMs
+  bv_decide
+
 /-- Precondition of `Compaction.nextKeepBudget(_:)`. -/
 def nextKeepBudget_pre (keep : Int64) : Prop :=
   (keep ≥ 1)
