@@ -16,7 +16,7 @@ carry the same list as a CycloneDX SBOM (`*.sbom.cdx.json`).
 | `aemihttp` | 0.1.18 | `017badd8d416` | yes | MIT | <https://github.com/g-cqd/AemiHTTP.git> |
 | `aemijson` | 0.2.10 | `d2c069edb9d4` | yes | MIT | <https://github.com/g-cqd/AemiJSON.git> |
 | `aemilisp` | 0.2.1 | `03e0d66e63ec` | yes | MIT | <https://github.com/g-cqd/AemiLisp.git> |
-| `aemimarkdown` | 0.1.3 | `b5bd8c820ee8` | yes | MIT | <https://github.com/g-cqd/AemiMarkdown.git> |
+| `aemimarkdown` | 0.2.0 | `fe4e85543360` | yes | MIT | <https://github.com/g-cqd/AemiMarkdown.git> |
 | `aemimcp` | 0.1.5 | `14e82b4f51b8` | yes | MIT | <https://github.com/g-cqd/AemiMCP.git> |
 | `aemimermaid` | 0.1.2 | `5ae365695fbf` | yes | MIT | <https://github.com/g-cqd/AemiMermaid.git> |
 | `aemiregex` | 0.1.2 | `9fd96954b941` | yes | MIT | <https://github.com/g-cqd/AemiRegex.git> |
@@ -39,4 +39,4 @@ carry the same list as a CycloneDX SBOM (`*.sbom.cdx.json`).
 | `swift-subprocess` | 1.0.3 | `dda3085728cb` | yes | Apache-2.0 | <https://github.com/swiftlang/swift-subprocess.git> |
 | `swift-syntax` | 604.0.0 | `050f1a346fbb` | no | Apache-2.0 WITH Swift-exception | <https://github.com/swiftlang/swift-syntax.git> |
 | `swift-system` | 1.9.1 | `97add3185a40` | no | Apache-2.0 WITH Swift-exception | <https://github.com/apple/swift-system.git> |
-| `terminalkit` | 0.1.4 | `12d12422d1c8` | yes | MIT | <https://github.com/g-cqd/TerminalKit.git> |
+| `terminalkit` | 0.1.5 | `59471812f1a1` | yes | MIT | <https://github.com/g-cqd/TerminalKit.git> |

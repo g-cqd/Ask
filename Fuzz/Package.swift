@@ -12,7 +12,7 @@ let package = Package(
         // The same revisions ask pins: one revision of a package in a graph.
         .package(url: "https://github.com/g-cqd/AemiJSON.git", from: "0.2.9"),
         .package(url: "https://github.com/g-cqd/AemiSearch.git", from: "0.2.6"),
-        .package(url: "https://github.com/g-cqd/TerminalKit.git", from: "0.1.4")
+        .package(url: "https://github.com/g-cqd/TerminalKit.git", from: "0.1.5")
     ],
     targets: [
         .executableTarget(
