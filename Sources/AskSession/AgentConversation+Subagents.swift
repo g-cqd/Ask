@@ -49,7 +49,7 @@ extension AgentConversation {
             return .refused("\(error)")
         }
         update(.thread(id: name, .labelVariants(built.model.statusLabelForms)))
-        update(.thread(id: name, .userPrompt(task.prompt)))
+        update(.thread(id: name, .systemPrompt(task.prompt)))
         say(.threadStarted(id: "fork-\(name)", name: name, prompt: task.task, subagent: true))
         // In the background the call returns now; the report reaches the parent as a message when it merges (ADR-0172).
         if task.background {

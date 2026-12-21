@@ -29,6 +29,9 @@ public struct ThreadsSection: Sendable, Equatable, CustomStringConvertible, Laye
     public var summaryInstructions: String?
     /// `threads.model`: the model threads work with, as `/model` reads its word; nil for the conversation's.
     public var model: String?
+    /// `threads.wakeOnMessage`: whether a message from a woken run wakes an idle thread, subagent, parent, child or main in this
+    /// conversation; `true` by default.
+    public var wakeOnMessage: Bool?
 
     /// Where a thread's question appears while the person is elsewhere (note n19).
     public enum Questions: Sendable, Equatable {
@@ -63,6 +66,8 @@ public struct ThreadsSection: Sendable, Equatable, CustomStringConvertible, Laye
     public var summaryAddition: String? { Self.written(summaryInstructions) }
     /// The model threads work with and write their summaries with; nil for the conversation's own.
     public var threadModel: String? { Self.written(model) }
+    /// Whether a message from a woken run wakes an idle thread, subagent, parent, child or main in this conversation.
+    public var wakesOnMessage: Bool { wakeOnMessage ?? true }
 
     /// The model that names threads under `names` `"model"`; nil for the conversation's own.
     public var namingModel: String? { Self.written(namesModel) }

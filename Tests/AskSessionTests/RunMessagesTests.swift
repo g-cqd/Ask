@@ -66,22 +66,75 @@ struct RunMessagesTests {
         #expect(prompt.hasPrefix(RunMessage.opening + "\(name), started with «check the tests»"))
     }
 
-    @Test func `a run a message started wakes no one: its message waits for the recipient's next one`() async throws {
+    @Test
+    func `a woken run wakes idle recipients by default, and waits when threads.wakeOnMessage is false`()
+        async throws
+    {
         let (fixture, name) = try await RecordingConversation.threadStarted("check the tests", Requests())
         _ = fixture.conversation.sendMessage("look at the parser too", to: name, from: nil, update: fixture.update)
         await fixture.conversation.threads.thread(name)?.task?.value
-        let outcome = fixture.conversation.sendMessage(
+
+        // Default (`threads.wakeOnMessage == true`): the woken thread wakes idle main when replying.
+        let wokeOutcome = fixture.conversation.sendMessage(
             "the parser is fine",
             to: "main",
             from: name,
             update: fixture.update
         )
-        guard case .delivered(_, .waiting) = outcome else {
-            Issue.record("not waiting: \(outcome)")
+        guard case .delivered(_, .woke) = wokeOutcome else {
+            Issue.record("expected woken reply to wake main by default, got \(wokeOutcome)")
             return
         }
-        #expect(Self.submitted(fixture, containing: "the parser is fine").isEmpty, "main was not woken")
-        #expect(fixture.conversation.threads.takeReports(for: nil).joined().contains("the parser is fine"))
+        #expect(!Self.submitted(fixture, containing: "the parser is fine").isEmpty, "main was woken")
+
+        // When `threads.wakeOnMessage` is explicitly set to `false`, a woken run leaves messages waiting.
+        fixture.conversation.current.withLock { $0.settings.configuration.threads.value.wakeOnMessage = false }
+        let waitingOutcome = fixture.conversation.sendMessage(
+            "follow-up note",
+            to: "main",
+            from: name,
+            update: fixture.update
+        )
+        guard case .delivered(_, .waiting) = waitingOutcome else {
+            Issue.record("expected waiting when threads.wakeOnMessage is false, got \(waitingOutcome)")
+            return
+        }
+        #expect(Self.submitted(fixture, containing: "follow-up note").isEmpty, "main was not woken")
+        #expect(fixture.conversation.threads.takeReports(for: nil).joined().contains("follow-up note"))
+    }
+
+    @Test func `parent, child, and sibling threads wake each other on messages even across wake chains`()
+        async throws
+    {
+        let requests = Requests()
+        let (fixture, parent) = try await RecordingConversation.threadStarted("parent task", requests)
+        await fixture.conversation.startThread("child task", from: parent, update: fixture.update)
+        let child = try #require(
+            fixture.conversation.threads.messageRecipients.first { $0.id != parent }?.id
+        )
+        await fixture.conversation.threads.thread(child)?.task?.value
+
+        // Main wakes parent; parent (now woken) wakes idle child; child (now woken) wakes idle parent.
+        let m2p = fixture.conversation.sendMessage("check child", to: parent, from: nil, update: fixture.update)
+        guard case .delivered(_, .woke) = m2p else {
+            Issue.record("main did not wake parent: \(m2p)")
+            return
+        }
+        await fixture.conversation.threads.thread(parent)?.task?.value
+
+        let p2c = fixture.conversation.sendMessage("run check", to: child, from: parent, update: fixture.update)
+        guard case .delivered(_, .woke) = p2c else {
+            Issue.record("woken parent did not wake child: \(p2c)")
+            return
+        }
+        await fixture.conversation.threads.thread(child)?.task?.value
+
+        let c2p = fixture.conversation.sendMessage("check passed", to: parent, from: child, update: fixture.update)
+        guard case .delivered(_, .woke) = c2p else {
+            Issue.record("woken child did not wake parent: \(c2p)")
+            return
+        }
+        await fixture.conversation.threads.thread(parent)?.task?.value
     }
 
     @Test func `a run may send any number of messages by default without hitting an artificial per-run cap`()

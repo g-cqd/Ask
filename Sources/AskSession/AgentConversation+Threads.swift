@@ -91,8 +91,9 @@ extension AgentConversation {
             let source = parent.flatMap { threads.thread($0)?.recorder } ?? session.withLock { $0 }
             recordStarted(name, parent: parent, prompt: prompt, recorder: recorder, source: source)
             inheritParentOverrides(name, model: inheritedModel, thinking: inheritedThinking)
-            // Its conversation starts with its task; what is typed in its lane later, the screen shows as it is sent.
-            update(.thread(id: name, .userPrompt(prompt)))
+            // Its conversation starts with its task as a system prompt so it never enters Up/Down arrow history;
+            // what is typed in its lane later, the screen shows and records in that lane's history.
+            update(.thread(id: name, .systemPrompt(prompt)))
             // Where it starts, in the conversation it was forked from (note n23).
             say(.threadStarted(id: "fork-\(name)", name: name, prompt: prompt))
             // And in its parent's conversation, a line where it started, which a /sync down tells what came after.

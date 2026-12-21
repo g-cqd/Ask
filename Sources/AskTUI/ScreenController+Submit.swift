@@ -8,7 +8,7 @@ extension ScreenController {
     mutating func replayPrompt(_ text: String, historyText: String? = nil) {
         state.transcript.addUser(text)
         if let clean = historyText {
-            history.record(clean)
+            recordHistory(clean, inLane: nil)
         }
     }
 

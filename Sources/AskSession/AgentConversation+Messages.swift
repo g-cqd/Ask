@@ -71,24 +71,30 @@ extension AgentConversation {
             return .refused("This run has sent the \(cap) messages one run may send.")
         }
         let delivered = RunMessage.delivered(text, from: author, to: recipient)
+        let allowWakeChain = current.withLock { $0.settings.configuration.threads.value.wakesOnMessage }
+        let mayWake = allowWakeChain || !slot.woken
         if recipient.kind == .main {
             // The screen starts main's run, or puts the message in at the running turn's next step, as a job's end does.
             if turnRunning {
                 update(.submitPrompt(delivered))
                 return .delivered(recipient, .steered)
             }
-            guard !slot.woken else {
+            guard mayWake else {
                 threads.addReport("\n\n" + delivered, to: nil)
                 return .delivered(recipient, .waiting)
             }
             update(.submitPrompt(delivered))
             return .delivered(recipient, .woke)
         }
-        if threads.steer(recipient.id, with: delivered) { return .delivered(recipient, .steered) }
-        guard !slot.woken else {
+        if threads.steer(recipient.id, with: delivered) {
+            update(.thread(id: recipient.id, .systemPrompt(delivered)))
+            return .delivered(recipient, .steered)
+        }
+        guard mayWake else {
             threads.addReport("\n\n" + delivered, to: recipient.id)
             return .delivered(recipient, .waiting)
         }
+        update(.thread(id: recipient.id, .systemPrompt(delivered)))
         sendToThread(recipient.id, text: delivered, update: update)
         return .delivered(recipient, .woke)
     }

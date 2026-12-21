@@ -173,6 +173,10 @@ struct PromptHistoryTests {
 
         // Leave back to main: Up recalls ONLY `main-first`, never `thread-one-msg`, `subagent-msg`, or automatic submitPrompts!
         screen.leaveLane()
+        // Even if a thread message or sync marker arrives via `.userPrompt`, PromptHistory refuses to record it.
+        screen.handle(.userPrompt("[message from thread-1: audit]\nfinished"))
+        screen.handle(.userPrompt("--- thread-1 started here, on «audit»: it works beside this conversation. ---"))
+        screen.handle(.userPrompt("--- thread thread-1 ---\nsummary\n--- end of thread ---"))
         press(up, &screen)
         #expect(screen.state.editor.text == "main-first")
         press(up, &screen)

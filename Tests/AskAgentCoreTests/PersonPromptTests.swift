@@ -36,10 +36,21 @@ struct PersonPromptTests {
             "$ ls -la\ntotal 8\n[exit 0]",
             "[message from thread-1: parser]\ndone",
             "[message from @a1b2c3d4: peer]\nready",
+            "--- thread thread-1 ---\nall tests green\n--- end of thread ---",
+            ThreadSync.started("thread-1", task: "audit parser"),
+            ThreadSync.told("thread-1"),
+            ThreadSync.reported(to: "main"),
+            ThreadSync.fromThread("thread-1", "fixed 2 bugs"),
+            ThreadSync.fromParent("main", "schema changed"),
             AgentLoop.continuationPrompt
         ] {
             #expect(PersonPrompt.extract(from: automatic) == nil, "must reject: \(automatic)")
         }
+        // Trailing ThreadScope notes and waiting inter-run messages are stripped from person prompts.
+        let withScope = "audit parser" + ThreadScope.note(name: "thread-1", parent: nil)
+        #expect(PersonPrompt.extract(from: withScope) == "audit parser")
+        let withWaitingMessage = "continue work\n\n[message from thread-2: verify]\nall good"
+        #expect(PersonPrompt.extract(from: withWaitingMessage) == "continue work")
     }
 
     @Test func `SessionSummary omits duplicate firstPrompt when conversation name already matches it`() throws {

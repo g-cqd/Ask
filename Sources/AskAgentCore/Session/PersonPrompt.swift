@@ -44,13 +44,16 @@ public enum PersonPrompt {
         "[loop ",
         "[recurring prompt ",
         "[goal ",
-        "What the threads merged into this one reported:"
+        "What the threads merged into this one reported:",
+        "--- thread ",
+        "--- from ",
+        ThreadSync.reportedPrefix
     ]
 
     /// Extracts the clean prompt the person actually typed from a recorded `.user` entry, stripping prepended `!!` shell
-    /// blocks, `[Thread lane: ...]` headers, and appended `--- notes / tasks / thread / forge / skill ---` envelopes.
+    /// blocks, `[Thread lane: ...]` headers, and appended `--- notes / tasks / thread / forge / skill / sync ---` envelopes.
     /// Returns `nil` when the `.user` entry was purely system/model-generated (background job ending, inter-thread/peer
-    /// message, `!!` shell report alone, or continuation notice).
+    /// message, `/sync` marker or report, `!!` shell report alone, or continuation notice).
     public static func extract(from raw: String) -> String? {
         if AgentLoop.isCarryOnPrompt(raw) { return nil }
         var text = stripLeadingShellReports(from: raw)
@@ -73,8 +76,18 @@ public enum PersonPrompt {
 
     private static func isSystemPayload(_ trimmed: String) -> Bool {
         if messagePrefixes.contains(where: { trimmed.hasPrefix($0) }) { return true }
+        if isThreadSyncPayload(trimmed) { return true }
         if isJobEndingReport(trimmed) { return true }
         return trimmed.hasPrefix("$ ") && trimmed.contains("\n[exit ")
+    }
+
+    private static func isThreadSyncPayload(_ text: String) -> Bool {
+        guard text.hasPrefix("--- "), let firstLine = text.split(separator: "\n", maxSplits: 1).first else {
+            return false
+        }
+        return firstLine.contains(" started here, on ")
+            || firstLine.contains(" was told what happened here up to this line.")
+            || firstLine.contains("'s report so far (")
     }
 
     private static func isJobEndingReport(_ text: String) -> Bool {
@@ -111,9 +124,13 @@ public enum PersonPrompt {
     private static func stripTrailingEnvelopes(from text: String) -> String {
         var cut = text.endIndex
         for marker in [
+            ThreadScope.marker,
+            "\n\n[message from ",
             "\n\n--- notes",
             "\n\n--- tasks",
             "\n\n--- thread ",
+            "\n\n--- from ",
+            "\n\n" + ThreadSync.reportedPrefix,
             "\n\n--- skill ",
             "\n\n--- referenced forge "
         ] {
@@ -121,8 +138,18 @@ public enum PersonPrompt {
                 cut = range.lowerBound
             }
         }
+        // Also strip any `\n\n--- <thread> started here / was told / 's report so far` appended via `place(...)`.
+        var scan = text.startIndex
+        while scan < cut, let range = text[scan ..< cut].range(of: "\n\n--- ") {
+            let tail = String(text[text.index(range.lowerBound, offsetBy: 2) ..< cut])
+            if isThreadSyncPayload(tail) {
+                cut = range.lowerBound
+                break
+            }
+            scan = range.upperBound
+        }
         let candidate = String(text[..<cut])
-        for leading in ["--- notes", "--- tasks", "--- thread "] where candidate.hasPrefix(leading) {
+        for leading in ["--- notes", "--- tasks", "--- thread ", "--- from "] where candidate.hasPrefix(leading) {
             return ""
         }
         return candidate

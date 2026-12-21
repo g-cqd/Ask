@@ -88,4 +88,13 @@ struct ThreadsSectionTests {
         #expect(try threads(#"{"merge": "auto"}"#) != nil)
         #expect(!ThreadsSection.keys.contains("merge"))
     }
+
+    @Test func `wakeOnMessage defaults to true and can be toggled to false`() throws {
+        #expect(ThreadsSection().wakesOnMessage == true)
+        #expect(try threads(#"{"wakeOnMessage": false}"#)?.wakesOnMessage == false)
+        #expect(try threads(#"{"wakeOnMessage": true}"#)?.wakesOnMessage == true)
+        let layered = try #require(try threads(#"{"wakeOnMessage": false}"#))
+            .layered(with: try #require(try threads(#"{"wakeOnMessage": true}"#)))
+        #expect(layered.wakesOnMessage == true)
+    }
 }

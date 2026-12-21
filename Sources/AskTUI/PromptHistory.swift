@@ -21,12 +21,35 @@ struct PromptHistory: Sendable {
         index = nil
     }
 
-    /// Adds a line that was sent, and ends any browsing. An empty line, or a repeat of the newest entry, is not added.
+    /// Adds a line that was sent, and ends any browsing. An empty line, a repeat of the newest entry, or an automated
+    /// thread/peer/sync message is never added to Up/Down arrow history.
     mutating func record(_ line: String) {
         index = nil
-        guard line.contains(where: { !$0.isWhitespace }), entries.last != line else { return }
+        guard line.contains(where: { !$0.isWhitespace }),
+            entries.last != line,
+            !Self.isThreadOrAutomatedMessage(line)
+        else { return }
         entries.append(line)
         if let limit = Self.limit, entries.count > limit { entries.removeFirst(entries.count - limit) }
+    }
+
+    /// Defense-in-depth filter ensuring inter-thread, subagent, peer, and `/sync` messages never enter Up/Down prompt history.
+    static func isThreadOrAutomatedMessage(_ line: String) -> Bool {
+        let trimmed = line.drop(while: \.isWhitespace)
+        if trimmed.hasPrefix("[message from ")
+            || trimmed.hasPrefix("--- thread ")
+            || trimmed.hasPrefix("--- from ")
+            || trimmed.hasPrefix("--- your work up to this line was reported to ")
+            || trimmed.hasPrefix("What the threads merged into this one reported:")
+        {
+            return true
+        }
+        if trimmed.hasPrefix("--- "), let firstLine = trimmed.split(separator: "\n", maxSplits: 1).first {
+            return firstLine.contains(" started here, on ")
+                || firstLine.contains(" was told what happened here up to this line.")
+                || firstLine.contains("'s report so far (")
+        }
+        return false
     }
 
     /// The entry before the one shown, given what the editor holds now; nil when there is none.

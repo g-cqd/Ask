@@ -243,7 +243,10 @@
     "questions": "focus",
 
     // How long "after" waits before showing a thread's question. Default: 30s.
-    "questionsAfter": "30s"
+    "questionsAfter": "30s",
+
+    // Whether a message from a woken run wakes an idle thread, subagent, parent, child or main in this conversation. Default: true.
+    "wakeOnMessage": false
   },
 
   "agents": {

@@ -103,6 +103,16 @@ extension ThreadsSection: DeclaredSection {
                     "How long \"after\" waits before showing a thread's question."
                 ),
                 \.questionsAfter
+            ),
+            .bool(
+                SettingCatalog.row(
+                    "threads.wakeOnMessage",
+                    .boolean,
+                    "false",
+                    "true",
+                    "Whether a message from a woken run wakes an idle thread, subagent, parent, child or main in this conversation."
+                ),
+                \.wakeOnMessage
             )
         ]
     )
