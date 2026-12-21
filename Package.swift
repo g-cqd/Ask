@@ -42,7 +42,7 @@ let package = Package(
         .package(url: "https://github.com/g-cqd/AemiHTML.git", from: "0.1.5"),
         .package(url: "https://github.com/g-cqd/AemiSearch.git", from: "0.2.6"),
         .package(url: "https://github.com/g-cqd/Aemi.git", from: "0.1.13"),
-        .package(url: "https://github.com/g-cqd/AemiHTTP.git", from: "0.1.17"),
+        .package(url: "https://github.com/g-cqd/AemiHTTP.git", from: "0.1.18"),
         .package(url: "https://github.com/g-cqd/Basalt.git", from: "0.3.6", traits: []),
         .package(url: "https://github.com/g-cqd/Obfuscation.git", from: "0.1.2"),
         .package(url: "https://github.com/swiftlang/swift-subprocess.git", .upToNextMinor(from: "1.0.2")),
