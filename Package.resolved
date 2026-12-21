@@ -1,5 +1,5 @@
 {
-  "originHash" : "7520c17dfddc8c117663e51dc80fc60acd1c3298f843a84b195de6da503626ca",
+  "originHash" : "b8f0423838a564ccf04e4596750f23165ac7485d3d6a2d451a890cdd11bd259a",
   "pins" : [
     {
       "identity" : "abysm",
@@ -69,8 +69,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiMarkdown.git",
       "state" : {
-        "revision" : "92a0c3f418bc90156eb6aa86f94f05db4890f67a",
-        "version" : "0.2.1"
+        "revision" : "34de5fa5b875f29d7ce258eb0d7d5d7ac6d7c6ec",
+        "version" : "0.2.2"
       }
     },
     {
