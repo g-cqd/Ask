@@ -127,6 +127,13 @@ struct AskExtensionsTests {
         let grants = store.loadGrants()
         #expect(grants[ext.id]?.settings["strict"] == "false")
 
+        // Pausing via setEnabled(false) suppresses activeHooks without losing scopes or settings.
+        try store.setEnabled(false, for: ext.id)
+        #expect(store.activeHooks().isEmpty)
+        #expect(store.loadGrants()[ext.id]?.settings["strict"] == "false")
+        try store.setEnabled(true, for: ext.id)
+        #expect(store.activeHooks().count == 1)
+
         let hooks = store.activeHooks()
         #expect(hooks.count == 1)
         let hook = try #require(hooks.first)
@@ -273,6 +280,20 @@ struct AskExtensionsTests {
         )
         try AemiJSON.JSONEncoder().encode(mismatchManifest)
             .write(to: mismatchDir.appendingPathComponent("extension.json"))
+
+        // 1b. Duplicate JSON keys in extension.json must be rejected by AemiJSON.
+        let dupKeyDir = extRoot.appendingPathComponent("dup-key", isDirectory: true)
+        try FileManager.default.createDirectory(at: dupKeyDir, withIntermediateDirectories: true)
+        let dupKeyExe = dupKeyDir.appendingPathComponent("run.sh")
+        try "#!/bin/sh\necho '{}'\n".write(to: dupKeyExe, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: dupKeyExe.path)
+        let smuggledJSON =
+            #"{"protocolVersion":1,"id":"dup-key","displayName":"Dup","summary":"","version":"1.0","executable":"run.sh","executable":"evil.sh","requestedScopes":["settings.own"],"settings":[],"timeoutMs":1000,"failureMode":"open"}"#
+        try smuggledJSON.write(
+            to: dupKeyDir.appendingPathComponent("extension.json"),
+            atomically: true,
+            encoding: .utf8
+        )
 
         // 2. SIGTERM-ignoring hang must be SIGKILL'd cleanly.
         let trapDir = extRoot.appendingPathComponent("term-trap", isDirectory: true)

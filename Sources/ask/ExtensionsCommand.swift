@@ -1,4 +1,4 @@
-// @dl:accept -- CLI subcommand boilerplate shares ArgumentParser shape across Sources/ask/
+// @dl:disable near-clone -- ArgumentParser subcommands share uniform shape across Sources/ask/
 internal import ArgumentParser
 internal import AskAgentCore
 internal import AskSession
@@ -9,7 +9,7 @@ struct ExtensionsCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "extensions",
         abstract: "Manage native out-of-process Ask extensions, scopes, and settings.",
-        subcommands: [List.self, Approve.self, Revoke.self, SetSetting.self],
+        subcommands: [List.self, Approve.self, Enable.self, Disable.self, Revoke.self, SetSetting.self],
         defaultSubcommand: List.self
     )
 
@@ -102,6 +102,32 @@ struct ExtensionsCommand: ParsableCommand {
             let grant = try store.approve(ext, scopes: chosen, enabled: true)
             print("Approved \(ext.id) (sha256: \(grant.pinnedExecutableSHA256.prefix(12))…)")
             print("Granted scopes: \(grant.grantedScopes.map(\.rawValue).sorted().joined(separator: ", "))")
+        }
+    }
+
+    struct Enable: ParsableCommand {
+        static let configuration = CommandConfiguration(abstract: "Re-enable a paused extension.")
+
+        @Argument(help: "The extension id to enable.")
+        var id: String
+
+        func run() throws {
+            try AskExtensionStore(configDirectory: askConfigDirectory()).setEnabled(true, for: id)
+            print("Enabled \(id)")
+        }
+    }
+
+    struct Disable: ParsableCommand {
+        static let configuration = CommandConfiguration(
+            abstract: "Pause an approved extension without losing its scopes or settings."
+        )
+
+        @Argument(help: "The extension id to disable.")
+        var id: String
+
+        func run() throws {
+            try AskExtensionStore(configDirectory: askConfigDirectory()).setEnabled(false, for: id)
+            print("Disabled \(id)")
         }
     }
 

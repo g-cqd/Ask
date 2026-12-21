@@ -166,10 +166,23 @@ public struct AskExtensionStore: Sendable {
         return grant
     }
 
-    /// Disables or revokes `id` in `grants.json`.
+    /// Removes trust grant for `id` in `grants.json`.
     public func revoke(id: String) throws {
         var grants = loadGrants()
         grants[id] = nil
+        try saveGrants(grants)
+    }
+
+    /// Enables or pauses an already-approved extension without losing its granted scopes or setting values.
+    public func setEnabled(_ enabled: Bool, for id: String) throws {
+        var grants = loadGrants()
+        guard var grant = grants[id] else {
+            throw AskExtensionManifest.ValidationError(
+                "Extension '\(id)' must be approved before toggling enabled state"
+            )
+        }
+        grant.enabled = enabled
+        grants[id] = grant
         try saveGrants(grants)
     }
 
