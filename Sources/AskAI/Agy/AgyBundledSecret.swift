@@ -6,7 +6,7 @@ internal import ObfuscationRuntime
 /// Google's OAuth token endpoint. Never stored in plaintext.
 public enum AgyBundledSecret {
     /// `antigravity-cli` version from which the bundled payload was extracted and verified.
-    public static let sourceVersion = "1.5.26"
+    public static let sourceVersion = "1.6.1"
 
     // @dl:accept -- generated obfuscated byte payload shares token shape only with other numeric array literals
     private static let payload: [UInt8] = [
