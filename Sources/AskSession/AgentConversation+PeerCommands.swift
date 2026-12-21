@@ -63,6 +63,7 @@ extension AgentConversation {
         if held.targetRun == "main" {
             update(.submitPrompt(formatted))
         } else {
+            update(.thread(id: held.targetRun, .systemPrompt(formatted)))
             sendToThread(held.targetRun, text: formatted, update: update)
         }
         update(

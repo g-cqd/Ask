@@ -22,7 +22,7 @@ struct ThreadScopeTests {
         #expect(sent.contains("not yours to do"))
         #expect(SkillInvocation.shown(sent) == "check the tests", "a replay shows the task alone")
         let shownInLane = fixture.updates.contains { update in
-            guard case .thread(let id, .userPrompt(let text)) = update else { return false }
+            guard case .thread(let id, .systemPrompt(let text)) = update else { return false }
             return id == name && text == "check the tests"
         }
         #expect(shownInLane, "the lane shows the task alone")

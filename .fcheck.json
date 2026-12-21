@@ -15,6 +15,7 @@
       "smt2:clampedFirstLine",
       "smt2:clampedImageCount",
       "smt2:clampedLastLine",
+      "smt2:classifyBlock",
       "smt2:deadlineMilliseconds",
       "smt2:droppedByteCount",
       "smt2:encodedSize",

@@ -81,6 +81,7 @@ extension AgentConversation {
             }
             guard mayWake else {
                 threads.addReport("\n\n" + delivered, to: nil)
+                update(.systemPrompt(delivered))
                 return .delivered(recipient, .waiting)
             }
             update(.submitPrompt(delivered))
@@ -92,6 +93,7 @@ extension AgentConversation {
         }
         guard mayWake else {
             threads.addReport("\n\n" + delivered, to: recipient.id)
+            update(.thread(id: recipient.id, .systemPrompt(delivered)))
             return .delivered(recipient, .waiting)
         }
         update(.thread(id: recipient.id, .systemPrompt(delivered)))

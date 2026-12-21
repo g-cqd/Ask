@@ -311,6 +311,24 @@ theorem statusOwnerThread_spec (laneKind : Int64) (threadID : Int64) (parentThre
   unfold statusOwnerThread_pre statusOwnerThread_post statusOwnerThread
   bv_decide
 
+/-- Precondition of `TranscriptMessageBlocks.classifyBlock(isIncomingMessage:isSummaryTool:isMessageTool:)`. -/
+def classifyBlock_pre (isIncomingMessage : Int64) (isSummaryTool : Int64) (isMessageTool : Int64) : Prop :=
+  (isIncomingMessage ≥ 0) ∧ (isIncomingMessage ≤ 1) ∧ (isSummaryTool ≥ 0) ∧ (isSummaryTool ≤ 1) ∧ (isMessageTool ≥ 0) ∧ (isMessageTool ≤ 1)
+
+/-- Postcondition of `TranscriptMessageBlocks.classifyBlock(isIncomingMessage:isSummaryTool:isMessageTool:)`. -/
+def classifyBlock_post (isIncomingMessage : Int64) (isSummaryTool : Int64) (isMessageTool : Int64) (result : Int64) : Prop :=
+  (result ≥ 0) ∧ (result ≤ 3) ∧ ((isIncomingMessage = 1) → (result = 1)) ∧ (((isIncomingMessage = 0) ∧ (isSummaryTool = 1)) → (result = 2)) ∧ ((((isIncomingMessage = 0) ∧ (isSummaryTool = 0)) ∧ (isMessageTool = 1)) → (result = 3)) ∧ ((((isIncomingMessage = 0) ∧ (isSummaryTool = 0)) ∧ (isMessageTool = 0)) → (result = 0))
+
+/-- Executable Lean 4 model lifted from `TranscriptMessageBlocks.classifyBlock(isIncomingMessage:isSummaryTool:isMessageTool:)`. -/
+def classifyBlock (isIncomingMessage : Int64) (isSummaryTool : Int64) (isMessageTool : Int64) : Int64 :=
+  if (isIncomingMessage = 1) then 1 else if (isSummaryTool = 1) then 2 else if (isMessageTool = 1) then 3 else 0
+
+/-- Kernel-checked functional specification theorem for `TranscriptMessageBlocks.classifyBlock(isIncomingMessage:isSummaryTool:isMessageTool:)`. -/
+theorem classifyBlock_spec (isIncomingMessage : Int64) (isSummaryTool : Int64) (isMessageTool : Int64) :
+    classifyBlock_pre isIncomingMessage isSummaryTool isMessageTool → classifyBlock_post isIncomingMessage isSummaryTool isMessageTool (classifyBlock isIncomingMessage isSummaryTool isMessageTool) := by
+  unfold classifyBlock_pre classifyBlock_post classifyBlock
+  bv_decide
+
 /-- Precondition of `TranscriptDisplayDeduplication.shouldSuppressRedundantFooter(headerShowsInfo:footerDuplicatesHeader:isError:)`. -/
 def shouldSuppressRedundantFooter_pre (headerShowsInfo : Int64) (footerDuplicatesHeader : Int64) (isError : Int64) : Prop :=
   (headerShowsInfo ≥ 0) ∧ (headerShowsInfo ≤ 1) ∧ (footerDuplicatesHeader ≥ 0) ∧ (footerDuplicatesHeader ≤ 1) ∧ (isError ≥ 0) ∧ (isError ≤ 1)

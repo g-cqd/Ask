@@ -10,7 +10,7 @@ extension ScreenController {
         switch update {
             case .batch(let updates): return updates.flatMap { apply($0) }
             case .userPrompt(let text): replayPrompt(text, historyText: text)
-            case .systemPrompt(let text): state.transcript.addUser(text)
+            case .systemPrompt(let text): state.transcript.addPromptOrMessage(text)
             case .submitPrompt(let text): return submitPrompt(text, followUp: false)
             case .pictureAttached, .promptPictures: applyPicture(update)
             case .assistantText(let text): state.transcript.addAssistantText(text)

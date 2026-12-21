@@ -128,6 +128,11 @@ extension AgentConversation {
                 )
                 let threadTarget: String? = target.isMain ? nil : target.id
                 threads.addReport("\n\n" + formatted, to: threadTarget)
+                if target.isMain {
+                    update(.systemPrompt(formatted))
+                } else {
+                    update(.thread(id: target.id, .systemPrompt(formatted)))
+                }
                 return PeerEndpoint.Receipt(
                     accepted: true,
                     recipientID: target.id,
@@ -201,8 +206,10 @@ extension AgentConversation {
             update(.submitPrompt(formatted))
         } else if threads.steer(target.id, with: formatted) {
             delivery = .steered
+            update(.thread(id: target.id, .systemPrompt(formatted)))
         } else {
             delivery = .woke
+            update(.thread(id: target.id, .systemPrompt(formatted)))
             sendToThread(target.id, text: formatted, update: update)
         }
         return PeerEndpoint.Receipt(

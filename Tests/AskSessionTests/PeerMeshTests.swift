@@ -100,8 +100,8 @@ struct PeerMeshTests {
         }
         #expect(submitted)
 
-        // Hop 1 woken run in `first` sending to idle `second` must NOT wake `second` (.waiting only!)
-        let secondCountBefore = secondUpdates.snapshot.count
+        // Hop 1 woken run in `first` sending to idle `second` must NOT wake `second` (.waiting only!),
+        // while still surfacing the incoming message visibly as a `.systemPrompt` block in `second`.
         first.threads.beginRun(nil, prompt: "[message from @other: col]")
         let hop1 = first.sendPeerMessage("follow-up note", to: "@\(second.peers.peerID)", from: nil, isPerson: false)
         if case .delivered(_, let delivery) = hop1 {
@@ -109,7 +109,14 @@ struct PeerMeshTests {
         } else {
             Issue.record("expected .waiting, got \(hop1)")
         }
-        #expect(secondUpdates.snapshot.count == secondCountBefore)
+        let wokeSecond = secondUpdates.snapshot.contains {
+            if case .submitPrompt(let p) = $0 { p.contains("follow-up note") } else { false }
+        }
+        #expect(!wokeSecond, "waiting peer message must not wake the idle peer")
+        let shownAsBlock = secondUpdates.snapshot.contains {
+            if case .systemPrompt(let p) = $0 { p.contains("follow-up note") } else { false }
+        }
+        #expect(shownAsBlock, "waiting peer message still appears as a message block in the recipient session")
     }
 
     @Test

@@ -17,7 +17,7 @@ extension ScreenController {
             return []
         }
         if state.running { return queue(text, followUp: followUp) }
-        state.transcript.addUser(text)
+        state.transcript.addPromptOrMessage(text)
         showPictures(of: text)
         return begin(.startRun(text))
     }

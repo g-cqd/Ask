@@ -104,7 +104,7 @@ extension ScreenController {
                     recordHistory(text, inLane: threadID)
                 }
             case .systemPrompt(let text):
-                state.transcript.addUser(text)
+                state.transcript.addPromptOrMessage(text)
                 threadSawInitialTask.insert(threadID)
             // The thread's own questions, choice summaries, drafts, asides and compaction blocks stay in its lane.
             case .assistantText, .thinkingText, .toolStarted, .toolFinished, .toolProgress, .jobOutput, .notice,
@@ -126,12 +126,23 @@ extension ScreenController {
     }
 
     /// Finishes the thread's compaction block without disturbing main's `state.compacting` flag.
+    /// Starts a fresh compaction block when none is currently `.running`, so repeated compactions in a thread
+    /// (live or replayed) never overwrite an earlier finished compaction block.
     private mutating func finishThreadCompactionBlock(
         _ status: Transcript.ToolStatus,
         text: String,
         tokens: String?
     ) {
-        if state.transcript.toolBlocks[Self.compactionBlock] == nil { startCompactionBlock() }
+        let hasRunningCompaction: Bool =
+            if let existing = state.transcript.toolBlocks[Self.compactionBlock],
+                state.transcript.items.indices.contains(existing),
+                case .tool(_, _, .running, _, _) = state.transcript.items[existing]
+            {
+                true
+            } else {
+                false
+            }
+        if !hasRunningCompaction { startCompactionBlock() }
         if let tokens { state.transcript.renameTool(summary: tokens, id: Self.compactionBlock) }
         state.transcript.finishTool(status, output: text, id: Self.compactionBlock)
     }

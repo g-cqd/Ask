@@ -60,7 +60,9 @@ extension Transcript {
     private mutating func relayOutMarkdown() {
         for index in items.indices {
             switch items[index] {
-                case .assistant, .user, .thinking: revisions[index] = bump()
+                case .assistant, .user, .thinking, .queued: revisions[index] = bump()
+                case .tool(let name, _, _, _, _) where summaryBlocks.contains(index) || name == "message":
+                    revisions[index] = bump()
                 default: break
             }
         }

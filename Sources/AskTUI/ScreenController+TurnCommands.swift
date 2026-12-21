@@ -76,18 +76,23 @@ extension ScreenController {
     /// Shows message `text`, queued at `index`, where the model took it (owner, 2026-11-26): in place when nothing but other queued
     /// messages came after it, else at the end, with a gray line left where it was queued.
     mutating func showSent(at index: Int, queued: String, as text: String) {
+        let incoming = TranscriptMessageBlocks.parseIncoming(text)
         // Still the queued line it was: the spinner moves the revision on every tick, so the item is checked, not the revision.
         guard state.transcript.items.indices.contains(index), state.transcript.items[index] == .queued(queued) else {
-            state.transcript.addUser(text)
+            state.transcript.addPromptOrMessage(text)
             return
         }
         let after = state.transcript.items[(index + 1)...]
         if after.allSatisfy({ if case .queued = $0 { true } else { false } }) {
-            state.transcript.replace(at: index, with: .user(text))
+            if let incoming {
+                state.transcript.replaceWithIncomingMessage(at: index, incoming)
+            } else {
+                state.transcript.replace(at: index, with: .user(text))
+            }
             return
         }
         state.transcript.replace(at: index, with: .notice(Self.queuedHere(queued), isError: false))
-        state.transcript.addUser(text)
+        state.transcript.addPromptOrMessage(text)
     }
 
     /// The gray line left where a message was queued, once the model took it further down.
