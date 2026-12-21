@@ -28,7 +28,7 @@ struct WireEdgeCasesTests {
         ])
         let conversation = AgyConversation(writesACL: true)
         let client = AgyClient(transport: transport, conversation: conversation)
-        let session = AgySession(accessToken: "ya29.test", projectID: "proj")
+        let session = AgySession(accessToken: "test-access-token", projectID: "proj")
 
         // Unsupported thinking (.disabled) fails before any network call or turn/ACL mutation.
         let invalid = ModelRequest(

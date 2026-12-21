@@ -77,6 +77,7 @@ public enum ProjectLister {
             let result = try await Subprocess.run(
                 .path(FilePath("/usr/bin/git")),
                 arguments: ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+                environment: .custom(["PATH": "/usr/bin:/bin", "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0"]),
                 workingDirectory: FilePath(directory),
                 platformOptions: JobProcess.groupOptions(graceSeconds: 1),
                 input: .none,

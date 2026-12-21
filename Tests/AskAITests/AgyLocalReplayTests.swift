@@ -70,7 +70,7 @@ struct AgyLocalReplayTests {
 
     @Test func `OAuth token exchange and refresh match observed agy Go HTTP headers without Accept`() async throws {
         let tokenJSON =
-            #"{"access_token":"ya29.replay-token","expires_in":3599,"refresh_token":"1//replay-rt","scope":"https://www.googleapis.com/auth/aicode openid","token_type":"Bearer"}"#
+            #"{"access_token":"replay-access-token","expires_in":3599,"refresh_token":"1//replay-rt","scope":"https://www.googleapis.com/auth/aicode openid","token_type":"Bearer"}"#
         let transport = ReplayTransport([(Self.tokenRoute, [.json(tokenJSON), .json(tokenJSON)])])
         let auth = AgyAuthClient(transport: transport)
         let pending = AgyPendingSignIn(
