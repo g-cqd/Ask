@@ -1,5 +1,5 @@
 {
-  "originHash" : "6334c7612af15ddb29c00f0606e5c71da31c9e1399fc177fda79e4e58f361aea",
+  "originHash" : "1f1de4c158e30bef8def0382e568d22be848f8182078d756ad31f053a2ceb6e2",
   "pins" : [
     {
       "identity" : "abysm",
@@ -78,8 +78,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiMCP.git",
       "state" : {
-        "revision" : "7470808a7336b9471cb75845dc94ad0045cb407a",
-        "version" : "0.1.4"
+        "revision" : "14e82b4f51b8dd6b19a600e6b205362d7af8c97b",
+        "version" : "0.1.5"
       }
     },
     {
@@ -132,8 +132,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Basalt.git",
       "state" : {
-        "revision" : "cf5e300df9b797fccca35c855979ceee24fc8176",
-        "version" : "0.3.5"
+        "revision" : "b02691ae6bc4a7c090da8a7e588b07a9569c7f3f",
+        "version" : "0.3.6"
       }
     },
     {

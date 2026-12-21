@@ -17,13 +17,13 @@ carry the same list as a CycloneDX SBOM (`*.sbom.cdx.json`).
 | `aemijson` | 0.2.10 | `d2c069edb9d4` | yes | MIT | <https://github.com/g-cqd/AemiJSON.git> |
 | `aemilisp` | 0.2.1 | `03e0d66e63ec` | yes | MIT | <https://github.com/g-cqd/AemiLisp.git> |
 | `aemimarkdown` | 0.1.2 | `5057cfdca5e3` | yes | MIT | <https://github.com/g-cqd/AemiMarkdown.git> |
-| `aemimcp` | 0.1.4 | `7470808a7336` | yes | MIT | <https://github.com/g-cqd/AemiMCP.git> |
+| `aemimcp` | 0.1.5 | `14e82b4f51b8` | yes | MIT | <https://github.com/g-cqd/AemiMCP.git> |
 | `aemimermaid` | 0.1.2 | `5ae365695fbf` | yes | MIT | <https://github.com/g-cqd/AemiMermaid.git> |
 | `aemiregex` | 0.1.2 | `9fd96954b941` | yes | MIT | <https://github.com/g-cqd/AemiRegex.git> |
 | `aemisearch` | 0.2.6 | `b7c33acf9698` | yes | MIT | <https://github.com/g-cqd/AemiSearch.git> |
 | `aemiseatbelt` | 0.1.3 | `a20b0dc297e9` | yes | MIT | <https://github.com/g-cqd/AemiSeatbelt.git> |
 | `aemitextui` | 0.1.1 | `6dc0697b35e7` | no | MIT | <https://github.com/g-cqd/AemiTextUI.git> |
-| `basalt` | 0.3.5 | `cf5e300df9b7` | yes | MIT | <https://github.com/g-cqd/Basalt.git> |
+| `basalt` | 0.3.6 | `b02691ae6bc4` | yes | MIT | <https://github.com/g-cqd/Basalt.git> |
 | `contracts` | 0.2.8 | `8c59e90a7572` | yes | MIT | <https://github.com/g-cqd/Contracts.git> |
 | `obfuscation` | 0.1.2 | `81ce744f94de` | yes | MIT | <https://github.com/g-cqd/Obfuscation.git> |
 | `swift-argument-parser` | 1.8.2 | `6a52f3251125` | yes | Apache-2.0 WITH Swift-exception | <https://github.com/apple/swift-argument-parser.git> |
