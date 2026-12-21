@@ -36,7 +36,7 @@ let package = Package(
         .package(url: "https://github.com/g-cqd/AemiSeatbelt.git", from: "0.1.3"),
         .package(url: "https://github.com/g-cqd/AemiMCP.git", from: "0.1.5", traits: []),
         .package(url: "https://github.com/g-cqd/AemiRegex.git", from: "0.1.2"),
-        .package(url: "https://github.com/g-cqd/AemiMarkdown.git", from: "0.2.0"),
+        .package(url: "https://github.com/g-cqd/AemiMarkdown.git", from: "0.2.1"),
         .package(url: "https://github.com/g-cqd/AemiMermaid.git", from: "0.1.2"),
         .package(url: "https://github.com/g-cqd/AemiHMMML.git", from: "0.1.5"),
         .package(url: "https://github.com/g-cqd/AemiHTML.git", from: "0.1.5"),
