@@ -1,5 +1,5 @@
 {
-  "originHash" : "434d257cb3502d23764d181af82074de74393cac9d1678ee0a6251a9bc1c8cd6",
+  "originHash" : "176d2a0f5c721df9a9aa2627d1b219ebff863741f35ae97ed578af4ec22ffa21",
   "pins" : [
     {
       "identity" : "abysm",
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Aemi.git",
       "state" : {
-        "revision" : "8ff2d82f7f97bb59f37ef6d8741be44aa82f76a6",
-        "version" : "0.1.13"
+        "revision" : "078c7abd12ea56939f5beaab361bd566a8028307",
+        "version" : "0.1.14"
       }
     },
     {
@@ -42,8 +42,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiHTTP.git",
       "state" : {
-        "revision" : "017badd8d416c4b42c4b3c4ac00472bb7baac749",
-        "version" : "0.1.18"
+        "revision" : "f740d00bedaa2a71c9f3a1dd36dac8fc195a6164",
+        "version" : "0.1.19"
       }
     },
     {
@@ -51,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiJSON.git",
       "state" : {
-        "revision" : "d2c069edb9d4ca8c4fb57817bd6b8297a520c416",
-        "version" : "0.2.10"
+        "revision" : "fb0e5e131c8295b8842ffc8e4da4458a407f50b8",
+        "version" : "0.2.12"
       }
     },
     {
@@ -69,8 +69,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiMarkdown.git",
       "state" : {
-        "revision" : "3c40fea71b391896671bb22efddbf6bfcc10818d",
-        "version" : "0.3.1"
+        "revision" : "bbddd7e1c6add3ee66fa524f994b77c5236815ae",
+        "version" : "0.3.2"
       }
     },
     {
@@ -78,8 +78,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiMCP.git",
       "state" : {
-        "revision" : "14e82b4f51b8dd6b19a600e6b205362d7af8c97b",
-        "version" : "0.1.5"
+        "revision" : "16d9fff841a7a014ffbde07ca0bd65b1377a0260",
+        "version" : "0.1.7"
       }
     },
     {
@@ -321,8 +321,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/TerminalKit.git",
       "state" : {
-        "revision" : "59471812f1a13cc2bec34a2e4e65e5b31791c997",
-        "version" : "0.1.5"
+        "revision" : "69b6f9664de95fe3d064b7305f0fdd2974383069",
+        "version" : "0.1.6"
       }
     },
     {
