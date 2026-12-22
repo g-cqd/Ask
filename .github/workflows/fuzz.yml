@@ -33,7 +33,7 @@ jobs:
       - name: Setup · Read .swift-version
         run: echo "SWIFT_VERSION=$(cat .swift-version)" >> "$GITHUB_ENV"
       - name: Setup · Install Swift
-        uses: g-cqd/swift-ci/setup-swift@7d49bd6afd24f6a87b496a03b0bda3b7a6c26694 # v0.1.11
+        uses: g-cqd/swift-ci/setup-swift@0d3f90bee4aa720cd04ca7350bfbc79d703e4f81 # v0.1.11
         with:
           swift-version: ${{ env.SWIFT_VERSION }}
       - name: Cache · Restore Corpus
