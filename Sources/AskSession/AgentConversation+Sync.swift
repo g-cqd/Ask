@@ -45,7 +45,7 @@ extension AgentConversation {
         let parent = thread.parent ?? "main"
         let written = await writeBeside(
             "Reporting to \(parent)",
-            over: thread.recorder.tree,
+            over: thread.recorder?.tree,
             loop: { try await self.loopForThread(thread) },
             instruction: ThreadSync.upInstruction(parent: parent),
             update: update,
@@ -65,7 +65,7 @@ extension AgentConversation {
         laneUpdate: @escaping @Sendable (ConversationUpdate) -> Void
     ) async {
         let parentThread = thread.parent.flatMap { threads.thread($0) }
-        let tree = parentThread?.recorder.tree ?? session.withLock { $0?.tree }
+        let tree = parentThread?.recorder?.tree ?? session.withLock { $0?.tree }
         let written = await writeBeside(
             "What happened in \(thread.parent ?? "main")",
             over: tree,

@@ -34,6 +34,7 @@ extension AgentConversation {
         update: @escaping @Sendable (ConversationUpdate) -> Void
     ) async -> String {
         let name = thread.name
+        guard let threadTree = thread.recorder?.tree else { return "" }
         let point = ThreadMerge(name: name, parent: thread.parent)
         let (configAddition, basalt) = current.withLock {
             ($0.settings.configuration.threads.value.summaryAddition, $0.settings.configuration.basalt.value)
@@ -50,7 +51,7 @@ extension AgentConversation {
             if let localModel,
                 let localAnswer = await localMergeSummary(
                     question: question,
-                    tree: thread.recorder.tree,
+                    tree: threadTree,
                     instruction: instruction,
                     model: localModel,
                     basalt: basalt
@@ -58,7 +59,7 @@ extension AgentConversation {
             {
                 return await loop.mergedSummary(point, localAnswer)
             }
-            let written = try await loop.aside(question, over: thread.recorder.tree, instruction: instruction)
+            let written = try await loop.aside(question, over: threadTree, instruction: instruction)
             usage.withLock { $0.addBeside(written.usage) }
             update(.status(usage.withLock { $0.compact }))
             return await loop.mergedSummary(point, written.answer)
@@ -66,7 +67,7 @@ extension AgentConversation {
             if let localModel,
                 let localAnswer = await localMergeSummary(
                     question: question,
-                    tree: thread.recorder.tree,
+                    tree: threadTree,
                     instruction: AgentLoop.mergeInstruction(adding: configAddition, boundary: boundary),
                     model: localModel,
                     basalt: basalt

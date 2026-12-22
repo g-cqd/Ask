@@ -6,6 +6,9 @@ internal import AskTUI
 /// Session branch and thread-lane replay into `ConversationUpdate`s, extracting clean `PersonPrompt` entries for Up/Down history.
 extension AgentConversation {
     /// Replays `record`'s session branch into `.thread(id: ...)` updates, prefixed with its label when known.
+    ///
+    /// Mirrors `history()` (roadmap 0238): replays from the later of `start` (where the thread forked) and the thread's own last
+    /// compaction's `firstKept`, instead of decoding and rendering tens of thousands of pre-compaction entries on open.
     func replayThreadLane(
         record: ThreadRecord,
         recorder: SessionRecorder,
@@ -15,12 +18,32 @@ extension AgentConversation {
         let branch = recorder.tree.activeBranch()
         // A subagent starts an empty session of its own: `record.at` is its parent's leaf, not an entry inside its own session.
         let start = record.subagent != nil ? nil : record.at
+        let forkStart = start.flatMap { id in branch.firstIndex { $0.id == id }.map { $0 + 1 } } ?? 0
+        let compacted = recorder.tree.sinceLastCompaction()
+        let showFrom = max(forkStart, compacted.earlier)
+        let earlier = showFrom - forkStart
+        // Still count the thread's own pre-compaction spend (held in `entry.spent` with zero disk reads) so total spend stays exact.
+        if earlier > 0 {
+            for entry in branch[forkStart ..< showFrom] {
+                if let spent = entry.spent?.usage { usage.withLock { $0.addBeside(spent) } }
+            }
+        }
+        let visible = Array(branch[showFrom...])
         let lane = replayed(
-            branch,
-            after: start,
-            placing: Self.threadBlocks(records, under: record.id, on: branch),
+            visible,
+            after: nil,
+            placing: Self.threadBlocks(records, under: record.id, on: visible),
             beside: true
         )
+        let earlierNotice: [ConversationUpdate] =
+            earlier > 0
+            ? [
+                .notice(
+                    "Showing this thread since its last compaction; \(earlier) earlier entries stay in the session. "
+                        + "/search finds them.",
+                    isError: false
+                )
+            ] : []
         let prefix: [ConversationUpdate] =
             label.map { [.thread(id: record.id, .labelVariants(Self.statusForms(ofLabel: $0)))] } ?? []
         let used = ContextOccupancy.estimate(recorder.tree.context(), contextWindow: nil)
@@ -33,7 +56,7 @@ extension AgentConversation {
                     )
                 ]
             } ?? []
-        return prefix + initialContext + lane.map { .thread(id: record.id, $0) }
+        return prefix + initialContext + (earlierNotice + lane).map { .thread(id: record.id, $0) }
     }
 
     /// `branch` from the entry after `start` (all of it when nil or not on it), as the screen shows it, each block after the entry it

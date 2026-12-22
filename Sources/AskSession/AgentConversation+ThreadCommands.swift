@@ -45,11 +45,14 @@ extension AgentConversation {
             case "notes", "notes:all", "notes:show", "notes:edit", "notes:add", "notes:delete", "notes:search":
                 notes(command: name, arguments: arguments, in: thread.lists, update: laneUpdate)
             case "tasks":
-                laneUpdate(.notice(thread.lists.answer(to: arguments, tree: thread.recorder.tree), isError: false))
+                if let rec = loadedThreadRecorder(id, update: update) {
+                    laneUpdate(.notice(thread.lists.answer(to: arguments, tree: rec.tree), isError: false))
+                }
             case "btw":
+                let rec = loadedThreadRecorder(id, update: update)
                 await runAside(
                     arguments,
-                    tree: { thread.recorder.tree },
+                    tree: { rec?.tree },
                     loop: { try await self.loopForThread(thread) },
                     statusUpdate: update,
                     replyUpdate: laneUpdate
@@ -57,9 +60,9 @@ extension AgentConversation {
             case "sync":
                 await syncThread(id, arguments: arguments, update: update, laneUpdate: laneUpdate)
             case "search":
-                laneUpdate(
-                    .notice(await SessionSearchCommand.answer(to: arguments, session: thread.recorder), isError: false)
-                )
+                if let rec = loadedThreadRecorder(id, update: update) {
+                    laneUpdate(.notice(await SessionSearchCommand.answer(to: arguments, session: rec), isError: false))
+                }
             case "config":
                 await threadConfigCommand(arguments, update: update, laneUpdate: laneUpdate)
             case "mcp":
@@ -189,9 +192,18 @@ extension AgentConversation {
             }
         }
         for shown in Self.updates(for: event) { laneUpdate(shown) }
-        if let thread, case .toolFinished(_, "tasks", _) = event {
-            sayTaskSpend(in: thread.lists, tree: thread.recorder.tree, update: laneUpdate)
+        if let thread, let threadRecorder = thread.recorder, case .toolFinished(_, "tasks", _) = event {
+            sayTaskSpend(in: thread.lists, tree: threadRecorder.tree, update: laneUpdate)
         }
+    }
+
+    private func loadedThreadRecorder(
+        _ id: String,
+        update: @escaping @Sendable (ConversationUpdate) -> Void
+    ) -> SessionRecorder? {
+        let loaded = ensureThreadLoaded(id)
+        if !loaded.updates.isEmpty { update(.batch(loaded.updates)) }
+        return loaded.recorder
     }
 
     /// Compacts thread `id`'s own session on its own loop, keeping main's session and transcript untouched.
@@ -211,7 +223,7 @@ extension AgentConversation {
             laneUpdate(.notice("\(id) has merged; it is read-only now.", isError: false))
             return
         }
-        guard !thread.recorder.tree.entries.isEmpty else {
+        guard let threadRecorder = thread.recorder, !threadRecorder.tree.entries.isEmpty else {
             laneUpdate(.notice("Nothing to compact yet.", isError: false))
             return
         }
@@ -220,12 +232,12 @@ extension AgentConversation {
         do {
             let loop = try await loopForThread(thread)
             var compacted = false
-            try await loop.compactNow(in: thread.recorder) { event in
+            try await loop.compactNow(in: threadRecorder) { event in
                 if case .compacted = event { compacted = true }
                 self.deliverThreadEvent(event, update: update, laneUpdate: laneUpdate)
             }
             if compacted {
-                sayCompactionSpend(in: thread.recorder.tree, update: laneUpdate)
+                sayCompactionSpend(in: threadRecorder.tree, update: laneUpdate)
                 if let ctx = await threadContextUpdate(for: id) { laneUpdate(ctx) }
             }
         } catch {

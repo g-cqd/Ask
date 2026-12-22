@@ -241,7 +241,7 @@ extension AgentConversation {
     /// reload left shown (roadmap 0195), and the session picker when it was asked for.
     func openingUpdates(_ settings: RunSettings, reloaded: ReloadNotice?, pickSession: Bool) -> [ConversationUpdate] {
         [.labelVariants(settings.labelVariants), .sandboxActive(!settings.sandbox.isUnrestricted)]
-            + history() + restoreThreads()
+            + history() + restoreThreads(eagerlyFocusing: reloaded?.focusThread)
             + (reloaded?.focusThread.map { [.focusThread(id: $0)] } ?? [])
             + (pickSession ? sessionPickerOpening() : [])
     }

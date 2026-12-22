@@ -16,7 +16,7 @@ extension AgentConversation {
         images: [ImagePart] = [],
         update: @escaping @Sendable (ConversationUpdate) -> Void
     ) {
-        guard let thread = threads.thread(name) else { return }
+        guard let thread = threads.thread(name), let threadRecorder = thread.recorder else { return }
         // A run a message started wakes no one (ADR-0172).
         threads.beginRun(name, prompt: text)
         // Keep a fallback screen channel so subagents started by a thread work even after a resume before main runs.
@@ -30,14 +30,14 @@ extension AgentConversation {
             self.keepAwake.turnStarted()
             defer { self.keepAwake.turnEnded() }
             let outcome = await self.driveThread(
-                name,
-                thread: thread,
+                thread,
+                recorder: threadRecorder,
                 text: text,
                 images: images,
                 queue: queue,
                 update: update
             )
-            guard threads.owns(name, thread.recorder) else { return }
+            guard threads.owns(name, threadRecorder) else { return }
             update(.thread(id: name, .runEnded))
             let leftover = threads.ended(name, as: outcome)
             update(.runners(threads.runners))
@@ -72,13 +72,14 @@ extension AgentConversation {
 
     /// Executes one turn of `thread` and returns its runner outcome.
     private func driveThread(
-        _ name: String,
-        thread: ThreadTable.Thread,
+        _ thread: ThreadTable.Thread,
+        recorder threadRecorder: SessionRecorder,
         text: String,
         images: [ImagePart],
         queue: PromptQueue,
         update: @escaping @Sendable (ConversationUpdate) -> Void
     ) async -> RunnerInfo.State {
+        let name = thread.name
         let isSubagent = threads.isSubagent(name)
         let laneUpdate: @Sendable (ConversationUpdate) -> Void = { update(.thread(id: name, $0)) }
         do {
@@ -111,11 +112,11 @@ extension AgentConversation {
                     self.threads.asking(name, began: began)
                     update(.runners(self.threads.runners))
                 },
-                session: thread.recorder
+                session: threadRecorder
             )
             try await JobOwner.$current.withValue(name) {
                 try await ApprovalRoute.$current.withValue(route) {
-                    try await loop.run(prompt, images: images, in: thread.recorder, input: queue) { event in
+                    try await loop.run(prompt, images: images, in: threadRecorder, input: queue) { event in
                         self.deliverThreadEvent(event, thread: currentThread, update: update, laneUpdate: laneUpdate)
                     }
                 }

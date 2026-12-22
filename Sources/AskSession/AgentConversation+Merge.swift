@@ -24,7 +24,10 @@ extension AgentConversation {
             return
         }
         if threads.isQuitting {
-            _ = threads.report(name, Self.lastAnswer(in: thread.recorder.tree) ?? "The subagent stopped as ask quit.")
+            _ = threads.report(
+                name,
+                thread.recorder.flatMap { Self.lastAnswer(in: $0.tree) } ?? "The subagent stopped as ask quit."
+            )
             return
         }
         guard !threads.isHeldTogether(name) else { return }
@@ -144,7 +147,7 @@ extension AgentConversation {
             )
         }
         if summary.allSatisfy(\.isWhitespace) {
-            summary = (Self.lastAnswer(in: thread.recorder.tree) ?? "") + merged.joined()
+            summary = (thread.recorder.flatMap { Self.lastAnswer(in: $0.tree) } ?? "") + merged.joined()
         }
         guard threads.markMerged(name) else { return }
         recordMerged(name, summary: summary, into: thread.parent.flatMap { threads.thread($0)?.recorder })

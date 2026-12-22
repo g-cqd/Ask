@@ -147,8 +147,14 @@ extension AgentConversation {
     }
 
     /// Keeps which thread's lane is shown, for `/reload`; a job's lane, or main, is none.
+    /// If the shown thread is a deferred merged thread whose session file has not been opened yet, opens and replays it on demand.
     func laneShown(_ id: String?) {
-        focusedThread.withLock { $0 = id.flatMap { threads.thread($0) == nil ? nil : $0 } }
+        let valid = id.flatMap { threads.thread($0) == nil ? nil : $0 }
+        focusedThread.withLock { $0 = valid }
+        guard let valid, threads.thread(valid)?.recorder == nil else { return }
+        let updates = ensureThreadLoaded(valid).updates
+        guard !updates.isEmpty, let send = approvals.withLock({ $0.ask }) else { return }
+        send(.batch(updates))
     }
 
     func sendToThread(_ id: String, text: String, update: @escaping @Sendable (ConversationUpdate) -> Void) {
@@ -196,8 +202,8 @@ extension AgentConversation {
     /// The thread's session: `parent`'s, or this one, forked as it stands (what a running turn has written so far); or a new one
     /// before any prompt.
     private func threadSession(from parent: String?) throws -> SessionRecorder {
-        if let parent, let thread = threads.thread(parent) {
-            return try forked(thread.recorder, upTo: thread.recorder.tree.leaf)
+        if let parent, let parentRecorder = ensureThreadLoaded(parent).recorder {
+            return try forked(parentRecorder, upTo: parentRecorder.tree.leaf)
         }
         if let original = session.withLock({ $0 }) { return try forked(original, upTo: original.tree.leaf) }
         return try newSession()
@@ -225,6 +231,8 @@ extension AgentConversation {
             update(.notice("No thread \(asked) in this session; /threads lists them.", isError: true))
             return
         }
+        let loaded = ensureThreadLoaded(row.arguments).updates
+        if !loaded.isEmpty { update(.batch(loaded)) }
         update(.focusThread(id: row.arguments))
     }
 }

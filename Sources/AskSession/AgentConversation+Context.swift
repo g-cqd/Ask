@@ -38,7 +38,7 @@ extension AgentConversation {
         }
         let compactAt = current.withLock { $0.settings.configuration.compactAt.value }
         let window = resolved.contextWindow
-        let activeContext = thread.recorder.tree.context()
+        let activeContext = thread.recorder?.tree.context() ?? []
         let used = ContextOccupancy.estimate(
             activeContext,
             contextWindow: window,

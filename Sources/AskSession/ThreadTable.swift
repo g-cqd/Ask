@@ -10,7 +10,14 @@ final class ThreadTable: Sendable {
     struct Thread {
         let name: String
         let prompt: String
-        let recorder: SessionRecorder
+        /// Open session recorder; nil only for a resumed merged thread whose session file has not been opened yet (loaded lazily on demand).
+        var recorder: SessionRecorder?
+        /// On-disk session path for a deferred merged thread whose recorder is not yet open.
+        var deferredFile: String?
+        /// The `.started` record for a deferred merged thread so its lane can be replayed on first view.
+        var startedRecord: ThreadRecord?
+        /// Whether this thread's lane transcript has already been replayed into the TUI.
+        var replayed = true
         let lists = SessionTasks()
         let started: ContinuousClock.Instant
         /// The thread it was forked from, which lists it under itself and receives its summary; nil for main's.
@@ -188,18 +195,41 @@ final class ThreadTable: Sendable {
         _ name: String,
         prompt: String,
         parent: String?,
-        recorder: SessionRecorder,
+        recorder: SessionRecorder?,
+        deferredFile: String? = nil,
+        startedRecord: ThreadRecord? = nil,
         state ended: RunnerInfo.State,
         scope: TaskScope = .session
     ) {
         state.withLock { state in
-            var thread = Thread(name: name, prompt: prompt, recorder: recorder, started: .now, parent: parent)
-            _ = thread.lists.follow(recorder, scope: scope)
+            var thread = Thread(
+                name: name,
+                prompt: prompt,
+                recorder: recorder,
+                deferredFile: deferredFile,
+                startedRecord: startedRecord,
+                replayed: recorder != nil,
+                started: .now,
+                parent: parent
+            )
+            if let recorder { _ = thread.lists.follow(recorder, scope: scope) }
             thread.state = ended
             thread.outcome = ended
             state.threads[name] = thread
             state.order.append(name)
             if let number = Int(name.dropFirst("thread-".count)) { state.next = Swift.max(state.next, number + 1) }
+        }
+    }
+
+    /// Attaches a lazily opened `SessionRecorder` to a deferred merged thread and marks it loaded.
+    func attachDeferred(_ name: String, recorder: SessionRecorder, scope: TaskScope) {
+        state.withLock { state in
+            guard var thread = state.threads[name] else { return }
+            thread.recorder = recorder
+            thread.deferredFile = nil
+            thread.replayed = true
+            _ = thread.lists.follow(recorder, scope: scope)
+            state.threads[name] = thread
         }
     }
 
