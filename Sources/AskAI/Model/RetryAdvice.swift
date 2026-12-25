@@ -13,9 +13,13 @@ public protocol RetryAdvice: Error {
     var isContextOverflow: Bool { get }
     /// The context window a refusal for length named, so the caller can size later requests to it.
     var reportedContextWindow: Int? { get }
+    /// Whether this failure came from a local network change, stalled stream, or closed connection rather than
+    /// server overload, so the first retry can reconnect quickly without long exponential backoff.
+    var isFastReconnect: Bool { get }
 }
 
 extension RetryAdvice {
     public var isContextOverflow: Bool { false }
     public var reportedContextWindow: Int? { nil }
+    public var isFastReconnect: Bool { false }
 }

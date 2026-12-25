@@ -117,7 +117,8 @@ public struct Transcript: Sendable, Equatable {
     private mutating func stream(_ text: String, as make: (String) -> Item) {
         let last = items.lastIndex { if case .queued = $0 { false } else { true } }
         switch (last.map { items[$0] }, make("")) {
-            case (.thinking(let existing)?, .thinking), (.assistant(let existing)?, .assistant):
+            case (.thinking(let existing)?, .thinking) where last.flatMap({ progress[$0]?.ended }) == nil,
+                (.assistant(let existing)?, .assistant):
                 guard let last else { return }
                 if last == items.count - 1 {
                     replaceLast(make(existing + text))

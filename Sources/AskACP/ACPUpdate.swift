@@ -38,7 +38,7 @@ enum ACPUpdate {
                 .besideEnded:
                 nil
             case .runners, .runnerActivity, .runnerOutput, .files, .configEditor, .sandboxActive: nil
-            case .reconnecting, .connectingMCP, .waitingForNetwork: nil
+            case .reconnecting, .connectingMCP, .waitingForNetwork, .connectionStatus, .thinkingFinished: nil
             case .asideStarted, .asideFinished, .threadStarted, .threadMerged, .focusThread, .thread: nil
         // @dl:enable structural-clone
         }

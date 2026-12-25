@@ -131,6 +131,28 @@ extension AemiHTTPTransport {
         return url.scheme?.lowercased() == "https" ? 443 : 80
     }
 
+    /// Whether `error` indicates a broken, timed-out, or reset transport connection whose pool generation
+    /// should be recycled so the retry dials a fresh socket instead of reusing a zombie HTTP/2 driver.
+    static func shouldRecyclePool(on error: any Error) -> Bool {
+        if error is CancellationError { return false }
+        if let client = error as? HTTPClientError {
+            switch client {
+                case .timedOut, .connectionClosed, .connectFailed, .tlsFailed: return true
+                case .cancelled, .invalidRequest, .malformedResponse, .responseTooLarge, .undecodableBody,
+                    .redirectRefused:
+                    return false
+            }
+        }
+        return true
+    }
+
+    static func formatTimeout(_ duration: Duration) -> String {
+        let totalMs = duration.components.seconds * 1_000 + duration.components.attoseconds / 1_000_000_000_000_000
+        if totalMs >= 1_000 && totalMs % 1_000 == 0 { return "\(totalMs / 1_000)s" }
+        if totalMs >= 1_000 { return String(format: "%.1fs", Double(totalMs) / 1_000) }
+        return "\(max(1, totalMs))ms"
+    }
+
     private static func describe(_ error: HTTPClientError) -> String {
         switch error {
             // @dl:accept -- exhaustive switch describing each HTTPClientError case for transport diagnostics

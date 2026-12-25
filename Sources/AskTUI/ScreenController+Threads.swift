@@ -107,9 +107,9 @@ extension ScreenController {
                 state.transcript.addPromptOrMessage(text)
                 threadSawInitialTask.insert(threadID)
             // The thread's own questions, choice summaries, drafts, asides and compaction blocks stay in its lane.
-            case .assistantText, .thinkingText, .toolStarted, .toolFinished, .toolProgress, .jobOutput, .notice,
-                .choiceSummary, .detail, .fillDraft, .editDraft, .askApproval, .askQuestions, .asideStarted,
-                .asideFinished, .threadStarted, .threadMerged:
+            case .assistantText, .thinkingText, .thinkingFinished, .toolStarted, .toolFinished, .toolProgress,
+                .jobOutput, .notice, .choiceSummary, .detail, .fillDraft, .editDraft, .askApproval, .askQuestions,
+                .asideStarted, .asideFinished, .threadStarted, .threadMerged:
                 return apply(update)
             case .compacting(let active):
                 if active { startCompactionBlock() }

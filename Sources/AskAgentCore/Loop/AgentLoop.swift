@@ -20,6 +20,8 @@ public struct AgentLoop: Sendable {
     let network: (any NetworkPath)?
     /// The longest a request waits for the network to come back.
     let networkWait: Duration
+    /// Optional hook to recycle pooled transport connections before retrying after a drop or network recovery.
+    let onConnectionReset: (@Sendable () -> Void)?
     var hooks: [any AgentHook]
     var learnedWindow = LearnedWindow()
     /// How many times hooks continued this run (roadmap 0192).
@@ -71,12 +73,14 @@ public struct AgentLoop: Sendable {
         networkWait: Duration = .seconds(300),
         // @dl:accept -- the same initializer tails, matched against AgentSettings' and ToolContext's
         handover: LoopHandover? = nil,
-        compactionProvider: (provider: any ModelProvider, model: String)? = nil
+        compactionProvider: (provider: any ModelProvider, model: String)? = nil,
+        onConnectionReset: (@Sendable () -> Void)? = nil
     ) {
         self.handover = handover
         self.compactionProvider = compactionProvider
         self.network = network
         self.networkWait = networkWait
+        self.onConnectionReset = onConnectionReset
         self.hooks = hooks
         self.provider = provider
         self.tools = tools

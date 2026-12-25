@@ -6,7 +6,8 @@ extension ScreenController {
     }
 
     var hasLiveProgress: Bool {
-        state.running || state.compacting || state.reconnecting || !state.runnerProgress.isEmpty
+        state.running || state.compacting || state.reconnecting || state.waitingForNetwork
+            || !state.runnerProgress.isEmpty
             || (state.lane?.stashed ?? state.transcript).hasLiveProgress
             || (state.lane?.isThread == true && state.transcript.hasLiveProgress)
     }
@@ -21,6 +22,7 @@ extension ScreenController {
 
     /// A tick: the spinners step when `advancingFrames`; live blocks are redrawn either way, for the shimmer.
     mutating func advanceProgress(at instant: ContinuousClock.Instant = .now, advancingFrames: Bool = true) {
+        state.statusNow = instant
         expireMerged(at: instant)
         for id in state.runnerProgress.keys {
             state.runnerProgress[id]?.sampled = instant

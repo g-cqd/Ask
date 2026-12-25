@@ -1,3 +1,4 @@
+internal import Contracts
 internal import TerminalKitText
 
 extension Transcript {
@@ -89,6 +90,8 @@ extension Transcript {
     /// Ends the thinking block that is last, if one is. One that said nothing (roadmap 0081: empty, only white space, as a provider that
     /// hides its reasoning streams it) is dropped instead: live, its spinner said the model was thinking; ended, it would be a header that
     /// opens on nothing. Only the screen loses it: the session file and what is sent back to the provider keep the block.
+    @Proof(.realizes, .tla("ReplayThinkingLifecycle!ResumedTranscriptHasNoLiveThinking"))
+    @Proof(.realizes, .tla("ReplayThinkingLifecycle!LiveProgressCleanAfterResponse"))
     mutating func finishThinking(now: ContinuousClock.Instant = .now) {
         guard let index = items.indices.last, case .thinking(let text) = items[index] else { return }
         guard Self.saysSomething(text) else {

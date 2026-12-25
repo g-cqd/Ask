@@ -1,4 +1,5 @@
 internal import AemiKernel
+internal import AskAI
 internal import Network
 
 /// The system's route to the network, through `NWPathMonitor` (Network framework), which says when the Mac goes offline and when it is
@@ -6,10 +7,39 @@ internal import Network
 public struct SystemNetworkPath: NetworkPath {
     public init() {}
 
-    public func isSatisfied() async -> Bool { await first(waitingForRoute: false, limit: .seconds(2)) ?? true }
+    public func isSatisfied() async -> Bool { await first(waitingForRoute: false, limit: .milliseconds(500)) ?? true }
 
     public func waitUntilSatisfied(atMost limit: Duration) async -> Bool {
         await first(waitingForRoute: true, limit: limit) ?? false
+    }
+
+    public func waitForPathChange() async {
+        let monitor = NWPathMonitor()
+        let answer = Answer()
+        let baseline = Lock<NetworkPathSnapshot?>(nil)
+        defer { monitor.cancel() }
+        _ = await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                answer.hold(continuation)
+                monitor.pathUpdateHandler = { path in
+                    let snapshot = NetworkPathSnapshot(
+                        isSatisfied: path.status == .satisfied,
+                        primaryInterface: path.availableInterfaces.first?.name
+                    )
+                    let transition = baseline.withLock { previous -> NetworkPathTransition in
+                        let change = NetworkPathChange.transition(from: previous, to: snapshot)
+                        previous = snapshot
+                        return change
+                    }
+                    if case .restored = transition { answer.give(true) }
+                    if case .switched = transition { answer.give(true) }
+                }
+                monitor.start(queue: .global(qos: .utility))
+                if Task.isCancelled { answer.give(nil) }
+            }
+        } onCancel: {
+            answer.give(nil)
+        }
     }
 
     /// The path's first answer, or with `waitingForRoute` the first satisfied one; nil after `limit` or when cancelled.

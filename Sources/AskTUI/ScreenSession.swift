@@ -74,7 +74,7 @@ final class ScreenSession {
         controller.setScreenRows(rows)
         colours = TerminalColours(following: options, connection: screen.connection)
         images = ScreenImages(connection: screen.connection, mayDraw: screen.mayDrawImages)
-        for update in opening { controller.handle(update) }
+        controller.applyOpening(opening)
         (events, sink) = AsyncStream<ScreenEvent>.makeStream()
     }
 

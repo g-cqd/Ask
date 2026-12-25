@@ -150,6 +150,24 @@ struct SessionReplayTests {
         #expect(AgentEvent.continuedAtOutputLimit.usage == nil)
     }
 
+    @Test func `empty and whitespace-only thinking signature carriers are not emitted during replay`() {
+        let recorded = response([
+            .text("Final answer."),
+            .thinking(text: "", signature: "ask-foreign:gemini-text/gemini-3:sig"),
+            .thinking(text: "   \n\t ", signature: "ask-foreign:gemini/gemini-3:sig2")
+        ])
+        let recordedEntries = entries([.response(recorded)])
+        let deltas = SessionReplay.steps(recordedEntries)
+            .compactMap { step -> ModelEvent? in
+                guard case .event(.model(let event)) = step else { return nil }
+                return event
+            }
+        #expect(deltas == [.textDelta(index: 0, "Final answer.")])
+        // Wire re-encoding context still keeps the signature blocks untouched.
+        let contextBlocks = RequestContext(recordedEntries).messages.first?.blocks ?? []
+        #expect(contextBlocks.count == 3)
+    }
+
     /// A resumed session shows the pictures its tools returned (roadmap 0208): the replayed result keeps them, as the live one had.
     @Test func `the images of a tool result come back with its output`() throws {
         let picture = ImagePart(mediaType: "image/png", data: [0x89, 0x50, 0x4E, 0x47])

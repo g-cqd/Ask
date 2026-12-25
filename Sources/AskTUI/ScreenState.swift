@@ -27,6 +27,10 @@ public struct ScreenState: Sendable, Equatable {
     public var connectingMCP = false
     /// Whether ask waits for the network to come back (`Offline, waiting for the network...`, roadmap 0141).
     public var waitingForNetwork = false
+    /// Live timestamped state of the active model connection (connecting, streaming, retry countdown, offline, restored).
+    var connectionPhase: ConnectionPhaseState = .idle
+    /// Monotonic clock snapshot sampled on progress ticks and status updates so status rendering stays pure.
+    var statusNow: ContinuousClock.Instant = .now
     /// Whether the sandbox is active for this session (false if unrestricted).
     public var sandboxed = true
     /// Current animated frame index for the status line spinner.

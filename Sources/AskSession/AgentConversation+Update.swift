@@ -2,21 +2,42 @@ internal import AskAI
 internal import AskAgentCore
 internal import AskTUI
 internal import AskTools
+internal import Contracts
 
 extension AgentConversation {
+    /// Whether `response` ends with a thinking block (possibly followed only by non-displayable blocks),
+    /// so a live or replayed transcript must explicitly close its thinking progress when the response ends.
+    @Proof(.realizes, .tla("ReplayThinkingLifecycle!LiveProgressCleanAfterResponse"))
+    static func endsWithThinking(_ response: AssembledResponse) -> Bool {
+        for block in response.blocks.reversed() {
+            switch block {
+                case .thinking: return true
+                case .text, .toolCall: return false
+                case .redactedThinking, .unrecognized: continue
+            }
+        }
+        return false
+    }
+
     /// What the screen shows for one loop event: nothing, or one update, or two when a connection drops.
     static func updates(for event: AgentEvent) -> [ConversationUpdate] {
         switch event {
             case .compacting: return [.compacting(true)]
-            case .responded: return RunNotices.refusal(for: event).map { [.notice($0, isError: true)] } ?? []
-            // A dropped connection is said by the status bar while ask waits to try again, not by a block; the reason is a detail, shown
-            // with --verbose.
+            case .responded(let response):
+                let finish: [ConversationUpdate] = endsWithThinking(response) ? [.thinkingFinished] : []
+                let refusal: [ConversationUpdate] =
+                    RunNotices.refusal(for: event).map { [.notice($0, isError: true)] } ?? []
+                return finish + refusal
+            // A dropped connection is shown in the status bar with explicit attempt, countdown, and concise reason;
+            // the full diagnostic line is also recorded as a detail for `--verbose` / `/verbose`.
             case .retrying(let attempt, let total, let delay, let reason):
                 return [
-                    .reconnecting(true),
+                    .connectionStatus(.retrying(attempt: attempt, of: total, delay: delay, reason: reason)),
                     .detail(RunNotices.retry(attempt: attempt, of: total, delay: delay, reason: reason))
                 ]
             case .waitingForNetwork: return [.waitingForNetwork]
+            case .connection(let activity):
+                return [Self.connectionUpdate(for: activity)]
             case .compacted(let summary, let usage):
                 return [.compactionFinished(.succeeded, text: summary, tokens: UsageTotals.compactionTokens(usage))]
             case .compactionFailed(let reason): return [.compactionFinished(.failed("failed"), text: reason)]
@@ -26,6 +47,19 @@ extension AgentConversation {
                 .hookRewroteRequest, .hookAddedContext, .hookTimedOut:
                 return RunNotices.hook(for: event).map { [.notice($0, isError: false)] } ?? []
             default: return update(for: event).map { [$0] } ?? []
+        }
+    }
+
+    private static func connectionUpdate(for activity: ConnectionActivity) -> ConversationUpdate {
+        switch activity {
+            case .connecting(let attempt, let total, let reason):
+                .connectionStatus(.connecting(attempt: attempt, of: total, reason: reason))
+            case .active:
+                .connectionStatus(.active)
+            case .offline(let reason):
+                .connectionStatus(.offline(reason: reason))
+            case .networkRestored(let attempt, let total):
+                .connectionStatus(.networkRestored(attempt: attempt, of: total))
         }
     }
 

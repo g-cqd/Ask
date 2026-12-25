@@ -14,6 +14,8 @@ extension ScreenController {
         state.abortArmedAt = nil
         state.abortArmedAction = nil
         state.running = true
+        state.statusNow = .now
+        state.connectionPhase = .idle
         state.statusSpinner = options.spinner.resolved()
         state.statusFrame = 0
         state.scrollback = 0

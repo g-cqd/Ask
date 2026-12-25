@@ -126,7 +126,6 @@ extension ProcessExtensionHook {
     static func runSubprocess(_ invocation: SubprocessInvocation) async -> Data? {
         _ = installSIGPIPEIgnore
         return await withCheckedContinuation { continuation in
-            let queue = DispatchQueue.global(qos: .userInitiated)
             let gate = Locked<CheckedContinuation<Data?, Never>?>(continuation)
             let finish: @Sendable (Data?) -> Void = { value in
                 let pending: CheckedContinuation<Data?, Never>? = gate.withLock { slot in
@@ -136,13 +135,12 @@ extension ProcessExtensionHook {
                 }
                 pending?.resume(returning: value)
             }
-            queue.async { executeSubprocess(invocation, on: queue, finish: finish) }
+            Thread.detachNewThread { executeSubprocess(invocation, finish: finish) }
         }
     }
 
     private static func executeSubprocess(
         _ invocation: SubprocessInvocation,
-        on queue: DispatchQueue,
         finish: @escaping @Sendable (Data?) -> Void
     ) {
         let proc = configuredProcess(invocation)
@@ -153,37 +151,36 @@ extension ProcessExtensionHook {
         proc.standardError = FileHandle.nullDevice
 
         let timedOut = Locked<Bool>(false)
-        let hardKiller = DispatchWorkItem { forceKillIfRunning(proc) }
-        let killer = DispatchWorkItem {
+        let timeoutTask = Task {
+            do { try await Task.sleep(for: .milliseconds(invocation.timeoutMs)) } catch { return }
             timedOut.withLock { $0 = true }
             if proc.isRunning { proc.terminate() }
-            queue.asyncAfter(deadline: .now() + .milliseconds(150), execute: hardKiller)
             finish(nil)
+            do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
+            forceKillIfRunning(proc)
         }
-        queue.asyncAfter(deadline: .now() + .milliseconds(invocation.timeoutMs), execute: killer)
 
         do {
             try proc.run()
-            queue.async {
-                defer { try? stdinPipe.fileHandleForWriting.close() }
-                try? stdinPipe.fileHandleForWriting.write(contentsOf: invocation.inputData)
+            let inputData = invocation.inputData
+            let writer = stdinPipe.fileHandleForWriting
+            Thread.detachNewThread {
+                defer { try? writer.close() }
+                try? writer.write(contentsOf: inputData)
             }
             guard let collected = readBoundedStdout(from: stdoutPipe.fileHandleForReading) else {
                 forceKillIfRunning(proc)
-                killer.cancel()
-                hardKiller.cancel()
+                timeoutTask.cancel()
                 proc.waitUntilExit()
                 finish(nil)
                 return
             }
             proc.waitUntilExit()
-            killer.cancel()
-            hardKiller.cancel()
+            timeoutTask.cancel()
             let didTimeout = timedOut.withLock { $0 }
             finish((!didTimeout && proc.terminationStatus == 0) ? collected : nil)
         } catch {
-            killer.cancel()
-            hardKiller.cancel()
+            timeoutTask.cancel()
             finish(nil)
         }
     }

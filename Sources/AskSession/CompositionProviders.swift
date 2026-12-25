@@ -185,7 +185,8 @@ func makeLoop(
             + extraHooks,
         // Offline, a failed request waits for the network instead of spending its retries (roadmap 0141).
         network: SystemNetworkPath(),
-        compactionProvider: localCompactionProvider(for: basalt)
+        compactionProvider: localCompactionProvider(for: basalt),
+        onConnectionReset: { transport.resetConnections() }
     )
 }
 

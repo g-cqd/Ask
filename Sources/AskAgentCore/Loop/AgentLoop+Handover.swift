@@ -29,22 +29,26 @@ extension AgentLoop {
         self = adopting(newer)
     }
 
-    /// Waits `delay` before a retry, or less when a change is offered meanwhile, so the retry goes to the new loop at once.
+    /// Waits `delay` before a retry, or less when a change is offered or the network route switches/restores meanwhile,
+    /// so the retry dials immediately instead of waiting out stale backoff.
     /// - Returns: whether a change is waiting to be taken.
     /// - Throws: ``AgentError/cancelled`` when the turn is stopped while waiting.
     func pause(for delay: Duration, handsOver: Bool) async throws(AgentError) -> Bool {
         let clock = clock
-        guard handsOver, let handover else {
+        let watchHandover = handsOver ? handover : nil
+        let watchNetwork = delay > RetryPolicy.fastReconnectDelay ? network : nil
+        guard watchHandover != nil || watchNetwork != nil else {
             do { try await clock.sleep(for: delay) } catch { throw .cancelled }
             return false
         }
         await withTaskGroup(of: Void.self) { group in
             group.addTask { try? await clock.sleep(for: delay) }
-            group.addTask { await handover.offered() }
+            if let watchHandover { group.addTask { await watchHandover.offered() } }
+            if let watchNetwork { group.addTask { await watchNetwork.waitForPathChange() } }
             await group.next()
             group.cancelAll()
         }
         guard !Task.isCancelled else { throw .cancelled }
-        return handover.isPending
+        return watchHandover?.isPending ?? false
     }
 }

@@ -5,6 +5,13 @@ internal import TerminalKitText
 // What each conversation update does to the screen; apart from ScreenController.swift to keep each file
 // under the 250-line ceiling and the type body under 200 lines.
 extension ScreenController {
+    /// Applies an initial batch of updates (such as session resume replay) and settles any
+    /// thinking clock left open if the screen is idle.
+    mutating func applyOpening(_ updates: [ConversationUpdate]) {
+        for update in updates { handle(update) }
+        if !state.running { state.transcript.finishThinking() }
+    }
+
     mutating func apply(_ update: ConversationUpdate) -> [Effect] {
         if update.showsTheModelIsBack { modelIsBack() }
         switch update {
@@ -15,6 +22,7 @@ extension ScreenController {
             case .pictureAttached, .promptPictures: applyPicture(update)
             case .assistantText(let text): state.transcript.addAssistantText(text)
             case .thinkingText(let text): state.transcript.addThinkingText(text)
+            case .thinkingFinished: state.transcript.finishThinking()
             case .toolStarted, .toolFinished: return applyTool(update)
             case .jobOutput(let job): state.transcript.updateJob(job)
             case .toolProgress(let id, let text): state.transcript.noteProgress(text, id: id)
@@ -56,7 +64,7 @@ extension ScreenController {
             case .asideStarted, .asideFinished: applyAside(update)
             case .threadStarted, .threadMerged: state.transcript.addThreadBlock(update)
             case .focusThread: break  // the lane's own: see ``deliver(_:)``
-            case .compacting, .compactionFinished, .reconnecting, .connectingMCP, .waitingForNetwork:
+            case .compacting, .compactionFinished, .reconnecting, .connectingMCP, .waitingForNetwork, .connectionStatus:
                 applyBackgroundWork(update)
             case .thread(let id, let inner): return applyThread(id, inner)
             case .runEnded: return runEnded()
@@ -158,6 +166,9 @@ extension ScreenController {
         // The last turn's spend was the previous conversation's (roadmap 0239): /new and /resume start without it.
         state.turnSpend = nil
         state.scrollback = 0
+        state.reconnecting = false
+        state.waitingForNetwork = false
+        state.connectionPhase = .idle
         // Another session's threads may reuse the same ids (`thread-1`, ...); clear per-session thread views and metadata so
         // restored history is never appended onto the previous session's thread transcript or stale label.
         history = PromptHistory()

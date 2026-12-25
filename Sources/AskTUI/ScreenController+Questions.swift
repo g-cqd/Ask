@@ -197,6 +197,7 @@ extension ScreenController {
         state.reconnecting = false
         state.connectingMCP = false
         state.waitingForNetwork = false
+        state.connectionPhase = .idle
         state.transcript.finishRunProgress()
         state.pendingApproval = nil
         // A question that goes unanswered is declined, so whoever waits on it is not left waiting (a sign-in's, roadmap 0067).

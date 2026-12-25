@@ -1,4 +1,6 @@
+// @dl:disable near-clone -- @Proof/@Spec formal contract attribute block shares macro syntax across verified kernels
 public import AskAI
+internal import Contracts
 
 /// A recorded session as the events that produced it, so a resumed conversation is shown by the same code that
 /// showed it live.
@@ -54,6 +56,22 @@ public enum SessionReplay {
         return steps
     }
 
+    /// Whether a recorded thinking block carries visible reasoning text to replay on screen.
+    /// Empty or whitespace-only thinking blocks (such as Gemini thought-signature carriers, ADR-0090)
+    /// stay in the session for wire re-encoding without creating an ongoing or empty UI block on resume.
+    @Proof(.realizes, .smt2("shouldReplayThinkingBlock"))
+    @Proof(.realizes, .tla("ReplayThinkingLifecycle!EmptyCarrierNeverShown"))
+    @Spec(
+        requires: ["hasVisibleContent >= 0", "hasVisibleContent <= 1"],
+        ensures: [
+            "implies(hasVisibleContent == 1, result)",
+            "implies(hasVisibleContent == 0, !result)"
+        ]
+    )
+    static func shouldReplayThinkingBlock(hasVisibleContent: Int) -> Bool {
+        hasVisibleContent == 1
+    }
+
     private static func replayed(
         _ payload: SessionPayload,
         calls: inout [(id: String, name: String, input: JSONObject)]
@@ -72,7 +90,11 @@ public enum SessionReplay {
                 for (index, block) in response.blocks.enumerated() {
                     switch block {
                         case .text(let text): steps.append(.event(.model(.textDelta(index: index, text))))
-                        case .thinking(let text, _): steps.append(.event(.model(.thinkingDelta(index: index, text))))
+                        case .thinking(let text, _):
+                            let visible = text.contains { !$0.isWhitespace } ? 1 : 0
+                            if shouldReplayThinkingBlock(hasVisibleContent: visible) {
+                                steps.append(.event(.model(.thinkingDelta(index: index, text))))
+                            }
                         case .toolCall(let id, let name, let input): calls.append((id, name, input))
                         default: break
                     }

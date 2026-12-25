@@ -63,6 +63,9 @@ public final class PrintRenderer: Sendable {
             case .waitingForNetwork:
                 endLine()
                 err("ask: the network is gone; waiting for it to come back.\n")
+            case .connection(.networkRestored):
+                endLine()
+                err("ask: the network is back; reconnecting.\n")
             case .continuedAfterDrop:
                 endLine()
                 err("ask: the connection dropped; asking the model to carry on from where it stopped.\n")

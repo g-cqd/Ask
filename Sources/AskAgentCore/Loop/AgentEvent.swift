@@ -21,6 +21,8 @@ public enum AgentEvent: Sendable, Equatable {
     case continuedAfterDrop
     /// A request failed with the network gone; the loop waits for it to come back before sending it again (roadmap 0141).
     case waitingForNetwork
+    /// Explicit connection lifecycle phase (dialing, active, offline with reason, or restored after offline).
+    case connection(ConnectionActivity)
     /// A summary of the conversation is being made, to compact it (roadmap 0099); `compacted` or `compactionFailed` follows.
     case compacting
     /// The conversation before the kept tail was replaced by `summary` in context; the session keeps it all.

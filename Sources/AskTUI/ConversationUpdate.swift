@@ -38,6 +38,8 @@ public enum ConversationUpdate: Sendable, Equatable {
     )
     /// More of the model's reasoning, shown as a block that starts folded.
     case thinkingText(String)
+    /// The current thinking block or response ended, closing any live thinking clock without waiting for another block.
+    case thinkingFinished
     /// The tool ended; `output` is what it returned, kept so the block can be opened. `replacements` is the count an edit
     /// reported, shown after its target.
     case toolFinished(
@@ -128,6 +130,8 @@ public enum ConversationUpdate: Sendable, Equatable {
     /// A request failed with the network gone, and ask waits for it to come back (roadmap 0141): the status bar says so until the next
     /// attempt, the model's answer or the run's end.
     case waitingForNetwork
+    /// Explicit connection lifecycle status (connecting, active, retry countdown + reason, offline + reason, network restored).
+    case connectionStatus(ConnectionStatusUpdate)
     /// A compaction began (true) or ended (false): the status bar says `Compacting...` meanwhile (roadmap 0099).
     case compacting(Bool)
     /// A compaction ended, with its summary or the reason it failed (roadmap 0105). It finishes the block `compacting(true)` started; with

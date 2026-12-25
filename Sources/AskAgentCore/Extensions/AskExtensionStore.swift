@@ -2,53 +2,6 @@ internal import AemiJSON
 internal import CryptoKit
 public import Foundation
 
-/// Persisted trust grant and per-extension settings values stored at `~/.config/ask/extensions/grants.json` (`0600`).
-public struct AskExtensionGrant: Codable, Equatable, Sendable {
-    public var id: String
-    /// SHA-256 hex digest of the extension executable at approval time (fail-closed if modified on disk).
-    public var pinnedExecutableSHA256: String
-    public var enabled: Bool
-    public var grantedScopes: Set<AskExtensionScope>
-    /// User-edited setting values keyed by `AskExtensionManifest.SettingField.key`.
-    public var settings: [String: String]
-
-    public init(
-        id: String,
-        pinnedExecutableSHA256: String,
-        enabled: Bool,
-        grantedScopes: Set<AskExtensionScope>,
-        settings: [String: String] = [:]
-    ) {
-        self.id = id
-        self.pinnedExecutableSHA256 = pinnedExecutableSHA256
-        self.enabled = enabled
-        self.grantedScopes = grantedScopes.union(AskExtensionScope.baselineSet)
-        self.settings = settings
-    }
-}
-
-/// Discovered extension on disk paired with its validated manifest, canonical executable URL, and live SHA-256.
-public struct DiscoveredAskExtension: Equatable, Sendable {
-    public var manifest: AskExtensionManifest
-    public var directoryURL: URL
-    public var executableURL: URL
-    public var executableSHA256: String
-
-    public var id: String { manifest.id }
-
-    public init(
-        manifest: AskExtensionManifest,
-        directoryURL: URL,
-        executableURL: URL,
-        executableSHA256: String
-    ) {
-        self.manifest = manifest
-        self.directoryURL = directoryURL
-        self.executableURL = executableURL
-        self.executableSHA256 = executableSHA256
-    }
-}
-
 /// Discovers extensions in `~/.config/ask/extensions/<id>/`, verifies executable containment & SHA-256 pins,
 /// and persists `0600` grants and per-extension setting values (cross-platform macOS + Linux).
 public struct AskExtensionStore: Sendable {

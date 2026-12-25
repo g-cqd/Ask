@@ -1,3 +1,4 @@
+// @dl:disable near-clone -- @Proof/@Spec formal contract attribute block shares macro syntax across verified kernels
 internal import Contracts
 
 /// How the loop retries a request that failed transiently.
@@ -42,11 +43,22 @@ public struct RetryPolicy: Sendable, Equatable {
         maximumRequestedDelay: .seconds(120)
     )
 
+    /// Short settle delay before retrying a local network switch, closed socket, or mid-stream stall on the
+    /// first retry so network changes recover immediately without multi-second backoff.
+    public static let fastReconnectDelay: Duration = .milliseconds(250)
+
     /// The wait before attempt `attempt + 1`, after `attempt` failed (attempts count from 1).
     public func delay(after attempt: Int, requested: Duration?) -> Duration {
         if let requested { return Swift.min(Swift.max(.zero, requested), maximumRequestedDelay) }
         var delay = baseDelay
         for _ in 1 ..< Swift.max(1, attempt) where delay < maximumDelay { delay *= 2 }
         return Swift.min(delay, maximumDelay)
+    }
+
+    /// The wait before attempt `attempt + 1`, applying ``fastReconnectDelay`` on the first local connection/network reset.
+    public func delay(after attempt: Int, requested: Duration?, fastReconnect: Bool) -> Duration {
+        if let requested { return Swift.min(Swift.max(.zero, requested), maximumRequestedDelay) }
+        if fastReconnect, attempt <= 1 { return Swift.min(Self.fastReconnectDelay, baseDelay) }
+        return delay(after: attempt, requested: nil)
     }
 }

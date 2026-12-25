@@ -7,9 +7,15 @@ extension AgentLoop {
         /// Too long for the window: `run` compacts the conversation and sends a shorter one.
         case overflow(String)
         /// Transient, and nothing of it reached the screen: wait, then send it again.
-        case retry(after: Duration, reason: String)
+        case retry(after: Duration, reason: String, resetConnections: Bool)
         /// Transient, after text was shown (roadmap 0141): wait, then keep what arrived and ask the model to carry on.
-        case carryOn(after: Duration, reason: String, partial: AssembledResponse)
+        case carryOn(
+            after: Duration,
+            nextAttempt: Int,
+            reason: String,
+            partial: AssembledResponse,
+            resetConnections: Bool
+        )
         /// End the request with this error.
         case fail(AgentError)
     }
@@ -32,12 +38,19 @@ extension AgentLoop {
         -> AssembledResponse?
     {
         var attempt = 1
+        var lastReason: String?
         while true {
             var assembler = ResponseAssembler()
             var shown = false
+            var sawEvent = false
+            events(.connection(.connecting(attempt: attempt, of: retry.maximumAttempts, reason: lastReason)))
             let failure: any Error
             do {
                 for try await event in provider.stream(request) {
+                    if !sawEvent {
+                        sawEvent = true
+                        events(.connection(.active))
+                    }
                     try assembler.apply(event)
                     shown = true
                     events(.model(event))
@@ -57,7 +70,13 @@ extension AgentLoop {
                 failure = error
             }
             let decided = outcome(of: failure, shown: shown, attempt: attempt, partial: assembler.partial())
-            switch try await recover(decided, attempt: &attempt, events: events, handsOver: handsOver) {
+            switch try await recover(
+                decided,
+                attempt: &attempt,
+                lastReason: &lastReason,
+                events: events,
+                handsOver: handsOver
+            ) {
                 case .carryOn(let partial): return partial
                 case .handOver: return nil
                 case .again: continue
@@ -79,25 +98,32 @@ extension AgentLoop {
     private func recover(
         _ decided: FailureOutcome,
         attempt: inout Int,
+        lastReason: inout String?,
         events: (AgentEvent) -> Void,
         handsOver: Bool
     ) async throws(AgentError) -> Recovery {
         switch decided {
             case .overflow(let reason): throw .contextOverflow(reason)
             case .fail(let error): throw error
-            case .carryOn(let delay, let reason, var partial):
-                if try await !waitedForNetwork(reason: reason, events: events) {
-                    events(.retrying(attempt: attempt + 1, of: retry.maximumAttempts, delay: delay, reason: reason))
-                    do { try await clock.sleep(for: delay) } catch { throw .cancelled }
+            case .carryOn(let delay, let nextAttempt, let reason, var partial, let resetConnections):
+                if resetConnections { onConnectionReset?() }
+                if try await !waitedForNetwork(reason: reason, nextAttempt: nextAttempt, events: events) {
+                    events(.retrying(attempt: nextAttempt, of: retry.maximumAttempts, delay: delay, reason: reason))
+                    _ = try await pause(for: delay, handsOver: false)
                 }
                 partial.stopReason = Self.droppedStopReason
                 return .carryOn(partial)
-            case .retry(let delay, let reason):
+            case .retry(let delay, let reason, let resetConnections):
+                if resetConnections { onConnectionReset?() }
                 // Offline, the wait is for the network, and costs no attempt: it is not the request that failed.
-                if try await waitedForNetwork(reason: reason, events: events) { return .again }
+                if try await waitedForNetwork(reason: reason, nextAttempt: attempt, events: events) {
+                    lastReason = "network restored"
+                    return .again
+                }
                 events(.retrying(attempt: attempt + 1, of: retry.maximumAttempts, delay: delay, reason: reason))
                 if try await pause(for: delay, handsOver: handsOver) { return .handOver }
                 attempt += 1
+                lastReason = reason
                 return .again
         }
     }
@@ -105,12 +131,17 @@ extension AgentLoop {
     /// With the network gone, waits for it to come back, up to ``networkWait``.
     /// - Returns: whether it waited, and the network is back; false when the network was there all along.
     /// - Throws: ``AgentError/cancelled`` when the turn is stopped while waiting, or the failure when the network does not come back.
-    private func waitedForNetwork(reason: String, events: (AgentEvent) -> Void) async throws(AgentError) -> Bool {
+    private func waitedForNetwork(reason: String, nextAttempt: Int, events: (AgentEvent) -> Void)
+        async throws(AgentError) -> Bool
+    {
         guard let network, await !network.isSatisfied() else { return false }
         events(.waitingForNetwork)
+        events(.connection(.offline(reason: reason)))
         let back = await network.waitUntilSatisfied(atMost: networkWait)
         guard !Task.isCancelled else { throw .cancelled }
         guard back else { throw .provider(reason) }
+        onConnectionReset?()
+        events(.connection(.networkRestored(attempt: nextAttempt, of: retry.maximumAttempts)))
         return true
     }
 
@@ -129,6 +160,7 @@ extension AgentLoop {
         let reason = String(describing: error)
         let failed = FailureOutcome.fail(.provider(reason))
         guard let advice, advice.isRetryable else { return failed }
+        let fast = advice.isFastReconnect
         // Text was shown: a second attempt would repeat it, so what arrived is kept and the model carries on (roadmap 0141). Only
         // reasoning shown is sent again whole, as if nothing had been.
         if shown, let partial {
@@ -137,14 +169,20 @@ extension AgentLoop {
                 return failed
             }
             return .carryOn(
-                after: retry.delay(after: drops, requested: advice.retryAfter),
+                after: retry.delay(after: drops, requested: advice.retryAfter, fastReconnect: fast),
+                nextAttempt: drops + 1,
                 reason: reason,
-                partial: partial
+                partial: partial,
+                resetConnections: fast
             )
         }
         guard RetryPolicy.hasRemainingRetryAttempt(attempt: attempt, maximumAttempts: retry.maximumAttempts) else {
             return failed
         }
-        return .retry(after: retry.delay(after: attempt, requested: advice.retryAfter), reason: reason)
+        return .retry(
+            after: retry.delay(after: attempt, requested: advice.retryAfter, fastReconnect: fast),
+            reason: reason,
+            resetConnections: fast
+        )
     }
 }

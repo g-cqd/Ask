@@ -27,4 +27,16 @@ extension ProviderStreamError: RetryAdvice {
         guard case .status(_, _, let seconds?) = self else { return nil }
         return .milliseconds(Int(seconds * 1_000))
     }
+
+    public var isFastReconnect: Bool {
+        switch self {
+            case .transport(let reason), .interrupted(let reason):
+                let lower = reason.lowercased()
+                let signals = [
+                    "network changed", "network offline", "connection closed", "connection reset", "stream stalled"
+                ]
+                return signals.contains { lower.contains($0) }
+            default: return false
+        }
+    }
 }

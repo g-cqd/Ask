@@ -23,6 +23,24 @@ theorem uncachedPromptTokens_spec (prompt : Int64) (cached : Int64) :
   unfold uncachedPromptTokens_pre uncachedPromptTokens_post uncachedPromptTokens
   bv_decide
 
+/-- Precondition of `AemiHTTPTransport.ClientPool.shouldRecyclePoolGeneration(requestGeneration:currentGeneration:)`. -/
+def shouldRecyclePoolGeneration_pre (requestGeneration : Int64) (currentGeneration : Int64) : Prop :=
+  (requestGeneration ≥ 1) ∧ (currentGeneration ≥ 1) ∧ (requestGeneration ≤ currentGeneration)
+
+/-- Postcondition of `AemiHTTPTransport.ClientPool.shouldRecyclePoolGeneration(requestGeneration:currentGeneration:)`. -/
+def shouldRecyclePoolGeneration_post (requestGeneration : Int64) (currentGeneration : Int64) (result : Bool) : Prop :=
+  ((requestGeneration = currentGeneration) → (result = true)) ∧ ((requestGeneration < currentGeneration) → (¬ (result = true)))
+
+/-- Executable Lean 4 model lifted from `AemiHTTPTransport.ClientPool.shouldRecyclePoolGeneration(requestGeneration:currentGeneration:)`. -/
+def shouldRecyclePoolGeneration (requestGeneration : Int64) (currentGeneration : Int64) : Bool :=
+  (decide (requestGeneration = currentGeneration))
+
+/-- Kernel-checked functional specification theorem for `AemiHTTPTransport.ClientPool.shouldRecyclePoolGeneration(requestGeneration:currentGeneration:)`. -/
+theorem shouldRecyclePoolGeneration_spec (requestGeneration : Int64) (currentGeneration : Int64) :
+    shouldRecyclePoolGeneration_pre requestGeneration currentGeneration → shouldRecyclePoolGeneration_post requestGeneration currentGeneration (shouldRecyclePoolGeneration requestGeneration currentGeneration) := by
+  unfold shouldRecyclePoolGeneration_pre shouldRecyclePoolGeneration_post shouldRecyclePoolGeneration
+  bv_decide
+
 /-- Precondition of `AemiHTTPTransport.HeadGate.headGateAcceptsResolution(stateTag:)`. -/
 def headGateAcceptsResolution_pre (stateTag : Int64) : Prop :=
   (stateTag ≥ 0) ∧ (stateTag ≤ 3)
@@ -39,6 +57,24 @@ def headGateAcceptsResolution (stateTag : Int64) : Bool :=
 theorem headGateAcceptsResolution_spec (stateTag : Int64) :
     headGateAcceptsResolution_pre stateTag → headGateAcceptsResolution_post stateTag (headGateAcceptsResolution stateTag) := by
   unfold headGateAcceptsResolution_pre headGateAcceptsResolution_post headGateAcceptsResolution
+  bv_decide
+
+/-- Precondition of `NetworkPathChange.classifyNetworkPathTransition(wasSatisfied:isSatisfied:primaryChanged:)`. -/
+def classifyNetworkPathTransition_pre (wasSatisfied : Int64) (isSatisfied : Int64) (primaryChanged : Int64) : Prop :=
+  (wasSatisfied ≥ 0) ∧ (wasSatisfied ≤ 1) ∧ (isSatisfied ≥ 0) ∧ (isSatisfied ≤ 1) ∧ (primaryChanged ≥ 0) ∧ (primaryChanged ≤ 1)
+
+/-- Postcondition of `NetworkPathChange.classifyNetworkPathTransition(wasSatisfied:isSatisfied:primaryChanged:)`. -/
+def classifyNetworkPathTransition_post (wasSatisfied : Int64) (isSatisfied : Int64) (primaryChanged : Int64) (result : Int64) : Prop :=
+  (result ≥ 0) ∧ (result ≤ 3) ∧ (((wasSatisfied = 1) ∧ (isSatisfied = 0)) → (result = 1)) ∧ (((wasSatisfied = 0) ∧ (isSatisfied = 1)) → (result = 2)) ∧ ((((wasSatisfied = 1) ∧ (isSatisfied = 1)) ∧ (primaryChanged = 1)) → (result = 3)) ∧ (((wasSatisfied = 0) ∧ (isSatisfied = 0)) → (result = 0)) ∧ ((((wasSatisfied = 1) ∧ (isSatisfied = 1)) ∧ (primaryChanged = 0)) → (result = 0))
+
+/-- Executable Lean 4 model lifted from `NetworkPathChange.classifyNetworkPathTransition(wasSatisfied:isSatisfied:primaryChanged:)`. -/
+def classifyNetworkPathTransition (wasSatisfied : Int64) (isSatisfied : Int64) (primaryChanged : Int64) : Int64 :=
+  if ((wasSatisfied = 1) ∧ (isSatisfied = 0)) then 1 else if ((wasSatisfied = 0) ∧ (isSatisfied = 1)) then 2 else if (((wasSatisfied = 1) ∧ (isSatisfied = 1)) ∧ (primaryChanged = 1)) then 3 else 0
+
+/-- Kernel-checked functional specification theorem for `NetworkPathChange.classifyNetworkPathTransition(wasSatisfied:isSatisfied:primaryChanged:)`. -/
+theorem classifyNetworkPathTransition_spec (wasSatisfied : Int64) (isSatisfied : Int64) (primaryChanged : Int64) :
+    classifyNetworkPathTransition_pre wasSatisfied isSatisfied primaryChanged → classifyNetworkPathTransition_post wasSatisfied isSatisfied primaryChanged (classifyNetworkPathTransition wasSatisfied isSatisfied primaryChanged) := by
+  unfold classifyNetworkPathTransition_pre classifyNetworkPathTransition_post classifyNetworkPathTransition
   bv_decide
 
 /-- Precondition of `ContextClearing.nextReasoningBound(previousReasoning:responseIndex:cut:contextCount:)`. -/
@@ -257,6 +293,24 @@ theorem promptHistoryAdmits_spec (isPersonOrigin : Int64) (isBlank : Int64) (isS
   unfold promptHistoryAdmits_pre promptHistoryAdmits_post promptHistoryAdmits
   bv_decide
 
+/-- Precondition of `SessionReplay.shouldReplayThinkingBlock(hasVisibleContent:)`. -/
+def shouldReplayThinkingBlock_pre (hasVisibleContent : Int64) : Prop :=
+  (hasVisibleContent ≥ 0) ∧ (hasVisibleContent ≤ 1)
+
+/-- Postcondition of `SessionReplay.shouldReplayThinkingBlock(hasVisibleContent:)`. -/
+def shouldReplayThinkingBlock_post (hasVisibleContent : Int64) (result : Bool) : Prop :=
+  ((hasVisibleContent = 1) → (result = true)) ∧ ((hasVisibleContent = 0) → (¬ (result = true)))
+
+/-- Executable Lean 4 model lifted from `SessionReplay.shouldReplayThinkingBlock(hasVisibleContent:)`. -/
+def shouldReplayThinkingBlock (hasVisibleContent : Int64) : Bool :=
+  (decide (hasVisibleContent = 1))
+
+/-- Kernel-checked functional specification theorem for `SessionReplay.shouldReplayThinkingBlock(hasVisibleContent:)`. -/
+theorem shouldReplayThinkingBlock_spec (hasVisibleContent : Int64) :
+    shouldReplayThinkingBlock_pre hasVisibleContent → shouldReplayThinkingBlock_post hasVisibleContent (shouldReplayThinkingBlock hasVisibleContent) := by
+  unfold shouldReplayThinkingBlock_pre shouldReplayThinkingBlock_post shouldReplayThinkingBlock
+  bv_decide
+
 /-- Precondition of `TaskPlanner.titleSplitCut(length:limit:lastSpace:)`. -/
 def titleSplitCut_pre (length : Int64) (limit : Int64) (lastSpace : Int64) : Prop :=
   (limit ≥ 1) ∧ (length > limit) ∧ (lastSpace ≥ 0) ∧ (lastSpace ≤ limit)
@@ -310,6 +364,14 @@ theorem canFoldSameRootOffers_spec (accountCount : Int64) (sameThinking : Int64)
     canFoldSameRootOffers_pre accountCount sameThinking sameWindow → canFoldSameRootOffers_post accountCount sameThinking sameWindow (canFoldSameRootOffers accountCount sameThinking sameWindow) := by
   unfold canFoldSameRootOffers_pre canFoldSameRootOffers_post canFoldSameRootOffers
   bv_decide
+
+/-- Precondition of `ConnectionStatus.connectionSilenceLevel(waitingForModel:quietSeconds:warnThreshold:stallThreshold:)`. -/
+def connectionSilenceLevel_pre (waitingForModel : Int64) (quietSeconds : Int64) (warnThreshold : Int64) (stallThreshold : Int64) : Prop :=
+  (waitingForModel ≥ 0) ∧ (waitingForModel ≤ 1) ∧ (quietSeconds ≥ 0) ∧ (warnThreshold ≥ 1) ∧ (stallThreshold > warnThreshold)
+
+/-- Postcondition of `ConnectionStatus.connectionSilenceLevel(waitingForModel:quietSeconds:warnThreshold:stallThreshold:)`. -/
+def connectionSilenceLevel_post (waitingForModel : Int64) (quietSeconds : Int64) (warnThreshold : Int64) (stallThreshold : Int64) (result : Int64) : Prop :=
+  (result ≥ 0) ∧ (result ≤ 2) ∧ ((waitingForModel = 0) → (result = 0)) ∧ (((waitingForModel = 1) ∧ (quietSeconds < warnThreshold)) → (result = 0)) ∧ ((((waitingForModel = 1) ∧ (quietSeconds ≥ warnThreshold)) ∧ (quietSeconds < stallThreshold)) → (result = 1)) ∧ (((waitingForModel = 1) ∧ (quietSeconds ≥ stallThreshold)) → (result = 2))
 
 /-- Precondition of `LaneRouting.targetLane(currentLane:commandScope:)`. -/
 def targetLane_pre (currentLane : Int64) (commandScope : Int64) : Prop :=
@@ -365,24 +427,6 @@ theorem statusOwnerThread_spec (laneKind : Int64) (threadID : Int64) (parentThre
   unfold statusOwnerThread_pre statusOwnerThread_post statusOwnerThread
   bv_decide
 
-/-- Precondition of `TranscriptMessageBlocks.classifyBlock(isIncomingMessage:isSummaryTool:isMessageTool:)`. -/
-def classifyBlock_pre (isIncomingMessage : Int64) (isSummaryTool : Int64) (isMessageTool : Int64) : Prop :=
-  (isIncomingMessage ≥ 0) ∧ (isIncomingMessage ≤ 1) ∧ (isSummaryTool ≥ 0) ∧ (isSummaryTool ≤ 1) ∧ (isMessageTool ≥ 0) ∧ (isMessageTool ≤ 1)
-
-/-- Postcondition of `TranscriptMessageBlocks.classifyBlock(isIncomingMessage:isSummaryTool:isMessageTool:)`. -/
-def classifyBlock_post (isIncomingMessage : Int64) (isSummaryTool : Int64) (isMessageTool : Int64) (result : Int64) : Prop :=
-  (result ≥ 0) ∧ (result ≤ 3) ∧ ((isIncomingMessage = 1) → (result = 1)) ∧ (((isIncomingMessage = 0) ∧ (isSummaryTool = 1)) → (result = 2)) ∧ ((((isIncomingMessage = 0) ∧ (isSummaryTool = 0)) ∧ (isMessageTool = 1)) → (result = 3)) ∧ ((((isIncomingMessage = 0) ∧ (isSummaryTool = 0)) ∧ (isMessageTool = 0)) → (result = 0))
-
-/-- Executable Lean 4 model lifted from `TranscriptMessageBlocks.classifyBlock(isIncomingMessage:isSummaryTool:isMessageTool:)`. -/
-def classifyBlock (isIncomingMessage : Int64) (isSummaryTool : Int64) (isMessageTool : Int64) : Int64 :=
-  if (isIncomingMessage = 1) then 1 else if (isSummaryTool = 1) then 2 else if (isMessageTool = 1) then 3 else 0
-
-/-- Kernel-checked functional specification theorem for `TranscriptMessageBlocks.classifyBlock(isIncomingMessage:isSummaryTool:isMessageTool:)`. -/
-theorem classifyBlock_spec (isIncomingMessage : Int64) (isSummaryTool : Int64) (isMessageTool : Int64) :
-    classifyBlock_pre isIncomingMessage isSummaryTool isMessageTool → classifyBlock_post isIncomingMessage isSummaryTool isMessageTool (classifyBlock isIncomingMessage isSummaryTool isMessageTool) := by
-  unfold classifyBlock_pre classifyBlock_post classifyBlock
-  bv_decide
-
 /-- Precondition of `TranscriptDisplayDeduplication.shouldSuppressRedundantFooter(headerShowsInfo:footerDuplicatesHeader:isError:)`. -/
 def shouldSuppressRedundantFooter_pre (headerShowsInfo : Int64) (footerDuplicatesHeader : Int64) (isError : Int64) : Prop :=
   (headerShowsInfo ≥ 0) ∧ (headerShowsInfo ≤ 1) ∧ (footerDuplicatesHeader ≥ 0) ∧ (footerDuplicatesHeader ≤ 1) ∧ (isError ≥ 0) ∧ (isError ≤ 1)
@@ -399,6 +443,24 @@ def shouldSuppressRedundantFooter (headerShowsInfo : Int64) (footerDuplicatesHea
 theorem shouldSuppressRedundantFooter_spec (headerShowsInfo : Int64) (footerDuplicatesHeader : Int64) (isError : Int64) :
     shouldSuppressRedundantFooter_pre headerShowsInfo footerDuplicatesHeader isError → shouldSuppressRedundantFooter_post headerShowsInfo footerDuplicatesHeader isError (shouldSuppressRedundantFooter headerShowsInfo footerDuplicatesHeader isError) := by
   unfold shouldSuppressRedundantFooter_pre shouldSuppressRedundantFooter_post shouldSuppressRedundantFooter
+  bv_decide
+
+/-- Precondition of `TranscriptMessageBlocks.classifyBlock(isIncomingMessage:isSummaryTool:isMessageTool:)`. -/
+def classifyBlock_pre (isIncomingMessage : Int64) (isSummaryTool : Int64) (isMessageTool : Int64) : Prop :=
+  (isIncomingMessage ≥ 0) ∧ (isIncomingMessage ≤ 1) ∧ (isSummaryTool ≥ 0) ∧ (isSummaryTool ≤ 1) ∧ (isMessageTool ≥ 0) ∧ (isMessageTool ≤ 1)
+
+/-- Postcondition of `TranscriptMessageBlocks.classifyBlock(isIncomingMessage:isSummaryTool:isMessageTool:)`. -/
+def classifyBlock_post (isIncomingMessage : Int64) (isSummaryTool : Int64) (isMessageTool : Int64) (result : Int64) : Prop :=
+  (result ≥ 0) ∧ (result ≤ 3) ∧ ((isIncomingMessage = 1) → (result = 1)) ∧ (((isIncomingMessage = 0) ∧ (isSummaryTool = 1)) → (result = 2)) ∧ ((((isIncomingMessage = 0) ∧ (isSummaryTool = 0)) ∧ (isMessageTool = 1)) → (result = 3)) ∧ ((((isIncomingMessage = 0) ∧ (isSummaryTool = 0)) ∧ (isMessageTool = 0)) → (result = 0))
+
+/-- Executable Lean 4 model lifted from `TranscriptMessageBlocks.classifyBlock(isIncomingMessage:isSummaryTool:isMessageTool:)`. -/
+def classifyBlock (isIncomingMessage : Int64) (isSummaryTool : Int64) (isMessageTool : Int64) : Int64 :=
+  if (isIncomingMessage = 1) then 1 else if (isSummaryTool = 1) then 2 else if (isMessageTool = 1) then 3 else 0
+
+/-- Kernel-checked functional specification theorem for `TranscriptMessageBlocks.classifyBlock(isIncomingMessage:isSummaryTool:isMessageTool:)`. -/
+theorem classifyBlock_spec (isIncomingMessage : Int64) (isSummaryTool : Int64) (isMessageTool : Int64) :
+    classifyBlock_pre isIncomingMessage isSummaryTool isMessageTool → classifyBlock_post isIncomingMessage isSummaryTool isMessageTool (classifyBlock isIncomingMessage isSummaryTool isMessageTool) := by
+  unfold classifyBlock_pre classifyBlock_post classifyBlock
   bv_decide
 
 /-- Precondition of `CodemodeLimiter.initialPlaces(_:)`. -/

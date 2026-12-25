@@ -40,13 +40,15 @@ extension ScreenComposer {
 
     /// The columns of the idle mark, which a click names (roadmap 0133); nil while anything else leads the line.
     static func markColumns(for state: ScreenState) -> Range<Int>? {
-        guard !(focusedWorks(state) || state.compacting || state.reconnecting) else { return nil }
+        guard !(focusedWorks(state) || state.compacting || state.reconnecting || state.waitingForNetwork) else {
+            return nil
+        }
         return 0 ..< UnicodeWidth.displayWidth(of: leadingMark(for: state).character)
     }
 
     /// Evaluates a stable per-operation spinner while running, or the sandbox-colored idle `!`.
     static func leadingMark(for state: ScreenState) -> StatusLeadingMark {
-        guard focusedWorks(state) || state.compacting || state.reconnecting else {
+        guard focusedWorks(state) || state.compacting || state.reconnecting || state.waitingForNetwork else {
             return StatusLeadingMark.idle(sandboxed: state.sandboxed, named: state.sandboxNoteShown)
         }
         let configured = state.transcript.spinnerStyle
@@ -56,9 +58,10 @@ extension ScreenComposer {
         let index = configured == .random ? (clock?.frame ?? state.statusFrame) : state.statusFrame
         let frame = frames.isEmpty ? "|" : frames[index % frames.count]
         if state.compacting { return StatusLeadingMark.compactingMark(frame: frame) }
+        if state.connectingMCP { return StatusLeadingMark.connectingMCPMark(frame: frame) }
+        if let connection = ConnectionStatus.leadingMark(for: state, frame: frame) { return connection }
         if state.waitingForNetwork { return StatusLeadingMark.offlineMark(frame: frame) }
         if state.reconnecting { return StatusLeadingMark.reconnectingMark(frame: frame) }
-        if state.connectingMCP { return StatusLeadingMark.connectingMCPMark(frame: frame) }
         return StatusLeadingMark.mark(running: focusedWorks(state), sandboxed: state.sandboxed, frame: frame)
     }
 

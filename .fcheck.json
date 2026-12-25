@@ -19,6 +19,8 @@
       "smt2:clampedLastLine",
       "smt2:clampedTimeoutMs",
       "smt2:classifyBlock",
+      "smt2:classifyNetworkPathTransition",
+      "smt2:connectionSilenceLevel",
       "smt2:deadlineMilliseconds",
       "smt2:droppedByteCount",
       "smt2:encodedSize",
@@ -38,6 +40,8 @@
       "smt2:peerInboxAdmit",
       "smt2:promptHistoryAdmits",
       "smt2:rawSuffixStart",
+      "smt2:shouldRecyclePoolGeneration",
+      "smt2:shouldReplayThinkingBlock",
       "smt2:shouldSuppressRedundantFooter",
       "smt2:statusOwnerThread",
       "smt2:targetLane",
@@ -63,6 +67,9 @@
       "tla:MCPFirstNeed!NoDoubleResume",
       "tla:MCPFirstNeed!NoLostWakeup",
       "tla:MCPFirstNeed!WaiterSettledInvariant",
+      "tla:ReplayThinkingLifecycle!EmptyCarrierNeverShown",
+      "tla:ReplayThinkingLifecycle!LiveProgressCleanAfterResponse",
+      "tla:ReplayThinkingLifecycle!ResumedTranscriptHasNoLiveThinking",
       "tla:ThreadLaneIsolation!ListIsolation",
       "tla:ThreadLaneIsolation!NoOrphanMainWakeup",
       "tla:ThreadMergeTree!BottomUpMergeOrder",
@@ -70,7 +77,9 @@
       "tla:ThreadMergeTree!WaiterReleasedWhenSettled",
       "tla:TransportHeadGate!ConnectionClosedIsRetryable",
       "tla:TransportHeadGate!EventualRecoveryOnFreshConnection",
-      "tla:TransportHeadGate!HeadGateSingleSettlement"
+      "tla:TransportHeadGate!HeadGateSingleSettlement",
+      "tla:TransportHeadGate!NetworkChangeAbortsStaleInFlight",
+      "tla:TransportHeadGate!NoZombieReuseAfterRecycle"
     ]
   }
 }
