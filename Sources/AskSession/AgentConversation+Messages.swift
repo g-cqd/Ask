@@ -88,7 +88,6 @@ extension AgentConversation {
             return .delivered(recipient, .woke)
         }
         if threads.steer(recipient.id, with: delivered) {
-            update(.thread(id: recipient.id, .systemPrompt(delivered)))
             return .delivered(recipient, .steered)
         }
         guard mayWake else {

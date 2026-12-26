@@ -206,7 +206,6 @@ extension AgentConversation {
             update(.submitPrompt(formatted))
         } else if threads.steer(target.id, with: formatted) {
             delivery = .steered
-            update(.thread(id: target.id, .systemPrompt(formatted)))
         } else {
             delivery = .woke
             update(.thread(id: target.id, .systemPrompt(formatted)))

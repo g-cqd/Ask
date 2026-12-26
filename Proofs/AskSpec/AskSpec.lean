@@ -481,6 +481,24 @@ theorem statusOwnerThread_spec (laneKind : Int64) (threadID : Int64) (parentThre
   unfold statusOwnerThread_pre statusOwnerThread_post statusOwnerThread
   bv_decide
 
+/-- Precondition of `Transcript.shouldMergeStreamDelta(targetKind:lastKind:lastThinkingLive:)`. -/
+def shouldMergeStreamDelta_pre (targetKind : Int64) (lastKind : Int64) (lastThinkingLive : Int64) : Prop :=
+  (targetKind ≥ 0) ∧ (targetKind ≤ 1) ∧ (lastKind ≥ 0) ∧ (lastKind ≤ 2) ∧ (lastThinkingLive ≥ 0) ∧ (lastThinkingLive ≤ 1)
+
+/-- Postcondition of `Transcript.shouldMergeStreamDelta(targetKind:lastKind:lastThinkingLive:)`. -/
+def shouldMergeStreamDelta_post (targetKind : Int64) (lastKind : Int64) (lastThinkingLive : Int64) (result : Bool) : Prop :=
+  (((targetKind = 0) ∧ (lastKind = 0)) → (result = true)) ∧ ((((targetKind = 1) ∧ (lastKind = 1)) ∧ (lastThinkingLive = 1)) → (result = true)) ∧ ((((targetKind = 1) ∧ (lastKind = 1)) ∧ (lastThinkingLive = 0)) → (¬ (result = true))) ∧ ((targetKind ≠ lastKind) → (¬ (result = true)))
+
+/-- Executable Lean 4 model lifted from `Transcript.shouldMergeStreamDelta(targetKind:lastKind:lastThinkingLive:)`. -/
+def shouldMergeStreamDelta (targetKind : Int64) (lastKind : Int64) (lastThinkingLive : Int64) : Bool :=
+  if ((targetKind = 0) ∧ (lastKind = 0)) then true else if (((targetKind = 1) ∧ (lastKind = 1)) ∧ (lastThinkingLive = 1)) then true else false
+
+/-- Kernel-checked functional specification theorem for `Transcript.shouldMergeStreamDelta(targetKind:lastKind:lastThinkingLive:)`. -/
+theorem shouldMergeStreamDelta_spec (targetKind : Int64) (lastKind : Int64) (lastThinkingLive : Int64) :
+    shouldMergeStreamDelta_pre targetKind lastKind lastThinkingLive → shouldMergeStreamDelta_post targetKind lastKind lastThinkingLive (shouldMergeStreamDelta targetKind lastKind lastThinkingLive) := by
+  unfold shouldMergeStreamDelta_pre shouldMergeStreamDelta_post shouldMergeStreamDelta
+  bv_decide
+
 /-- Precondition of `TranscriptDisplayDeduplication.shouldSuppressRedundantFooter(headerShowsInfo:footerDuplicatesHeader:isError:)`. -/
 def shouldSuppressRedundantFooter_pre (headerShowsInfo : Int64) (footerDuplicatesHeader : Int64) (isError : Int64) : Prop :=
   (headerShowsInfo ≥ 0) ∧ (headerShowsInfo ≤ 1) ∧ (footerDuplicatesHeader ≥ 0) ∧ (footerDuplicatesHeader ≤ 1) ∧ (isError ≥ 0) ∧ (isError ≤ 1)

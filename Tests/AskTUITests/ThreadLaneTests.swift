@@ -33,7 +33,7 @@ struct ThreadLaneTests {
     private func texts(_ transcript: Transcript) -> [String] {
         transcript.items.compactMap { item in
             switch item {
-                case .assistant(let text), .user(let text): text
+                case .assistant(let text), .user(let text), .queued(let text): text
                 default: nil
             }
         }

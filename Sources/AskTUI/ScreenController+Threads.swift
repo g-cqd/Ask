@@ -77,13 +77,20 @@ extension ScreenController {
     }
 
     /// What is typed in a thread's lane goes to the thread, shown in its conversation; nil outside one.
+    /// While the thread is actively working, the message is queued below the live thinking/reply block so it never
+    /// cuts the model's chain of thought or answer in two, and promotes when the thread accepts it.
     mutating func sendToThread(_ text: String, followUp: Bool = false) -> [Effect]? {
         guard let lane = state.lane, lane.isThread else { return nil }
         guard text.contains(where: { !$0.isWhitespace }) else {
             state.transcript.addNotice("Give a message after /follow-up.", isError: true)
             return []
         }
-        state.transcript.addUser(text)
+        let isActive = state.runners.first { $0.id == lane.id }?.state.isActive == true
+        if isActive {
+            state.transcript.addQueued(text)
+        } else {
+            state.transcript.addUser(text)
+        }
         showPictures(of: text)
         state.scrollback = 0
         return [followUp ? .followUpThread(id: lane.id, text: text) : .sendToThread(id: lane.id, text: text)]
@@ -106,6 +113,8 @@ extension ScreenController {
             case .systemPrompt(let text):
                 state.transcript.addPromptOrMessage(text)
                 threadSawInitialTask.insert(threadID)
+            case .promptAccepted(_, let text):
+                promoteThreadQueuedPrompt(text)
             // The thread's own questions, choice summaries, drafts, asides and compaction blocks stay in its lane.
             case .assistantText, .thinkingText, .thinkingFinished, .toolStarted, .toolFinished, .toolProgress,
                 .jobOutput, .notice, .choiceSummary, .detail, .fillDraft, .editDraft, .askApproval, .askQuestions,
@@ -118,11 +127,31 @@ extension ScreenController {
             // Its run's end takes away what it still asked.
             case .runEnded:
                 state.transcript.finishRunProgress()
+                state.transcript.finishQueuedProgress()
                 state.pendingApproval = nil
                 state.pendingQuestions = nil
             default: break
         }
         return []
+    }
+
+    /// Promotes a queued thread prompt in place (or below intervening work) when the thread loop accepts it,
+    /// or appends it as a prompt/message block when it arrived from another run while the thread was running.
+    private mutating func promoteThreadQueuedPrompt(_ text: String) {
+        let matchIndex =
+            state.transcript.items.firstIndex {
+                if case .queued(let queued) = $0 { return queued == text }
+                return false
+            }
+            ?? state.transcript.items.firstIndex {
+                if case .queued = $0 { return true }
+                return false
+            }
+        if let index = matchIndex, case .queued(let queued) = state.transcript.items[index] {
+            showSent(at: index, queued: queued, as: text)
+        } else {
+            state.transcript.addPromptOrMessage(text)
+        }
     }
 
     /// Finishes the thread's compaction block without disturbing main's `state.compacting` flag.

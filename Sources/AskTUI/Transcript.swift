@@ -111,24 +111,6 @@ public struct Transcript: Sendable, Equatable {
     /// Appends streamed assistant text, continuing the current assistant item when it is the last one.
     public mutating func addAssistantText(_ text: String) { stream(text, as: Item.assistant) }
 
-    /// Continues the last item when it is of the kind `make` makes, or starts one.
-    /// Streams `text` into the block being written. Messages queued meanwhile wait below it and do not cut it in two (owner,
-    /// 2026-11-26): the reply goes on in its block, above them.
-    private mutating func stream(_ text: String, as make: (String) -> Item) {
-        let last = items.lastIndex { if case .queued = $0 { false } else { true } }
-        switch (last.map { items[$0] }, make("")) {
-            case (.thinking(let existing)?, .thinking) where last.flatMap({ progress[$0]?.ended }) == nil,
-                (.assistant(let existing)?, .assistant):
-                guard let last else { return }
-                if last == items.count - 1 {
-                    replaceLast(make(existing + text))
-                } else {
-                    replace(at: last, with: make(existing + text))
-                }
-            default: append(make(text))
-        }
-    }
-
     public mutating func startTool(
         name: String,
         summary: String,
@@ -232,11 +214,6 @@ public struct Transcript: Sendable, Equatable {
         if case .thinking = item { progress[items.count - 1] = BlockProgress(at: .now, spinner: spinnerStyle) }
         revisions.append(bump())
         trimHistory()
-    }
-
-    private mutating func replaceLast(_ item: Item) {
-        items[items.count - 1] = item
-        revisions[revisions.count - 1] = bump()
     }
 
     mutating func bump() -> Int {

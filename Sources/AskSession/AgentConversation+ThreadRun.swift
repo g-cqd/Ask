@@ -42,6 +42,7 @@ extension AgentConversation {
             let leftover = threads.ended(name, as: outcome)
             update(.runners(threads.runners))
             if outcome != .stopped, !threads.isQuitting, !threads.isHeldTogether(name), let next = leftover.first {
+                update(.thread(id: name, .promptAccepted(id: next.id, text: next.text)))
                 self.runThread(name, next.text, images: next.images, update: update)
                 for extra in leftover.dropFirst() {
                     _ = threads.steer(name, with: extra.text, images: extra.images, delivery: extra.delivery)
