@@ -26,20 +26,21 @@ extension AgentConversation {
             }
             return
         }
-        let (updates, handOver): ([ConversationUpdate], Bool) = current.withLock { current in
+        let (effective, updates, handOver): (RunSettings, [ConversationUpdate], Bool) = current.withLock { current in
             current.shownError = nil
-            let updates = fresh.updates(replacing: current.settings)
-            let changed = fresh.differs(from: current.settings)
+            let effective = fresh.preservingKnownLimits(from: current.settings)
+            let updates = effective.updates(replacing: current.settings)
+            let changed = effective.differs(from: current.settings)
             if changed {
                 current.loop = nil
                 current.threadLoop = nil
                 current.subagentLoops = [:]
             }
-            current.settings = fresh
-            return (updates, changed && current.turnRunning)
+            current.settings = effective
+            return (effective, updates, changed && current.turnRunning)
         }
-        keepAwake.use(fresh.configuration.keepAwake.value, display: fresh.configuration.keepDisplayAwake.value)
-        jobs.keepFinished = fresh.configuration.jobs.value.limit
+        keepAwake.use(effective.configuration.keepAwake.value, display: effective.configuration.keepDisplayAwake.value)
+        jobs.keepFinished = effective.configuration.jobs.value.limit
         for item in updates { update(item) }
         // A turn running takes the change on its next request (roadmap 0113).
         if handOver {

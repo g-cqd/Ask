@@ -120,8 +120,7 @@ public enum ContextOccupancy {
         }
         let defaultCompact = contextWindow.map { window -> Int in
             let reply = Swift.max(1, Swift.min(maxOutputTokens ?? ContextBudget.defaultMaximumTokens, window / 4))
-            let margin = Swift.max(window / 10, 4_096)
-            return Swift.max(1, window - reply - margin)
+            return ContextBudget.safeCompactionLimit(window: window, reply: reply)
         }
         return ContextBudget(
             contextWindow: contextWindow,

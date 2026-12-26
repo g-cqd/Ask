@@ -94,51 +94,6 @@ enum ThinkingDiscovery {
         )
     }
 
-    /// The control for a native model with no cached descriptor: asks Anthropic for the list, which also fills the cache.
-    /// - Parameters:
-    ///   - level: the user's requested level.
-    ///   - model: the selected native model and connection.
-    ///   - environment: where credentials and the endpoint are read.
-    ///   - maximumTokens: the request's output ceiling, which a legacy token budget must leave room within.
-    /// - Returns: the control, or nil when the model needs none.
-    /// - Throws: a catalog or authorization error, or a ``ThinkingError`` when the model lacks the level.
-    static func lookup(
-        _ level: ThinkingLevel,
-        model: ResolvedModel,
-        environment: [String: String],
-        maximumTokens: Int
-    ) async throws -> ThinkingControl? {
-        // An Antigravity family: the account's list, downloaded now and cached for the next run, names its variants; a list that cannot
-        // be had sends the family's own name, whose refusal then says so.
-        if model.provider == .agy {
-            let listing = try? await ModelDiscovery.agy(environment: environment, connection: model.connection)
-                .refreshed(now: Date().timeIntervalSince1970)
-            let descriptor = listing?.snapshot.models.first { $0.id == model.model }
-            guard level != .providerDefault else {
-                return try? ThinkingControl.select(
-                    level,
-                    model: model,
-                    descriptor: descriptor,
-                    maximumTokens: maximumTokens
-                )
-            }
-            return try ThinkingControl.select(level, model: model, descriptor: descriptor, maximumTokens: maximumTokens)
-        }
-        let catalog = AnthropicModelDiscovery.catalog(environment: environment, connection: model.connection)
-        // The provider's default asked for nothing: a list that cannot be had leaves it as it was, rather than failing the request.
-        guard level != .providerDefault else {
-            let snapshot = try? await catalog.models(now: Date().timeIntervalSince1970)
-            return ThinkingControl.providerDefault(descriptor: snapshot?.models.first { $0.id == model.model })
-        }
-        let snapshot = try await catalog.models(now: Date().timeIntervalSince1970)
-        return try ThinkingControl.select(
-            level,
-            model: model,
-            descriptor: snapshot.models.first { $0.id == model.model },
-            maximumTokens: maximumTokens
-        )
-    }
-
     /// The model's catalog entry: the cached one, else one downloaded now. For a list the person is looking at, which may wait; a run's start
     /// never does (``resolve(_:model:environment:)`` reads the cache only).
     static func descriptor(for model: ResolvedModel, environment: [String: String]) async -> CatalogModel? {

@@ -51,23 +51,26 @@ public struct ProviderModelCatalog: Sendable {
         self.resolveHeaders = resolveHeaders
     }
 
-    /// A fresh cached list, without a network.
-    /// - Parameter now: wall time in seconds since 1970.
-    /// - Returns: nil when there is no cache, it is a day old, or it describes another endpoint.
+    /// A cached list, without a network.
+    /// - Parameters:
+    ///   - now: wall time in seconds since 1970.
+    ///   - allowStale: when true, accepts an expired scope-matched cache so known model limits survive 24h TTL boundaries.
+    /// - Returns: nil when there is no cache, it is expired (unless `allowStale`), or it describes another endpoint.
     /// - Throws: ``ModelCatalogError/cache(path:)`` for a cache that cannot be read; nothing is rewritten.
-    public func cached(now: Double) throws -> CatalogSnapshot? {
-        guard let models = try cache?.load(scope: scope, now: now) else { return nil }
+    public func cached(now: Double, allowStale: Bool = false) throws -> CatalogSnapshot? {
+        guard let models = try cache?.load(scope: scope, now: now, allowStale: allowStale) else { return nil }
         return CatalogSnapshot(models: models, notices: [])
     }
 
-    /// One model's entry in a fresh cached list, without a network or decoding the other model descriptors.
+    /// One model's entry in a cached list, without a network or decoding the other model descriptors.
     /// - Parameters:
     ///   - id: the model's id, as the provider lists it.
     ///   - now: wall time in seconds since 1970.
-    /// - Returns: nil when there is no fresh cache or it does not list `id`.
+    ///   - allowStale: when true, accepts an expired scope-matched cache so known model limits survive 24h TTL boundaries.
+    /// - Returns: nil when there is no matching cache or it does not list `id`.
     /// - Throws: ``ModelCatalogError/cache(path:)`` for a cache that cannot be read; nothing is rewritten.
-    public func cachedModel(_ id: String, now: Double) throws -> CatalogModel? {
-        try cache?.model(id, scope: scope, now: now)
+    public func cachedModel(_ id: String, now: Double, allowStale: Bool = false) throws -> CatalogModel? {
+        try cache?.model(id, scope: scope, now: now, allowStale: allowStale)
     }
 
     /// The provider's list, downloading when the cache misses or `refresh` is true.

@@ -35,7 +35,7 @@ extension ModelDiscovery {
         do {
             guard
                 let cached = try codex(environment: environment, connection: initial.connection)
-                    .cached(now: Date().timeIntervalSince1970)
+                    .cached(now: Date().timeIntervalSince1970, allowStale: true)
             else {
                 return (initial, notices + announcement(initial))
             }
@@ -74,7 +74,7 @@ extension ModelDiscovery {
         let listed: CatalogModel?
         do {
             listed = try AnthropicModelDiscovery.catalog(environment: environment, connection: initial.connection)
-                .cachedModel(initial.model, now: Date().timeIntervalSince1970)
+                .cachedModel(initial.model, now: Date().timeIntervalSince1970, allowStale: true)
         } catch { return (initial, notices + ["Model list not used: \(error)"] + announcement(initial)) }
         let chosen = ThinkingDiscovery.withNativeLimits(initial, descriptor: listed)
         return (chosen, notices + announcement(chosen))
@@ -123,14 +123,26 @@ extension ModelDiscovery {
             case .basalt: (initial, notices)
             case .agy:
                 try withListedLimits(initial, resolve: resolve, notices: notices) {
-                    try agy(environment: environment, connection: initial.connection)
-                        .cachedModel(initial.model, now: Date().timeIntervalSince1970)
+                    let catalog = agy(environment: environment, connection: initial.connection)
+                    let now = Date().timeIntervalSince1970
+                    if let direct = try catalog.cachedModel(initial.model, now: now, allowStale: true) {
+                        return direct
+                    }
+                    let base = AgyRequestEncoder.familyBase(of: initial.model)
+                    guard base != initial.model,
+                        let family = try catalog.cachedModel(base, now: now, allowStale: true)
+                    else { return nil }
+                    return CatalogModel(
+                        id: initial.model,
+                        contextWindow: family.contextWindow,
+                        maxOutputTokens: family.maxOutputTokens
+                    )
                 }
             case .codex: withCodexLimits(initial, environment: environment, resolve: resolve, notices: notices)
             default:
                 try withListedLimits(initial, resolve: resolve, notices: notices) {
                     try ProviderModelDiscovery.catalog(for: initial, environment: environment)?
-                        .cachedModel(initial.model, now: Date().timeIntervalSince1970)
+                        .cachedModel(initial.model, now: Date().timeIntervalSince1970, allowStale: true)
                 }
         }
     }

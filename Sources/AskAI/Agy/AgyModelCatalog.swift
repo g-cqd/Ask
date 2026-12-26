@@ -1,3 +1,4 @@
+// @dl:disable structural-clone -- independent provider catalogs expose parallel cached/cachedModel APIs
 public import Foundation
 
 /// The Antigravity account's model list, kept in a cache bound to the project it was requested for.
@@ -32,24 +33,27 @@ public struct AgyModelCatalog: Sendable {
         self.access = access
     }
 
-    /// A fresh cached list for the stored sign-in's project, without a network, a refresh or a write.
-    /// - Parameter now: wall time in seconds since 1970.
-    /// - Returns: nil when signed out, not yet onboarded, or without a matching fresh cache.
+    /// A cached list for the stored sign-in's project, without a network, a refresh or a write.
+    /// - Parameters:
+    ///   - now: wall time in seconds since 1970.
+    ///   - allowStale: when true, accepts an expired scope-matched cache so known model limits survive 24h TTL boundaries.
+    /// - Returns: nil when signed out, not yet onboarded, or without a matching cache.
     /// - Throws: a credential-file or cache error.
-    public func cached(now: Double) throws -> CatalogSnapshot? {
+    public func cached(now: Double, allowStale: Bool = false) throws -> CatalogSnapshot? {
         guard let scope = try storedScope() else { return nil }
-        return try cache.load(scope: scope, now: now).map { CatalogSnapshot(models: $0) }
+        return try cache.load(scope: scope, now: now, allowStale: allowStale).map { CatalogSnapshot(models: $0) }
     }
 
-    /// One model of a fresh cached list, decoding no other.
+    /// One model of a cached list, decoding no other.
     /// - Parameters:
     ///   - id: the model's id, exactly as the server lists it.
     ///   - now: wall time in seconds since 1970.
-    /// - Returns: nil when there is no matching fresh cache or it does not list `id`.
+    ///   - allowStale: when true, accepts an expired scope-matched cache so known model limits survive 24h TTL boundaries.
+    /// - Returns: nil when there is no matching cache or it does not list `id`.
     /// - Throws: a credential-file or cache error.
-    public func cachedModel(_ id: String, now: Double) throws -> CatalogModel? {
+    public func cachedModel(_ id: String, now: Double, allowStale: Bool = false) throws -> CatalogModel? {
         guard let scope = try storedScope() else { return nil }
-        return try cache.model(id, scope: scope, now: now)
+        return try cache.model(id, scope: scope, now: now, allowStale: allowStale)
     }
 
     /// Downloads the list and keeps it.

@@ -2,6 +2,7 @@
 /// 250-line ceiling.
 
 internal import AemiJSON
+internal import AemiKernel
 internal import AskAI
 internal import AskAgentCore
 internal import AskApple
@@ -169,25 +170,47 @@ func makeLoop(
         startSubagent: startSubagent,
         messenger: messenger
     )
+    let hooks =
+        checkHooks(run.configuration.hooks.value, tools: tools, context: context, reportEvent: reportEvent)
+        + AskExtensionStore(configDirectory: askConfigDirectory()).activeHooks(workingDirectory: run.workspace)
+        + extraHooks
+    return assembleLoop(
+        run: run,
+        agent: agent,
+        tools: tools,
+        context: context,
+        hooks: hooks,
+        transport: transport
+    )
+}
+
+private func assembleLoop(
+    run: RunSettings,
+    agent: AgentSettings,
+    tools: ToolRegistry,
+    context: ToolContext,
+    hooks: [any AgentHook],
+    transport: any HTTPTransport
+) -> AgentLoop {
     let basalt = run.configuration.basalt.value
+    let sink = Lock<(@Sendable (Int) -> Void)?>(nil)
     let primary = deferringThinking(
         makeProvider(run.model, transport: transport, basalt: basalt),
         run: run,
         limit: agent.maximumTokens
-    )
-    return AgentLoop(
+    ) { window in sink.withLock { $0 }?(window) }
+    let loop = AgentLoop(
         provider: primary,
         tools: tools,
         settings: agent,
         context: context,
-        hooks: checkHooks(run.configuration.hooks.value, tools: tools, context: context, reportEvent: reportEvent)
-            + AskExtensionStore(configDirectory: askConfigDirectory()).activeHooks(workingDirectory: run.workspace)
-            + extraHooks,
-        // Offline, a failed request waits for the network instead of spending its retries (roadmap 0141).
+        hooks: hooks,
         network: SystemNetworkPath(),
         compactionProvider: localCompactionProvider(for: basalt),
         onConnectionReset: { transport.resetConnections() }
     )
+    sink.withLock { $0 = { loop.learnContextWindow($0) } }
+    return loop
 }
 
 /// Filters `offered` by a definition's optional allowlist and explicit deny list.

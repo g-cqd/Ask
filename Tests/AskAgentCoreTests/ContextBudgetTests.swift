@@ -63,4 +63,39 @@ struct ContextBudgetTests {
         #expect((budget.compactAtTokens ?? 0) >= 1)
         #expect(budget.keepRecentBytes >= 1)
     }
+
+    @Test func `1M window with 262k output limit honors 75 percent standard compaction without clamping to 65 percent`()
+    {
+        let neonWindow = 1_048_576
+        let neonMaxOutput = 262_144
+        let standardRequested = CompactionThreshold.standard.tokens(window: neonWindow)
+        #expect(standardRequested == 786_432)
+
+        let budget = ContextBudget(
+            contextWindow: neonWindow,
+            maxOutputTokens: neonMaxOutput,
+            requestedCompactAt: standardRequested
+        )
+        #expect(budget.maximumTokens == 262_144)
+        #expect(budget.compactAtTokens == 786_432)
+        #expect(ContextBudget.safeCompactionLimit(window: neonWindow, reply: neonMaxOutput) == 950_272)
+    }
+
+    @Test func `learning the context window upgrades a nil-window loop from 150k fallback to full share budget`() {
+        var settings = AgentSettings(
+            model: "gemini-4-neon",
+            maximumTokens: 16_384,
+            systemPrompt: [],
+            maximumTurns: 4,
+            compactAtTokens: AgentSettings.defaultCompactAtTokens
+        )
+        settings.compactAtShare = 75
+        settings.contextWindow = nil
+
+        let before = AgentLoop.budget(for: settings, window: nil)
+        #expect(before.compactAtTokens == 150_000)
+
+        let after = AgentLoop.budget(for: settings, window: 1_048_576)
+        #expect(after.compactAtTokens == 786_432)
+    }
 }

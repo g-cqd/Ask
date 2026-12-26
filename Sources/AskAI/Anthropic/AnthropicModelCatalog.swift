@@ -44,25 +44,29 @@ public struct AnthropicModelCatalog: Sendable {
         self.cachedAuthorization = cachedAuthorization
     }
 
-    /// A fresh complete snapshot for the current authorization, without refreshing or repairing anything.
-    /// - Parameter now: wall time in seconds since 1970.
-    /// - Returns: nil when no matching fresh cache or authorization exists.
+    /// A cached snapshot for the current authorization, without refreshing or repairing anything.
+    /// - Parameters:
+    ///   - now: wall time in seconds since 1970.
+    ///   - allowStale: when true, accepts an expired scope-matched cache so known model limits survive 24h TTL boundaries.
+    /// - Returns: nil when no matching cache or authorization exists.
     /// - Throws: a cache or authorization-reader error.
-    public func cached(now: Double) throws -> CatalogSnapshot? {
+    public func cached(now: Double, allowStale: Bool = false) throws -> CatalogSnapshot? {
         guard let (file, scope) = try cachedScope(now: now) else { return nil }
-        return try file.load(scope: scope, now: now).map { CatalogSnapshot(models: $0, notices: []) }
+        return try file.load(scope: scope, now: now, allowStale: allowStale)
+            .map { CatalogSnapshot(models: $0, notices: []) }
     }
 
-    /// The selected descriptor from a fresh complete cache, without decoding other descriptors.
+    /// The selected descriptor from a cached catalog, without decoding other descriptors.
     /// - Parameters:
     ///   - id: the exact model id.
     ///   - now: wall time in seconds since 1970.
+    ///   - allowStale: when true, accepts an expired scope-matched cache so known model limits survive 24h TTL boundaries.
     /// - Returns: nil when not cached for the current authorization.
     /// - Throws: a cache or authorization-reader error.
-    public func cachedModel(_ id: String, now: Double) throws -> CatalogModel? {
+    public func cachedModel(_ id: String, now: Double, allowStale: Bool = false) throws -> CatalogModel? {
         guard let (file, scope) = try cachedScope(now: now) else { return nil }
         // @dl:accept -- lookup/snapshot shape only: native scope reads current authorization, not key presence; reusable cache policy is already shared
-        return try file.model(id, scope: scope, now: now)
+        return try file.model(id, scope: scope, now: now, allowStale: allowStale)
     }
 
     /// A model list, downloading when needed. Partial pages remain usable but never replace the cache.

@@ -10,6 +10,7 @@
       "verify": true
     },
     "require": [
+      "smt2:acceptsCacheAge",
       "smt2:adjustedOccupancyTokens",
       "smt2:admitsExecution",
       "smt2:authorizesDecision",
@@ -38,8 +39,10 @@
       "smt2:nextReasoningBound",
       "smt2:nextRingIndex",
       "smt2:peerInboxAdmit",
+      "smt2:preservedModelLimit",
       "smt2:promptHistoryAdmits",
       "smt2:rawSuffixStart",
+      "smt2:safeCompactionLimit",
       "smt2:shouldRecyclePoolGeneration",
       "smt2:shouldReplayThinkingBlock",
       "smt2:shouldSuppressRedundantFooter",
@@ -67,6 +70,9 @@
       "tla:MCPFirstNeed!NoDoubleResume",
       "tla:MCPFirstNeed!NoLostWakeup",
       "tla:MCPFirstNeed!WaiterSettledInvariant",
+      "tla:ModelLimitPersistence!FreshCacheAlwaysFullBudget",
+      "tla:ModelLimitPersistence!NoPremature150kAmnesia",
+      "tla:ModelLimitPersistence!StaleCachePreservesKnownWindow",
       "tla:ReplayThinkingLifecycle!EmptyCarrierNeverShown",
       "tla:ReplayThinkingLifecycle!LiveProgressCleanAfterResponse",
       "tla:ReplayThinkingLifecycle!ResumedTranscriptHasNoLiveThinking",

@@ -21,13 +21,15 @@ public struct CodexModelCatalog: Sendable {
         self.versions = versions
     }
 
-    /// A fresh local snapshot for the current account, without refreshing tokens or using a network.
-    /// - Parameter now: wall time in seconds since 1970.
-    /// - Returns: nil when signed out or without a matching fresh cache.
+    /// A local snapshot for the current account, without refreshing tokens or using a network.
+    /// - Parameters:
+    ///   - now: wall time in seconds since 1970.
+    ///   - allowStale: when true, accepts an expired scope-matched cache so known model limits survive 24h TTL boundaries.
+    /// - Returns: nil when signed out or without a matching cache.
     /// - Throws: a credential-file or cache error; nothing is rewritten.
-    public func cached(now: Double) throws -> CatalogSnapshot? {
+    public func cached(now: Double, allowStale: Bool = false) throws -> CatalogSnapshot? {
         guard let current = try credentials.loadCodex(connection: connection),
-            let models = try cache.load(scope: scope(for: current), now: now)
+            let models = try cache.load(scope: scope(for: current), now: now, allowStale: allowStale)
         else { return nil }
         // @dl:accept -- the cache return shape is shared, but Codex must load its account identity before naming its scope; key-based discovery has no credential-owner read
         return CatalogSnapshot(models: models, notices: [])

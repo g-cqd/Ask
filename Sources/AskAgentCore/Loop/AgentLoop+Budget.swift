@@ -1,4 +1,5 @@
 internal import AskAI
+internal import Contracts
 
 extension AgentLoop {
     /// How many times in a row the window may fill and be compacted before the run stops: a compaction that cannot
@@ -30,6 +31,13 @@ extension AgentLoop {
             keepRecentBytes: Swift.min(configured.keepRecentBytes, fitted.keepRecentBytes),
             toolOutputBytes: [configured.toolOutputBytes, fitted.toolOutputBytes].compactMap(\.self).min()
         )
+    }
+
+    /// Records a discovered context window (such as from a deferred catalog lookup) on the shared loop state,
+    /// so an active loop that started without a cached window immediately adopts the model's full compaction budget.
+    @Proof(.realizes, .tla("ModelLimitPersistence!FreshCacheAlwaysFullBudget"))
+    public func learnContextWindow(_ tokens: Int) {
+        learnedWindow.learn(tokens)
     }
 
     /// The tokens a response's context held: its prompt, read from cache or not, plus its reply.

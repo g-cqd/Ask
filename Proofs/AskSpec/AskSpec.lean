@@ -5,6 +5,24 @@ set_option linter.unusedVariables false
 
 namespace AskSpec
 
+/-- Precondition of `ModelCatalogFile.acceptsCacheAge(ageSeconds:maxAgeSeconds:allowStale:)`. -/
+def acceptsCacheAge_pre (ageSeconds : Int64) (maxAgeSeconds : Int64) (allowStale : Int64) : Prop :=
+  (maxAgeSeconds ≥ 1) ∧ (allowStale ≥ 0) ∧ (allowStale ≤ 1)
+
+/-- Postcondition of `ModelCatalogFile.acceptsCacheAge(ageSeconds:maxAgeSeconds:allowStale:)`. -/
+def acceptsCacheAge_post (ageSeconds : Int64) (maxAgeSeconds : Int64) (allowStale : Int64) (result : Bool) : Prop :=
+  ((ageSeconds < 0) → (¬ (result = true))) ∧ (((ageSeconds ≥ 0) ∧ (allowStale = 1)) → (result = true)) ∧ ((((ageSeconds ≥ 0) ∧ (ageSeconds < maxAgeSeconds)) ∧ (allowStale = 0)) → (result = true)) ∧ (((ageSeconds ≥ maxAgeSeconds) ∧ (allowStale = 0)) → (¬ (result = true)))
+
+/-- Executable Lean 4 model lifted from `ModelCatalogFile.acceptsCacheAge(ageSeconds:maxAgeSeconds:allowStale:)`. -/
+def acceptsCacheAge (ageSeconds : Int64) (maxAgeSeconds : Int64) (allowStale : Int64) : Bool :=
+  if (ageSeconds < 0) then false else if (allowStale = 1) then true else (decide (ageSeconds < maxAgeSeconds))
+
+/-- Kernel-checked functional specification theorem for `ModelCatalogFile.acceptsCacheAge(ageSeconds:maxAgeSeconds:allowStale:)`. -/
+theorem acceptsCacheAge_spec (ageSeconds : Int64) (maxAgeSeconds : Int64) (allowStale : Int64) :
+    acceptsCacheAge_pre ageSeconds maxAgeSeconds allowStale → acceptsCacheAge_post ageSeconds maxAgeSeconds allowStale (acceptsCacheAge ageSeconds maxAgeSeconds allowStale) := by
+  unfold acceptsCacheAge_pre acceptsCacheAge_post acceptsCacheAge
+  bv_decide
+
 /-- Precondition of `TokenUsage.uncachedPromptTokens(prompt:cached:)`. -/
 def uncachedPromptTokens_pre (prompt : Int64) (cached : Int64) : Prop :=
   (prompt ≥ 0) ∧ (prompt ≤ 1_000_000_000) ∧ (cached ≥ 0) ∧ (cached ≤ 1_000_000_000)
@@ -185,6 +203,24 @@ theorem nextKeepBudget_spec (keep : Int64) :
   unfold nextKeepBudget_pre nextKeepBudget_post nextKeepBudget
   bv_decide
 
+/-- Precondition of `ContextBudget.safeCompactionLimit(window:reply:)`. -/
+def safeCompactionLimit_pre (window : Int64) (reply : Int64) : Prop :=
+  (window ≥ 1) ∧ (window ≤ 100_000_000) ∧ (reply ≥ 1) ∧ (reply ≤ window)
+
+/-- Postcondition of `ContextBudget.safeCompactionLimit(window:reply:)`. -/
+def safeCompactionLimit_post (window : Int64) (reply : Int64) (result : Int64) : Prop :=
+  (result ≥ 1) ∧ (result ≤ window) ∧ ((window > 98_304) → (result ≥ (window - 98_304))) ∧ ((window > 98_304) → (result < window))
+
+/-- Executable Lean 4 model lifted from `ContextBudget.safeCompactionLimit(window:reply:)`. -/
+def safeCompactionLimit (window : Int64) (reply : Int64) : Int64 :=
+  let replyReserve := (if (reply < 32_768) then reply else 32_768); let tenth := (window / 10); let flooredMargin := (if (tenth > 4_096) then tenth else 4_096); let margin := (if (flooredMargin < 65_536) then flooredMargin else 65_536); let available := ((window - replyReserve) - margin); (if (available > 1) then available else 1)
+
+/-- Kernel-checked functional specification theorem for `ContextBudget.safeCompactionLimit(window:reply:)`. -/
+theorem safeCompactionLimit_spec (window : Int64) (reply : Int64) :
+    safeCompactionLimit_pre window reply → safeCompactionLimit_post window reply (safeCompactionLimit window reply) := by
+  unfold safeCompactionLimit_pre safeCompactionLimit_post safeCompactionLimit
+  bv_decide
+
 /-- Precondition of `RetryPolicy.hasRemainingRetryAttempt(attempt:maximumAttempts:)`. -/
 def hasRemainingRetryAttempt_pre (attempt : Int64) (maximumAttempts : Int64) : Prop :=
   (attempt ≥ 1) ∧ (maximumAttempts ≥ 1)
@@ -363,6 +399,24 @@ def canFoldSameRootOffers (accountCount : Int64) (sameThinking : Int64) (sameWin
 theorem canFoldSameRootOffers_spec (accountCount : Int64) (sameThinking : Int64) (sameWindow : Int64) :
     canFoldSameRootOffers_pre accountCount sameThinking sameWindow → canFoldSameRootOffers_post accountCount sameThinking sameWindow (canFoldSameRootOffers accountCount sameThinking sameWindow) := by
   unfold canFoldSameRootOffers_pre canFoldSameRootOffers_post canFoldSameRootOffers
+  bv_decide
+
+/-- Precondition of `RunSettings.preservedModelLimit(fresh:previous:sameModel:)`. -/
+def preservedModelLimit_pre (fresh : Int64) (previous : Int64) (sameModel : Int64) : Prop :=
+  (fresh ≥ 0) ∧ (previous ≥ 0) ∧ (sameModel ≥ 0) ∧ (sameModel ≤ 1)
+
+/-- Postcondition of `RunSettings.preservedModelLimit(fresh:previous:sameModel:)`. -/
+def preservedModelLimit_post (fresh : Int64) (previous : Int64) (sameModel : Int64) (result : Int64) : Prop :=
+  ((fresh > 0) → (result = fresh)) ∧ (((fresh = 0) ∧ (sameModel = 1)) → (result = previous)) ∧ (((fresh = 0) ∧ (sameModel = 0)) → (result = 0))
+
+/-- Executable Lean 4 model lifted from `RunSettings.preservedModelLimit(fresh:previous:sameModel:)`. -/
+def preservedModelLimit (fresh : Int64) (previous : Int64) (sameModel : Int64) : Int64 :=
+  if (fresh > 0) then fresh else (if (sameModel = 1) then previous else 0)
+
+/-- Kernel-checked functional specification theorem for `RunSettings.preservedModelLimit(fresh:previous:sameModel:)`. -/
+theorem preservedModelLimit_spec (fresh : Int64) (previous : Int64) (sameModel : Int64) :
+    preservedModelLimit_pre fresh previous sameModel → preservedModelLimit_post fresh previous sameModel (preservedModelLimit fresh previous sameModel) := by
+  unfold preservedModelLimit_pre preservedModelLimit_post preservedModelLimit
   bv_decide
 
 /-- Precondition of `ConnectionStatus.connectionSilenceLevel(waitingForModel:quietSeconds:warnThreshold:stallThreshold:)`. -/

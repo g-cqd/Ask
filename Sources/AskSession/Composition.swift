@@ -148,13 +148,27 @@ func makeProvider(
 }
 
 /// The provider, with a control still to be looked up wrapped to look it up before the first request, not at startup.
-func deferringThinking(_ provider: any ModelProvider, run: RunSettings, limit: Int) -> any ModelProvider {
+func deferringThinking(
+    _ provider: any ModelProvider,
+    run: RunSettings,
+    limit: Int,
+    onContextWindow: (@Sendable (Int) -> Void)? = nil
+) -> any ModelProvider {
     guard run.thinkingPending else { return provider }
     let level = run.configuration.thinking.value
     let model = run.model
     let environment = LaunchEnvironment.values
     return DeferredThinkingProvider(inner: provider) {
-        try await ThinkingDiscovery.lookup(level, model: model, environment: environment, maximumTokens: limit)
+        let resolved = try await ThinkingDiscovery.lookupWithDescriptor(
+            level,
+            model: model,
+            environment: environment,
+            maximumTokens: limit
+        )
+        if let window = resolved.descriptor?.contextWindow, window > 0 {
+            onContextWindow?(window)
+        }
+        return resolved.control
     }
 }
 

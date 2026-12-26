@@ -1,0 +1,60 @@
+; id: safeCompactionLimit
+; claim: formal contract and trap-freedom proof for ContextBudget.safeCompactionLimit(window:reply:)
+; expect: sat unsat unsat unsat unsat unsat unsat unsat unsat
+(set-logic QF_BV)
+(declare-const |window| (_ BitVec 64))
+(declare-const |reply| (_ BitVec 64))
+
+; obligation: safeCompactionLimit_non_vacuity (preconditions of `ContextBudget.safeCompactionLimit(window:reply:)` are satisfiable (non-vacuous))
+(push)
+(assert (and (bvsge |window| (_ bv1 64)) (bvsle |window| (_ bv100000000 64)) (bvsge |reply| (_ bv1 64)) (bvsle |reply| |window|)))
+(check-sat)
+(pop)
+
+; obligation: safeCompactionLimit_trap-freedom_1 (checked `/` has non-zero divisor and no MIN / -1 overflow)
+(push)
+(assert (and (and (bvsge |window| (_ bv1 64)) (bvsle |window| (_ bv100000000 64)) (bvsge |reply| (_ bv1 64)) (bvsle |reply| |window|)) (not (and (not (= (_ bv10 64) (_ bv0 64))) (not (and (= |window| #x8000000000000000) (= (_ bv10 64) (bvneg (_ bv1 64)))))))))
+(check-sat)
+(pop)
+
+; obligation: safeCompactionLimit_trap-freedom_2 (checked `-` does not overflow)
+(push)
+(assert (and (and (bvsge |window| (_ bv1 64)) (bvsle |window| (_ bv100000000 64)) (bvsge |reply| (_ bv1 64)) (bvsle |reply| |window|)) (not (= (bvsub ((_ sign_extend 1) |window|) ((_ sign_extend 1) (ite (bvslt |reply| (_ bv32768 64)) |reply| (_ bv32768 64)))) ((_ sign_extend 1) ((_ extract 63 0) (bvsub ((_ sign_extend 1) |window|) ((_ sign_extend 1) (ite (bvslt |reply| (_ bv32768 64)) |reply| (_ bv32768 64))))))))))
+(check-sat)
+(pop)
+
+; obligation: safeCompactionLimit_trap-freedom_3 (checked `-` does not overflow)
+(push)
+(assert (and (and (bvsge |window| (_ bv1 64)) (bvsle |window| (_ bv100000000 64)) (bvsge |reply| (_ bv1 64)) (bvsle |reply| |window|)) (not (= (bvsub ((_ sign_extend 1) (bvsub |window| (ite (bvslt |reply| (_ bv32768 64)) |reply| (_ bv32768 64)))) ((_ sign_extend 1) (ite (bvslt (ite (bvsgt (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (_ bv65536 64)) (ite (bvsgt (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (_ bv65536 64)))) ((_ sign_extend 1) ((_ extract 63 0) (bvsub ((_ sign_extend 1) (bvsub |window| (ite (bvslt |reply| (_ bv32768 64)) |reply| (_ bv32768 64)))) ((_ sign_extend 1) (ite (bvslt (ite (bvsgt (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (_ bv65536 64)) (ite (bvsgt (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (_ bv65536 64))))))))))
+(check-sat)
+(pop)
+
+; obligation: safeCompactionLimit_ensures_1 (postcondition `result >= 1` holds on all exit paths)
+(push)
+(assert (and (and (bvsge |window| (_ bv1 64)) (bvsle |window| (_ bv100000000 64)) (bvsge |reply| (_ bv1 64)) (bvsle |reply| |window|)) (not (bvsge (ite (bvsgt (bvsub (bvsub |window| (ite (bvslt |reply| (_ bv32768 64)) |reply| (_ bv32768 64))) (ite (bvslt (ite (bvsgt (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (_ bv65536 64)) (ite (bvsgt (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (_ bv65536 64))) (_ bv1 64)) (bvsub (bvsub |window| (ite (bvslt |reply| (_ bv32768 64)) |reply| (_ bv32768 64))) (ite (bvslt (ite (bvsgt (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (_ bv65536 64)) (ite (bvsgt (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (_ bv65536 64))) (_ bv1 64)) (_ bv1 64)))))
+(check-sat)
+(pop)
+
+; obligation: safeCompactionLimit_ensures_2 (postcondition `result <= window` holds on all exit paths)
+(push)
+(assert (and (and (bvsge |window| (_ bv1 64)) (bvsle |window| (_ bv100000000 64)) (bvsge |reply| (_ bv1 64)) (bvsle |reply| |window|)) (not (bvsle (ite (bvsgt (bvsub (bvsub |window| (ite (bvslt |reply| (_ bv32768 64)) |reply| (_ bv32768 64))) (ite (bvslt (ite (bvsgt (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (_ bv65536 64)) (ite (bvsgt (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (_ bv65536 64))) (_ bv1 64)) (bvsub (bvsub |window| (ite (bvslt |reply| (_ bv32768 64)) |reply| (_ bv32768 64))) (ite (bvslt (ite (bvsgt (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (_ bv65536 64)) (ite (bvsgt (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (_ bv65536 64))) (_ bv1 64)) |window|))))
+(check-sat)
+(pop)
+
+; obligation: safeCompactionLimit_ensures_3 (postcondition `implies(window > 98_304, result >= window - 98_304)` holds on all exit paths)
+(push)
+(assert (and (and (bvsge |window| (_ bv1 64)) (bvsle |window| (_ bv100000000 64)) (bvsge |reply| (_ bv1 64)) (bvsle |reply| |window|)) (not (=> (bvsgt |window| (_ bv98304 64)) (bvsge (ite (bvsgt (bvsub (bvsub |window| (ite (bvslt |reply| (_ bv32768 64)) |reply| (_ bv32768 64))) (ite (bvslt (ite (bvsgt (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (_ bv65536 64)) (ite (bvsgt (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (_ bv65536 64))) (_ bv1 64)) (bvsub (bvsub |window| (ite (bvslt |reply| (_ bv32768 64)) |reply| (_ bv32768 64))) (ite (bvslt (ite (bvsgt (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (_ bv65536 64)) (ite (bvsgt (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (_ bv65536 64))) (_ bv1 64)) (bvsub |window| (_ bv98304 64)))))))
+(check-sat)
+(pop)
+
+; obligation: safeCompactionLimit_ensures_4 (postcondition `implies(window > 98_304, result < window)` holds on all exit paths)
+(push)
+(assert (and (and (bvsge |window| (_ bv1 64)) (bvsle |window| (_ bv100000000 64)) (bvsge |reply| (_ bv1 64)) (bvsle |reply| |window|)) (not (=> (bvsgt |window| (_ bv98304 64)) (bvslt (ite (bvsgt (bvsub (bvsub |window| (ite (bvslt |reply| (_ bv32768 64)) |reply| (_ bv32768 64))) (ite (bvslt (ite (bvsgt (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (_ bv65536 64)) (ite (bvsgt (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (_ bv65536 64))) (_ bv1 64)) (bvsub (bvsub |window| (ite (bvslt |reply| (_ bv32768 64)) |reply| (_ bv32768 64))) (ite (bvslt (ite (bvsgt (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (_ bv65536 64)) (ite (bvsgt (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (bvsdiv |window| (_ bv10 64)) (_ bv4096 64)) (_ bv65536 64))) (_ bv1 64)) |window|)))))
+(check-sat)
+(pop)
+
+; obligation: safeCompactionLimit_trap-freedom_4 (checked `-` does not overflow)
+(push)
+(assert (and (and (and (bvsge |window| (_ bv1 64)) (bvsle |window| (_ bv100000000 64)) (bvsge |reply| (_ bv1 64)) (bvsle |reply| |window|)) (bvsgt |window| (_ bv98304 64))) (not (= (bvsub ((_ sign_extend 1) |window|) ((_ sign_extend 1) (_ bv98304 64))) ((_ sign_extend 1) ((_ extract 63 0) (bvsub ((_ sign_extend 1) |window|) ((_ sign_extend 1) (_ bv98304 64)))))))))
+(check-sat)
+(pop)
