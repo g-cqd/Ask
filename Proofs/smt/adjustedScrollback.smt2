@@ -1,0 +1,78 @@
+; id: adjustedScrollback
+; claim: formal contract and trap-freedom proof for ScreenController.adjustedScrollback(held:delta:)
+; expect: sat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat
+(set-logic QF_BV)
+(declare-const |held| (_ BitVec 64))
+(declare-const |delta| (_ BitVec 64))
+
+; obligation: adjustedScrollback_non_vacuity (preconditions of `ScreenController.adjustedScrollback(held:delta:)` are satisfiable (non-vacuous))
+(push)
+(assert (and (bvsge |held| (_ bv0 64)) (bvsle |held| (_ bv10000000 64)) (bvsge |delta| (bvneg (_ bv10000000 64))) (bvsle |delta| (_ bv10000000 64))))
+(check-sat)
+(pop)
+
+; obligation: adjustedScrollback_trap-freedom_1 (checked `+` does not overflow)
+(push)
+(assert (and (and (and (bvsge |held| (_ bv0 64)) (bvsle |held| (_ bv10000000 64)) (bvsge |delta| (bvneg (_ bv10000000 64))) (bvsle |delta| (_ bv10000000 64))) (bvsgt |held| (_ bv0 64))) (not (= (bvadd ((_ sign_extend 1) |held|) ((_ sign_extend 1) |delta|)) ((_ sign_extend 1) ((_ extract 63 0) (bvadd ((_ sign_extend 1) |held|) ((_ sign_extend 1) |delta|))))))))
+(check-sat)
+(pop)
+
+; obligation: adjustedScrollback_ensures_1 (postcondition `result >= 0` holds on all exit paths)
+(push)
+(assert (or (and (and (and (bvsge |held| (_ bv0 64)) (bvsle |held| (_ bv10000000 64)) (bvsge |delta| (bvneg (_ bv10000000 64))) (bvsle |delta| (_ bv10000000 64))) (not (bvsgt |held| (_ bv0 64)))) (not (bvsge (_ bv0 64) (_ bv0 64)))) (and (and (and (bvsge |held| (_ bv0 64)) (bvsle |held| (_ bv10000000 64)) (bvsge |delta| (bvneg (_ bv10000000 64))) (bvsle |delta| (_ bv10000000 64))) (bvsgt |held| (_ bv0 64))) (not (bvsge (ite (bvsgt (bvadd |held| |delta|) (_ bv0 64)) (bvadd |held| |delta|) (_ bv0 64)) (_ bv0 64))))))
+(check-sat)
+(pop)
+
+; obligation: adjustedScrollback_ensures_2 (postcondition `implies(held == 0, result == 0)` holds on all exit paths)
+(push)
+(assert (or (and (and (and (bvsge |held| (_ bv0 64)) (bvsle |held| (_ bv10000000 64)) (bvsge |delta| (bvneg (_ bv10000000 64))) (bvsle |delta| (_ bv10000000 64))) (not (bvsgt |held| (_ bv0 64)))) (not (=> (= |held| (_ bv0 64)) (= (_ bv0 64) (_ bv0 64))))) (and (and (and (bvsge |held| (_ bv0 64)) (bvsle |held| (_ bv10000000 64)) (bvsge |delta| (bvneg (_ bv10000000 64))) (bvsle |delta| (_ bv10000000 64))) (bvsgt |held| (_ bv0 64))) (not (=> (= |held| (_ bv0 64)) (= (ite (bvsgt (bvadd |held| |delta|) (_ bv0 64)) (bvadd |held| |delta|) (_ bv0 64)) (_ bv0 64)))))))
+(check-sat)
+(pop)
+
+; obligation: adjustedScrollback_ensures_3 (postcondition `implies(held > 0 && held + delta > 0, result == held + delta)` holds on all exit paths)
+(push)
+(assert (or (and (and (and (bvsge |held| (_ bv0 64)) (bvsle |held| (_ bv10000000 64)) (bvsge |delta| (bvneg (_ bv10000000 64))) (bvsle |delta| (_ bv10000000 64))) (not (bvsgt |held| (_ bv0 64)))) (not (=> (and (bvsgt |held| (_ bv0 64)) (bvsgt (bvadd |held| |delta|) (_ bv0 64))) (= (_ bv0 64) (bvadd |held| |delta|))))) (and (and (and (bvsge |held| (_ bv0 64)) (bvsle |held| (_ bv10000000 64)) (bvsge |delta| (bvneg (_ bv10000000 64))) (bvsle |delta| (_ bv10000000 64))) (bvsgt |held| (_ bv0 64))) (not (=> (and (bvsgt |held| (_ bv0 64)) (bvsgt (bvadd |held| |delta|) (_ bv0 64))) (= (ite (bvsgt (bvadd |held| |delta|) (_ bv0 64)) (bvadd |held| |delta|) (_ bv0 64)) (bvadd |held| |delta|)))))))
+(check-sat)
+(pop)
+
+; obligation: adjustedScrollback_ensures_4 (postcondition `implies(held > 0 && held + delta <= 0, result == 0)` holds on all exit paths)
+(push)
+(assert (or (and (and (and (bvsge |held| (_ bv0 64)) (bvsle |held| (_ bv10000000 64)) (bvsge |delta| (bvneg (_ bv10000000 64))) (bvsle |delta| (_ bv10000000 64))) (not (bvsgt |held| (_ bv0 64)))) (not (=> (and (bvsgt |held| (_ bv0 64)) (bvsle (bvadd |held| |delta|) (_ bv0 64))) (= (_ bv0 64) (_ bv0 64))))) (and (and (and (bvsge |held| (_ bv0 64)) (bvsle |held| (_ bv10000000 64)) (bvsge |delta| (bvneg (_ bv10000000 64))) (bvsle |delta| (_ bv10000000 64))) (bvsgt |held| (_ bv0 64))) (not (=> (and (bvsgt |held| (_ bv0 64)) (bvsle (bvadd |held| |delta|) (_ bv0 64))) (= (ite (bvsgt (bvadd |held| |delta|) (_ bv0 64)) (bvadd |held| |delta|) (_ bv0 64)) (_ bv0 64)))))))
+(check-sat)
+(pop)
+
+; obligation: adjustedScrollback_trap-freedom_2 (checked `+` does not overflow)
+(push)
+(assert (and (and (and (and (bvsge |held| (_ bv0 64)) (bvsle |held| (_ bv10000000 64)) (bvsge |delta| (bvneg (_ bv10000000 64))) (bvsle |delta| (_ bv10000000 64))) (not (bvsgt |held| (_ bv0 64)))) (bvsgt |held| (_ bv0 64))) (not (= (bvadd ((_ sign_extend 1) |held|) ((_ sign_extend 1) |delta|)) ((_ sign_extend 1) ((_ extract 63 0) (bvadd ((_ sign_extend 1) |held|) ((_ sign_extend 1) |delta|))))))))
+(check-sat)
+(pop)
+
+; obligation: adjustedScrollback_trap-freedom_3 (checked `+` does not overflow)
+(push)
+(assert (and (and (and (and (bvsge |held| (_ bv0 64)) (bvsle |held| (_ bv10000000 64)) (bvsge |delta| (bvneg (_ bv10000000 64))) (bvsle |delta| (_ bv10000000 64))) (not (bvsgt |held| (_ bv0 64)))) (and (bvsgt |held| (_ bv0 64)) (bvsgt (bvadd |held| |delta|) (_ bv0 64)))) (not (= (bvadd ((_ sign_extend 1) |held|) ((_ sign_extend 1) |delta|)) ((_ sign_extend 1) ((_ extract 63 0) (bvadd ((_ sign_extend 1) |held|) ((_ sign_extend 1) |delta|))))))))
+(check-sat)
+(pop)
+
+; obligation: adjustedScrollback_trap-freedom_4 (checked `+` does not overflow)
+(push)
+(assert (and (and (and (and (bvsge |held| (_ bv0 64)) (bvsle |held| (_ bv10000000 64)) (bvsge |delta| (bvneg (_ bv10000000 64))) (bvsle |delta| (_ bv10000000 64))) (bvsgt |held| (_ bv0 64))) (bvsgt |held| (_ bv0 64))) (not (= (bvadd ((_ sign_extend 1) |held|) ((_ sign_extend 1) |delta|)) ((_ sign_extend 1) ((_ extract 63 0) (bvadd ((_ sign_extend 1) |held|) ((_ sign_extend 1) |delta|))))))))
+(check-sat)
+(pop)
+
+; obligation: adjustedScrollback_trap-freedom_5 (checked `+` does not overflow)
+(push)
+(assert (and (and (and (and (bvsge |held| (_ bv0 64)) (bvsle |held| (_ bv10000000 64)) (bvsge |delta| (bvneg (_ bv10000000 64))) (bvsle |delta| (_ bv10000000 64))) (bvsgt |held| (_ bv0 64))) (and (bvsgt |held| (_ bv0 64)) (bvsgt (bvadd |held| |delta|) (_ bv0 64)))) (not (= (bvadd ((_ sign_extend 1) |held|) ((_ sign_extend 1) |delta|)) ((_ sign_extend 1) ((_ extract 63 0) (bvadd ((_ sign_extend 1) |held|) ((_ sign_extend 1) |delta|))))))))
+(check-sat)
+(pop)
+
+; obligation: adjustedScrollback_trap-freedom_6 (checked `+` does not overflow)
+(push)
+(assert (and (and (and (and (bvsge |held| (_ bv0 64)) (bvsle |held| (_ bv10000000 64)) (bvsge |delta| (bvneg (_ bv10000000 64))) (bvsle |delta| (_ bv10000000 64))) (not (bvsgt |held| (_ bv0 64)))) (bvsgt |held| (_ bv0 64))) (not (= (bvadd ((_ sign_extend 1) |held|) ((_ sign_extend 1) |delta|)) ((_ sign_extend 1) ((_ extract 63 0) (bvadd ((_ sign_extend 1) |held|) ((_ sign_extend 1) |delta|))))))))
+(check-sat)
+(pop)
+
+; obligation: adjustedScrollback_trap-freedom_7 (checked `+` does not overflow)
+(push)
+(assert (and (and (and (and (bvsge |held| (_ bv0 64)) (bvsle |held| (_ bv10000000 64)) (bvsge |delta| (bvneg (_ bv10000000 64))) (bvsle |delta| (_ bv10000000 64))) (bvsgt |held| (_ bv0 64))) (bvsgt |held| (_ bv0 64))) (not (= (bvadd ((_ sign_extend 1) |held|) ((_ sign_extend 1) |delta|)) ((_ sign_extend 1) ((_ extract 63 0) (bvadd ((_ sign_extend 1) |held|) ((_ sign_extend 1) |delta|))))))))
+(check-sat)
+(pop)

@@ -96,6 +96,7 @@ final class ScreenSession {
                 controller.frame = frames.load()
                 effects = controller.handle(inputEvent, pageRows: Swift.max(1, rows - 3), columns: columns)
             case .update(let update):
+                controller.frame = frames.load()
                 effects = controller.handle(update)
                 if case .jobOutput(let job) = update, job.status != .running { jobOutput[job.id] = nil }
                 if update == .clearConversation || update.clears {
@@ -110,6 +111,7 @@ final class ScreenSession {
                     }
                 }
             case .progressTick(let advancesFrames):
+                controller.frame = frames.load()
                 controller.advanceProgress(advancingFrames: advancesFrames)
             case .tick:
                 controller.frame = frames.load()
@@ -215,21 +217,5 @@ final class ScreenSession {
                 return false
         }
         return true
-    }
-
-    /// Arms the timer an effect asks for, which sends its event back when it fires.
-    private static func armTimer(_ effect: ScreenController.Effect, _ sink: AsyncStream<ScreenEvent>.Continuation) {
-        switch effect {
-            case .armThreadQuestionTimer(let delay): ScreenTimer.after(delay, send: .threadQuestionDelayEnded, to: sink)
-            case .armQuitTimer(let generation):
-                ScreenTimer.after(ScreenController.quitWindow, send: .quitWindowEnded(generation: generation), to: sink)
-            case .armSandboxNoteTimer(let generation):
-                ScreenTimer.after(
-                    ScreenController.sandboxNoteWindow,
-                    send: .sandboxNoteEnded(generation: generation),
-                    to: sink
-                )
-            default: break
-        }
     }
 }

@@ -481,6 +481,32 @@ theorem statusOwnerThread_spec (laneKind : Int64) (threadID : Int64) (parentThre
   unfold statusOwnerThread_pre statusOwnerThread_post statusOwnerThread
   bv_decide
 
+/-- Precondition of `ScreenController.viewHoldIncludesItem(itemIndex:anchorBlock:)`. -/
+def viewHoldIncludesItem_pre (itemIndex : Int64) (anchorBlock : Int64) : Prop :=
+  (itemIndex ≥ 0) ∧ (anchorBlock ≥ 0)
+
+/-- Postcondition of `ScreenController.viewHoldIncludesItem(itemIndex:anchorBlock:)`. -/
+def viewHoldIncludesItem_post (itemIndex : Int64) (anchorBlock : Int64) (result : Bool) : Prop :=
+  ((itemIndex ≥ anchorBlock) → (result = true)) ∧ ((itemIndex < anchorBlock) → (¬ (result = true)))
+
+/-- Executable Lean 4 model lifted from `ScreenController.viewHoldIncludesItem(itemIndex:anchorBlock:)`. -/
+def viewHoldIncludesItem (itemIndex : Int64) (anchorBlock : Int64) : Bool :=
+  (decide (itemIndex ≥ anchorBlock))
+
+/-- Kernel-checked functional specification theorem for `ScreenController.viewHoldIncludesItem(itemIndex:anchorBlock:)`. -/
+theorem viewHoldIncludesItem_spec (itemIndex : Int64) (anchorBlock : Int64) :
+    viewHoldIncludesItem_pre itemIndex anchorBlock → viewHoldIncludesItem_post itemIndex anchorBlock (viewHoldIncludesItem itemIndex anchorBlock) := by
+  unfold viewHoldIncludesItem_pre viewHoldIncludesItem_post viewHoldIncludesItem
+  bv_decide
+
+/-- Precondition of `ScreenController.adjustedScrollback(held:delta:)`. -/
+def adjustedScrollback_pre (held : Int64) (delta : Int64) : Prop :=
+  (held ≥ 0) ∧ (held ≤ 10_000_000) ∧ (delta ≥ (-10_000_000)) ∧ (delta ≤ 10_000_000)
+
+/-- Postcondition of `ScreenController.adjustedScrollback(held:delta:)`. -/
+def adjustedScrollback_post (held : Int64) (delta : Int64) (result : Int64) : Prop :=
+  (result ≥ 0) ∧ ((held = 0) → (result = 0)) ∧ (((held > 0) ∧ ((held + delta) > 0)) → (result = (held + delta))) ∧ (((held > 0) ∧ ((held + delta) ≤ 0)) → (result = 0))
+
 /-- Precondition of `Transcript.shouldMergeStreamDelta(targetKind:lastKind:lastThinkingLive:)`. -/
 def shouldMergeStreamDelta_pre (targetKind : Int64) (lastKind : Int64) (lastThinkingLive : Int64) : Prop :=
   (targetKind ≥ 0) ∧ (targetKind ≤ 1) ∧ (lastKind ≥ 0) ∧ (lastKind ≤ 2) ∧ (lastThinkingLive ≥ 0) ∧ (lastThinkingLive ≤ 1)

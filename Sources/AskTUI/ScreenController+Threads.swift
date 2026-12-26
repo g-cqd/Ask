@@ -33,12 +33,21 @@ extension ScreenController {
         } else {
             thread = state.threads.removeValue(forKey: id) ?? ThreadView(transcript: newThreadTranscript())
         }
-        // The thread's view stands in for main's while its update applies; main's scroll position is not the thread's to move.
-        let scrollback = state.scrollback
+        // The thread's view stands in for main's while its update applies; main's scroll position is not the thread's
+        // to move, and when this thread's lane is focused on screen its own scroll position holds across appends.
+        let mainScrollback = state.scrollback
         swapView(&thread)
-        let effects = applyInThread(update, threadID: id)
+        let effects: [Effect]
+        if inLane, let laneScrollback = state.lane?.stashedScrollback {
+            state.scrollback = laneScrollback
+            effects = holdingView { $0.applyInThread(update, threadID: id) }
+            let updatedScrollback = state.scrollback
+            state.lane?.stashedScrollback = updatedScrollback
+        } else {
+            effects = applyInThread(update, threadID: id)
+        }
         swapView(&thread)
-        state.scrollback = scrollback
+        state.scrollback = mainScrollback
         if inLane {
             state.lane?.stashed = thread.transcript
             state.lane?.stashedApproval = thread.approval

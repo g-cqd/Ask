@@ -37,7 +37,10 @@ extension ScreenController {
         }
         // A thread's lane shows its own conversation, whose blocks run too.
         if state.lane?.isThread == true {
-            state.transcript.advanceProgress(at: instant, advancingFrames: advancingFrames)
+            _ = holdingView { controller in
+                controller.state.transcript.advanceProgress(at: instant, advancingFrames: advancingFrames)
+                return []
+            }
         }
     }
 }

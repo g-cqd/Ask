@@ -101,4 +101,20 @@ extension ScreenSession {
             sink.yield(.progressTick(advancesFrames: $0))
         }
     }
+
+    /// Arms the timer an effect asks for, which sends its event back when it fires.
+    static func armTimer(_ effect: ScreenController.Effect, _ sink: AsyncStream<ScreenEvent>.Continuation) {
+        switch effect {
+            case .armThreadQuestionTimer(let delay): ScreenTimer.after(delay, send: .threadQuestionDelayEnded, to: sink)
+            case .armQuitTimer(let generation):
+                ScreenTimer.after(ScreenController.quitWindow, send: .quitWindowEnded(generation: generation), to: sink)
+            case .armSandboxNoteTimer(let generation):
+                ScreenTimer.after(
+                    ScreenController.sandboxNoteWindow,
+                    send: .sandboxNoteEnded(generation: generation),
+                    to: sink
+                )
+            default: break
+        }
+    }
 }

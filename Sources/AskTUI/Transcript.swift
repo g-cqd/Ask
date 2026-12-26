@@ -36,7 +36,7 @@ public struct Transcript: Sendable, Equatable {
     public internal(set) var revisions: [Int] = []
     /// The rows of the Markdown messages' blocks, kept between layouts (roadmap 0152); shared by copies, equal to any other.
     let markdownRows = MarkdownRowCache()
-    private var nextRevision = 0
+    private(set) var nextRevision = 0
     var progress = ProgressClocks()
     var history = HistoryTrim()  // `ui.historyLimit` (note n29): the blocks kept, and those let go.
     var toolBlocks: [String: Int] = [:]
