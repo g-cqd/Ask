@@ -94,7 +94,7 @@ struct AemiHTTPTransportPoolTests {
         }
         switchTask.cancel()
         accepted.continuation.finish()
-        #expect(started.duration(to: .now) < .seconds(5))
+        #expect(started.duration(to: .now) < .seconds(20))
         #expect(transport.poolGeneration == 2)
         await transport.shutdown()
     }

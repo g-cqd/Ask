@@ -28,12 +28,18 @@ extension AgentConversation {
                 if let spent = entry.spent?.usage { usage.withLock { $0.addBeside(spent) } }
             }
         }
+        let initialDestination = branch[..<showFrom]
+            .last {
+                if case .destination = $0.payload { true } else { false }
+            }
+            .flatMap { if case .destination(let destination) = $0.payload { destination } else { nil } }
         let visible = Array(branch[showFrom...])
         let lane = replayed(
             visible,
             after: nil,
             placing: Self.threadBlocks(records, under: record.id, on: visible),
-            beside: true
+            beside: true,
+            initialDestination: initialDestination
         )
         let earlierNotice: [ConversationUpdate] =
             earlier > 0
@@ -66,13 +72,16 @@ extension AgentConversation {
         _ branch: [SessionEntry],
         after start: EntryID?,
         placing blocks: [(at: EntryID?, update: ConversationUpdate)],
-        beside: Bool = false
+        beside: Bool = false,
+        initialDestination: SessionDestination? = nil
     ) -> [ConversationUpdate] {
         let first = start.flatMap { id in branch.firstIndex { $0.id == id }.map { $0 + 1 } } ?? 0
         var updates = blocks.filter { $0.at == nil }.map(\.update)
         var pending: [SessionEntry] = []
-        var routed = branch[..<first].last { if case .destination = $0.payload { true } else { false } }
+        var routed =
+            branch[..<first].last { if case .destination = $0.payload { true } else { false } }
             .flatMap { if case .destination(let destination) = $0.payload { destination } else { nil } }
+            ?? initialDestination
         func flush() {
             for step in SessionReplay.steps(pending) {
                 switch step {

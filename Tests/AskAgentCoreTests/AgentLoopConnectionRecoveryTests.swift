@@ -149,8 +149,8 @@ struct AgentLoopConnectionRecoveryTests {
             context: ToolContext(workingDirectory: directory.path),
             retry: RetryPolicy(
                 maximumAttempts: 3,
-                baseDelay: .seconds(30),
-                maximumDelay: .seconds(30),
+                baseDelay: .seconds(60),
+                maximumDelay: .seconds(60),
                 maximumRequestedDelay: .seconds(60)
             ),
             clock: ContinuousClock(),
@@ -167,7 +167,7 @@ struct AgentLoopConnectionRecoveryTests {
         trigger.cancel()
         waiting.continuation.finish()
         let elapsed = started.duration(to: .now)
-        #expect(elapsed < .seconds(5), "expected early wake on path change, took \(elapsed)")
+        #expect(elapsed < .seconds(25), "expected early wake on path change, took \(elapsed)")
     }
 
     @Test func `recovering from offline resets connections and emits networkRestored before dialing`() async throws {

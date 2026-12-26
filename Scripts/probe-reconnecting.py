@@ -144,15 +144,17 @@ def main():
         try:
             terminal.until(lambda: "ask>" in terminal.text())
             terminal.send(b"Go\r")
-            terminal.until(lambda: "Reconnecting..." in terminal.text())
-            status = next(line for line in terminal.screen.display if "Reconnecting..." in line)
-            check("while ask waits, the status bar starts with the spinner and Reconnecting...",
-                  status.lstrip()[1:].startswith(" Reconnecting... · "))
+            terminal.until(lambda: "Reconnecting " in terminal.text())
+            display = terminal.screen.display
+            status_index, status = next((i, line) for i, line in enumerate(display) if "Reconnecting " in line)
+            conversation = "\n".join(line for i, line in enumerate(display) if i != status_index)
+            check("while ask waits, the status bar starts with the spinner and explicit Reconnecting N/M status",
+                  status.lstrip()[1:].startswith(" Reconnecting 2/5"))
             check("no block in the conversation says the connection dropped",
-                  not any(word in terminal.text() for word in ("retrying", "Overloaded", "overloaded", "attempt")))
+                  not any(word in conversation for word in ("retrying", "Overloaded", "overloaded", "attempt")))
             terminal.until(lambda: "PROBE ANSWER" in terminal.text())
             terminal.repaint()
-            check("once the answer comes the usual mark is back", "Reconnecting..." not in terminal.text())
+            check("once the answer comes the usual mark is back", "Reconnecting " not in terminal.text())
         except (AssertionError, StopIteration):
             print(terminal.text(), file=sys.stderr)
             raise
