@@ -67,7 +67,7 @@ public struct SessionSummary: Sendable, Equatable {
     /// read or is not a session. An encrypted session is read with `keyring`, and is ``isLocked`` without it.
     public init?(readingFrom path: String, keyring: SessionKeyring? = nil) {
         switch Self.fastScan(path: path, keyring: keyring) {
-            case .resolved(let summary):
+            case .resolved(let summary, _):
                 guard let summary else { return nil }
                 self = summary
                 return
