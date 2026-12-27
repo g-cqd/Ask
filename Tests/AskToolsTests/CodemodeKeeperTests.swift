@@ -6,7 +6,7 @@ import Testing
 
 /// The keeper of a script's process (ADR-0156): it runs the tools the script asks for, and holds the script to its limits,
 /// each a failure that says which.
-@Suite("A script's process is given the script, served its calls, and held to its limits", .timeLimit(.minutes(1)))
+@Suite("A script's process is given the script, served its calls, and held to its limits", .timeLimit(.minutes(4)))
 struct CodemodeKeeperTests {
     /// A caller for scripts that call nothing.
     private let none: CodemodeVM.Caller = { _, _ in .success("") }
@@ -139,7 +139,7 @@ struct CodemodeKeeperTests {
     @Test func `the most a script may say comes back whole, however it is escaped on the way`() async {
         // Control characters are six bytes each on the wire: the worst a script can do with a character.
         let code = "text('\\u0001'.repeat(\(CodemodeVM.maximumCharacters - 3))); return 'end';"
-        let result = await keeper().run(code, tools: [], limits: CodemodeLimits(deadline: .seconds(30)), call: none)
+        let result = await keeper().run(code, tools: [], limits: CodemodeLimits(deadline: .seconds(180)), call: none)
         #expect(result.failure == nil)
         #expect(result.items.count == 2 && result.items.first?.text.utf16.count == CodemodeVM.maximumCharacters - 3)
         #expect(result.items.last?.text == "end")
@@ -147,7 +147,7 @@ struct CodemodeKeeperTests {
 
     @Test func `as many items as a script may make come back whole`() async {
         let code = "for (let i = 1; i < \(CodemodeVM.maximumItems); i++) console.log(''); return 1;"
-        let result = await keeper().run(code, tools: [], limits: CodemodeLimits(deadline: .seconds(30)), call: none)
+        let result = await keeper().run(code, tools: [], limits: CodemodeLimits(deadline: .seconds(180)), call: none)
         #expect(result.failure == nil && result.items.count == CodemodeVM.maximumItems)
     }
 

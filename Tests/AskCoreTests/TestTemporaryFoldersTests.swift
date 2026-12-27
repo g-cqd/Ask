@@ -75,7 +75,6 @@ struct TestTemporaryFoldersTests {
         AskAgentCoreTests/SessionFileTests.swift
         AskAgentCoreTests/SessionForkTests.swift
         AskAgentCoreTests/SessionInFileTests.swift
-        AskAgentCoreTests/SessionLockTests.swift
         AskAgentCoreTests/SessionLookupTests.swift
         AskAgentCoreTests/SessionRecorderCheckoutTests.swift
         AskAgentCoreTests/SessionRepairNoticeTests.swift

@@ -52,7 +52,7 @@ extension SessionFile {
         let descriptor = try SessionFileIO.writeExclusively(encoded.bytes, to: path, durability: durability)
         let lock: SessionLock
         do {
-            lock = try calls.adopt(try SessionFileIO.io(.lock) { try descriptor.duplicate() })
+            lock = try calls.adopt(try SessionFileIO.duplicateCloseOnExec(descriptor))
         } catch {
             // The duplicate is closed by whoever failed to adopt it; this descriptor is ours, and nothing else would close it.
             _ = try? descriptor.close()

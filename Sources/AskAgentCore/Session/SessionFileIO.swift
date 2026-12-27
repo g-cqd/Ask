@@ -15,7 +15,7 @@ enum SessionFileIO {
             descriptor = try FileDescriptor.open(
                 path,
                 .writeOnly,
-                options: [.create, .exclusiveCreate, .append],
+                options: [.create, .exclusiveCreate, .append, .closeOnExec],
                 permissions: [.ownerReadWrite]
             )
         } catch let error as Errno where error == .fileExists {
@@ -50,10 +50,19 @@ enum SessionFileIO {
         }
     }
 
+    /// Duplicates `descriptor` atomically with `FD_CLOEXEC` so child processes never inherit a session's `flock` lock.
+    static func duplicateCloseOnExec(_ descriptor: FileDescriptor) throws(SessionFileError) -> FileDescriptor {
+        let duplicated = fcntl(descriptor.rawValue, F_DUPFD_CLOEXEC, 0)
+        guard duplicated >= 0 else { throw .io(.lock, errno: errno) }
+        return FileDescriptor(rawValue: duplicated)
+    }
+
     /// Makes a create or rename durable: the directory entry must reach disk too.
     static func flushDirectory(of path: FilePath, _ durability: SessionFile.Durability) throws(SessionFileError) {
         guard durability != .none else { return }
-        let directory = try io(.open) { try FileDescriptor.open(path.removingLastComponent(), .readOnly) }
+        let directory = try io(.open) {
+            try FileDescriptor.open(path.removingLastComponent(), .readOnly, options: [.closeOnExec])
+        }
         defer { _ = try? directory.close() }
         try flush(directory, durability)
     }

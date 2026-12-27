@@ -10,7 +10,7 @@ final class ColdSource: Sendable {
 
     /// The file at `path` opened for reading, or nil when it cannot be.
     init?(path: FilePath) {
-        guard let descriptor = try? FileDescriptor.open(path, .readOnly) else { return nil }
+        guard let descriptor = try? FileDescriptor.open(path, .readOnly, options: [.closeOnExec]) else { return nil }
         self.descriptor = descriptor
     }
 

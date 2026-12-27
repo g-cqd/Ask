@@ -24,7 +24,9 @@ struct SessionLock: ~Copyable {
         // Each retry means another writer swapped the file between our open and our lock. That writer holds
         // the new file, so the next attempt fails as in use; the bound only stops a pathological loop.
         for _ in 0 ..< 8 {
-            let descriptor = try SessionFileIO.io(.open) { try FileDescriptor.open(path, .readOnly) }
+            let descriptor = try SessionFileIO.io(.open) {
+                try FileDescriptor.open(path, .readOnly, options: [.closeOnExec])
+            }
             let current: Bool
             do { current = try lock(descriptor, guarding: path) } catch {
                 _ = try? descriptor.close()
@@ -42,6 +44,7 @@ struct SessionLock: ~Copyable {
     /// - Returns: the held lock.
     /// - Throws: ``SessionFileError/inUse`` if another process found the file first, or an I/O error.
     static func adopt(_ descriptor: FileDescriptor) throws(SessionFileError) -> SessionLock {
+        _ = fcntl(descriptor.rawValue, F_SETFD, FD_CLOEXEC)
         guard flock(descriptor.rawValue, LOCK_EX | LOCK_NB) == 0 else {
             let failure = errno
             _ = try? descriptor.close()

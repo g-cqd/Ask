@@ -200,7 +200,7 @@ public struct SessionFile: ~Copyable {
     private mutating func openAppender() throws(SessionFileError) -> FileDescriptor {
         if let appender { return appender }
         let descriptor = try SessionFileIO.io(.open) {
-            try FileDescriptor.open(path, .writeOnly, options: [.append])
+            try FileDescriptor.open(path, .writeOnly, options: [.append, .closeOnExec])
         }
         appender = descriptor
         return descriptor
@@ -222,7 +222,7 @@ public struct SessionFile: ~Copyable {
             try FileDescriptor.open(
                 temporary,
                 .writeOnly,
-                options: [.create, .truncate],
+                options: [.create, .truncate, .closeOnExec],
                 permissions: [.ownerReadWrite]
             )
         }
