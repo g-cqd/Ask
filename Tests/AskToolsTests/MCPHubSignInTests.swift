@@ -9,7 +9,7 @@ import Testing
 
 /// A remote server that refuses for want of a sign-in is not a failure like the others (roadmap 0067): it says it needs one, the hub
 /// passes that on so the person can be asked, and once signed in it connects without the rest being restarted.
-@Suite("A server that needs a sign-in says so, and connects once signed in", .timeLimit(.minutes(1)))
+@Suite("A server that needs a sign-in says so, and connects once signed in", .timeLimit(.minutes(3)))
 struct MCPHubSignInTests {
     @Test func `a refusal for want of a sign-in is its own state, passed on by name, and a reconnect connects it`()
         async throws

@@ -4,26 +4,19 @@ internal import Darwin
 internal import Foundation
 
 /// Streaming zero-full-JSON-decode scanner for ``SessionSummary``, skipping response, tool-result, and compaction lines
-/// (99%+ of large session bytes) while falling back to full ``SessionLog/recover(_:limits:)`` if any `checkout` branch
-/// record is present.
+/// (99%+ of large session bytes) while falling back to full ``SessionLog/recover(_:limits:)`` only when an actual
+/// non-linear branch checkout (`{"type":"leaf"}` jumping away from the latest entry) is present.
 extension SessionSummary {
-    private static let leafMarker = Array(#""leaf""#.utf8)
-    private static let threadMarker = Array(#""thread""#.utf8)
-    private static let userMarker = Array(#""user""#.utf8)
+    private static let leafMarker = Array(#""type":"leaf""#.utf8)
+    private static let threadMarker = Array(#""type":"thread""#.utf8)
+    private static let userMarker = Array(#""kind":"user""#.utf8)
+    private static let idPrefix = Array(#"{"id":""#.utf8)
     private static let readBufferSize = 262_144
 
-    private struct HeaderProbe: Decodable {
+    private struct RecordProbe: Decodable {
         let type: String
         let version: Int?
-    }
-
-    private struct UserEntryProbe: Decodable {
-        struct Payload: Decodable {
-            let kind: String
-            let text: String?
-        }
-        let type: String
-        let payload: Payload
+        let id: String?
     }
 
     private struct ThreadProbe: Decodable {
@@ -33,9 +26,21 @@ extension SessionSummary {
         let title: String?
     }
 
+    private struct UserEntryProbe: Decodable {
+        struct Payload: Decodable {
+            let kind: String
+            let text: String?
+        }
+        let id: String
+        let parent: String?
+        let type: String
+        let payload: Payload
+    }
+
     private struct FastAccumulator {
         var sawHeader = false
         var sawCheckout = false
+        var lastEntryID: String?
         var firstPrompt: String?
         var name: String?
         var prompts = 0
@@ -43,45 +48,61 @@ extension SessionSummary {
 
         mutating func process(line: ArraySlice<UInt8>) -> Bool {
             guard !line.isEmpty else { return true }
-            if !sawHeader {
-                guard let header = try? AemiJSON.JSONDecoder().decode(HeaderProbe.self, from: Array(line)),
-                    header.type == "session",
-                    let version = header.version,
-                    version >= 1,
-                    version <= SessionLog.formatVersion
-                else { return false }
-                sawHeader = true
-                return true
-            }
-            if SessionSummary.containsBytes(SessionSummary.leafMarker, in: line) {
-                if let probe = try? AemiJSON.JSONDecoder().decode(HeaderProbe.self, from: Array(line)),
-                    probe.type == "leaf"
-                {
+            if !sawHeader { return parseHeader(line) }
+            if line.count <= 512, SessionSummary.containsBytes(SessionSummary.leafMarker, in: line),
+                let leaf = try? AemiJSON.JSONDecoder().decode(RecordProbe.self, from: Array(line)),
+                leaf.type == "leaf"
+            {
+                if leaf.id != lastEntryID {
                     sawCheckout = true
                     return false
                 }
+                return true
             }
             if SessionSummary.containsBytes(SessionSummary.threadMarker, in: line),
                 let thread = try? AemiJSON.JSONDecoder().decode(ThreadProbe.self, from: Array(line)),
                 thread.type == "thread"
             {
-                if thread.event == ThreadRecord.Event.identity.rawValue {
-                    isThread = true
-                } else if thread.event == ThreadRecord.Event.renamed.rawValue,
-                    thread.id == ThreadRecord.conversation,
-                    let title = thread.title
-                {
-                    name = title
-                }
+                recordThread(thread)
                 return true
             }
             if SessionSummary.containsBytes(SessionSummary.userMarker, in: line),
                 let entry = try? AemiJSON.JSONDecoder().decode(UserEntryProbe.self, from: Array(line)),
-                entry.type == "entry",
-                entry.payload.kind == "user",
-                let text = entry.payload.text,
-                let person = PersonPrompt.extract(from: text)
+                entry.type == "entry", entry.payload.kind == "user"
             {
+                return recordUser(entry)
+            }
+            if let id = SessionSummary.leadingEntryID(in: line) { lastEntryID = id }
+            return true
+        }
+
+        private mutating func parseHeader(_ line: ArraySlice<UInt8>) -> Bool {
+            guard let header = try? AemiJSON.JSONDecoder().decode(RecordProbe.self, from: Array(line)),
+                header.type == "session",
+                let version = header.version, version >= 1, version <= SessionLog.formatVersion
+            else { return false }
+            sawHeader = true
+            return true
+        }
+
+        private mutating func recordThread(_ thread: ThreadProbe) {
+            if thread.event == ThreadRecord.Event.identity.rawValue {
+                isThread = true
+            } else if thread.event == ThreadRecord.Event.renamed.rawValue,
+                thread.id == ThreadRecord.conversation,
+                let title = thread.title
+            {
+                name = title
+            }
+        }
+
+        private mutating func recordUser(_ entry: UserEntryProbe) -> Bool {
+            if entry.parent != lastEntryID {
+                sawCheckout = true
+                return false
+            }
+            lastEntryID = entry.id
+            if let text = entry.payload.text, let person = PersonPrompt.extract(from: text) {
                 if firstPrompt == nil { firstPrompt = SkillInvocation.shown(person) }
                 prompts += 1
             }
@@ -100,8 +121,6 @@ extension SessionSummary {
         }
     }
 
-    /// Fast streaming scan of a session file on disk; returns `.fallback` when a branched `checkout` record requires
-    /// full tree reconstruction, or `.resolved(SessionSummary?)` when the fast path answered authoritatively.
     enum FastScanOutcome {
         case resolved(SessionSummary?)
         case fallback
@@ -111,11 +130,9 @@ extension SessionSummary {
         let fd = open(path, O_RDONLY | O_CLOEXEC)
         guard fd >= 0 else { return .resolved(nil) }
         defer { _ = close(fd) }
-
         var buffer = [UInt8](repeating: 0, count: readBufferSize)
         let firstCount = readChunk(fd: fd, into: &buffer)
         guard firstCount > 0 else { return .resolved(nil) }
-
         if firstCount >= FrameFormat.magic.count, buffer[..<FrameFormat.magic.count].elementsEqual(FrameFormat.magic) {
             return fastScanFramed(fd: fd, initial: Array(buffer[..<firstCount]), keyring: keyring)
         }
@@ -144,10 +161,7 @@ extension SessionSummary {
             if start < chunk.endIndex { carry.append(contentsOf: chunk[start...]) }
             count = readChunk(fd: fd, into: &buffer)
         }
-        if !carry.isEmpty {
-            let kept = acc.process(line: carry[...])
-            if !kept, acc.sawCheckout { return .fallback }
-        }
+        if !carry.isEmpty, !acc.process(line: carry[...]), acc.sawCheckout { return .fallback }
         return .resolved(acc.finish())
     }
 
@@ -177,9 +191,7 @@ extension SessionSummary {
             }
             if aborted { return acc.sawCheckout ? .fallback : .resolved(nil) }
             _ = try scanner.finish()
-        } catch {
-            return .fallback
-        }
+        } catch { return .fallback }
         return .resolved(acc.finish())
     }
 
@@ -193,6 +205,17 @@ extension SessionSummary {
             guard !aborted, case .bytes(let bytes) = record else { return }
             if !acc.process(line: bytes[...]) { aborted = true }
         }
+    }
+
+    private static func leadingEntryID(in line: ArraySlice<UInt8>) -> String? {
+        guard line.count > idPrefix.count, line.prefix(idPrefix.count).elementsEqual(idPrefix) else { return nil }
+        let start = line.index(line.startIndex, offsetBy: idPrefix.count)
+        let cap = line.index(
+            start,
+            offsetBy: min(SessionTree.maximumIdentifierBytes, line.distance(from: start, to: line.endIndex))
+        )
+        guard let endQuote = line[start ..< cap].firstIndex(of: 0x22) else { return nil }
+        return String(decoding: line[start ..< endQuote], as: UTF8.self)
     }
 
     private static func readChunk(fd: Int32, into buffer: inout [UInt8]) -> Int {
