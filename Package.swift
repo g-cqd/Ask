@@ -38,7 +38,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/g-cqd/TerminalKit.git", from: "0.1.6"),
         .package(url: "https://github.com/g-cqd/AemiJSON.git", from: "0.2.12"),
-        .package(url: "https://github.com/g-cqd/Contracts.git", from: "0.2.8"),
+        .package(url: "https://github.com/g-cqd/Contracts.git", from: "0.2.9"),
         .package(url: "https://github.com/g-cqd/AemiLisp.git", from: "0.2.1"),
         .package(url: "https://github.com/g-cqd/AemiSeatbelt.git", from: "0.1.3"),
         .package(url: "https://github.com/g-cqd/AemiMCP.git", from: "0.1.7", traits: []),

@@ -141,8 +141,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Contracts.git",
       "state" : {
-        "revision" : "8c59e90a7572a20366a5f74de52eee77716fc737",
-        "version" : "0.2.8"
+        "revision" : "77ce0c7027be3906be77ef919074e420f841fc20",
+        "version" : "0.2.9"
       }
     },
     {
