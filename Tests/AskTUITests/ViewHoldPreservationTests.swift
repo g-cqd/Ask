@@ -133,4 +133,30 @@ struct ViewHoldPreservationTests {
         #expect(transcript(rig) == before)
         #expect(rig.controller.state.scrollback == scrollBefore)
     }
+
+    @Test func `progress, shimmer, and thread-lane gating distinguish idle vs active lanes and frame ticks`() {
+        var controller = ScreenController(label: "m", commands: [])
+        controller.state.transcript.shimmer = true
+        #expect(!controller.hasLiveProgress)
+        #expect(!controller.isShimmering)
+
+        // Entering an idle thread lane keeps hasLiveProgress false and ignores updates for another thread.
+        let r1 = RunnerInfo(name: "t1", detail: "one", id: "t1", kind: .agent, state: .done)
+        let r2 = RunnerInfo(name: "t2", detail: "two", id: "t2", kind: .agent, state: .done)
+        _ = controller.handle(.runners([r1, r2]))
+        _ = controller.enterLane(r1)
+        #expect(!controller.hasLiveProgress)
+        _ = controller.handle(.thread(id: "t1", .compacting(false)))
+        #expect(controller.state.transcript.items.isEmpty)
+        _ = controller.handle(.thread(id: "t2", .assistantText("other thread")))
+        #expect(controller.state.transcript.items.isEmpty)
+        #expect(controller.state.threads["t2"]?.transcript.items == [.assistant("other thread")])
+
+        // advanceProgress only increments statusFrame when advancingFrames is true.
+        let frameBefore = controller.state.statusFrame
+        controller.advanceProgress(advancingFrames: false)
+        #expect(controller.state.statusFrame == frameBefore)
+        controller.advanceProgress(advancingFrames: true)
+        #expect(controller.state.statusFrame == frameBefore + 1)
+    }
 }
