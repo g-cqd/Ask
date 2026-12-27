@@ -20,10 +20,13 @@ enum SessionChoice {
             case .new: return nil
             case .latest:
                 // The conversation written last, not a thread's session (roadmap 0195), which is reached from its main's.
-                let isThread = { (path: String) in
-                    SessionSummary(readingFrom: path, keyring: SessionKeyAccess.keyring)?.isThread == true
+                let listed = directory.sessions()
+                var cache = SessionSummaryCache(directoryPath: directory.path)
+                let latest = listed.first {
+                    cache.summary(for: $0.path, keyring: SessionKeyAccess.keyring)?.isThread != true
                 }
-                guard let latest = directory.sessions().first(where: { !isThread($0.path) }) else {
+                cache.save(retaining: Set(listed.map(\.name)))
+                guard let latest else {
                     note("No earlier session here; starting a new one.")
                     return nil
                 }

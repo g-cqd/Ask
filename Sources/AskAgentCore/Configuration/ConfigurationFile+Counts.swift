@@ -9,6 +9,7 @@ extension ConfigurationFile {
             // Each end of a folded output keeps half, so a line or 32 bytes at the least.
             ("ui.fold.outputLines", file.ui?.outputFoldLines, 2), ("ui.fold.outputBytes", file.ui?.outputFoldBytes, 64),
             ("maxTurns", file.maxTurns, 1),
+            ("sessionCompressAfterDays", file.sessionCompressAfterDays, 0),
             ("policy.sessionRetentionDays", file.policy?.sessionRetentionDays, 1)
         ]
         for (key, count, least) in counts {

@@ -107,7 +107,7 @@ package struct LaunchRequest {
             checkSelf(settings)
             return
         }
-        Self.applyRetention(settings.configuration.policy.value)
+        Self.applyStartupMaintenance(settings.configuration, restored: restored)
         await SessionProtectionSetup.decideAtLaunch(settings.configuration, inScreen: prompt == nil && restored == nil)
         let reloaded = reloadedFrom.map {
             ReloadNotice(
@@ -139,6 +139,17 @@ package struct LaunchRequest {
         )
     }
 
+    static func applyStartupMaintenance(_ configuration: Configuration, restored: SessionRecorder?) {
+        applyRetention(configuration.policy.value)
+        if let restored {
+            SessionArchival.decompressForFollowUpIfNeeded(
+                restored,
+                preferCompressed: configuration.sessionCompression.value
+            )
+        }
+        scheduleArchival(afterDays: configuration.sessionCompressAfterDays.value)
+    }
+
     static func applyRetention(_ policy: PolicySection) {
         guard let retention = policy.sessionRetentionDays else { return }
         let stateRoot = SessionDirectory.stateRoot(environment: LaunchEnvironment.values)
@@ -149,9 +160,18 @@ package struct LaunchRequest {
         )
     }
 
+    static func scheduleArchival(afterDays days: Int) {
+        guard days >= 1 else { return }
+        let stateRoot = SessionDirectory.stateRoot(environment: LaunchEnvironment.values)
+        Task.detached(priority: .utility) {
+            _ = SessionArchival.compressExpired(days: days, stateRoot: stateRoot)
+        }
+    }
+
     package static func applyConfiguredRetention() {
-        if let policy = try? ConfigurationSource.here.layers().result.configuration.policy.value {
-            applyRetention(policy)
+        if let config = try? ConfigurationSource.here.layers().result.configuration {
+            applyRetention(config.policy.value)
+            scheduleArchival(afterDays: config.sessionCompressAfterDays.value)
         }
     }
 }

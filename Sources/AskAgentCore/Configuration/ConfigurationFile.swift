@@ -24,6 +24,7 @@ public struct ConfigurationFile: Sendable, Equatable {
     public var keepDisplayAwake: Bool?  // roadmap 0154
     public var sessionEncryption: SessionEncryptionMode?  // roadmap 0182, ADR-0138
     public var sessionCompression: Bool?  // roadmap 0182
+    public var sessionCompressAfterDays: Int?
     public var sessionPassword: SessionPasswordMode?  // roadmap 0182
     public var taskScope: TaskScope?  // roadmap 0179, ADR-0140
     public var codemode: Bool?  // roadmap 0012, ADR-0156
@@ -45,7 +46,8 @@ public struct ConfigurationFile: Sendable, Equatable {
     public static let keys = [
         // @dl:accept -- the list of keys is data, like the sandbox policy's lists of paths
         "model", "provider", "thinking", "maxTurns", "compactAt", "keepAwake", "keepDisplayAwake", "credentials",
-        "approvals", "modelScopes", "sessionEncryption", "sessionCompression", "sessionPassword", "taskScope",
+        "approvals", "modelScopes", "sessionEncryption", "sessionCompression", "sessionCompressAfterDays",
+        "sessionPassword", "taskScope",
         "codemode", "hooks", "threads", "agents", "sandbox", "ui", "skills", "presets", "mcp", "environment", "openers",
         "jobs", "gateway", "basalt", "policy"
     ]

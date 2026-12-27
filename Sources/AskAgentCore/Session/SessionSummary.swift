@@ -47,7 +47,15 @@ public struct SessionSummary: Sendable, Equatable {
         isThread = tree.threads.contains { $0.event == .identity }
     }
 
-    private init(locked: Void) {
+    init(firstPrompt: String?, name: String?, prompts: Int, isLocked: Bool, isThread: Bool) {
+        self.firstPrompt = firstPrompt
+        self.name = name
+        self.prompts = prompts
+        self.isLocked = isLocked
+        self.isThread = isThread
+    }
+
+    init(locked: Void) {
         firstPrompt = nil
         name = nil
         prompts = 0
@@ -58,6 +66,14 @@ public struct SessionSummary: Sendable, Equatable {
     /// The summary of the session at `path`, read without opening it, so a session in use can still be listed; nil when the file cannot be
     /// read or is not a session. An encrypted session is read with `keyring`, and is ``isLocked`` without it.
     public init?(readingFrom path: String, keyring: SessionKeyring? = nil) {
+        switch Self.fastScan(path: path, keyring: keyring) {
+            case .resolved(let summary):
+                guard let summary else { return nil }
+                self = summary
+                return
+            case .fallback:
+                break
+        }
         guard let data = FileManager.default.contents(atPath: path) else { return nil }
         let bytes = [UInt8](data)
         guard bytes.starts(with: FrameFormat.magic) else {

@@ -13,20 +13,21 @@ struct Sessions: ParsableCommand {
     var limit = 20
 
     func run() {
-        let listed = SessionDirectory(
+        let directory = SessionDirectory(
             project: FileManager.default.currentDirectoryPath,
             environment: LaunchEnvironment.values
         )
-        .sessions()
+        let listed = directory.sessions()
         guard !listed.isEmpty else {
             print("No sessions in this project yet.")
             return
         }
+        var cache = SessionSummaryCache(directoryPath: directory.path)
         let format = Date.FormatStyle(date: .abbreviated, time: .shortened)
         var shown = 0
         for listing in listed {
             guard shown < Swift.max(1, limit) else { break }
-            let summary = SessionSummary(readingFrom: listing.path, keyring: SessionKeyAccess.keyring)
+            let summary = cache.summary(for: listing.path, keyring: SessionKeyAccess.keyring)
             // A thread's session is reached from its main's (roadmap 0195).
             if summary?.isThread == true { continue }
             shown += 1
@@ -36,5 +37,6 @@ struct Sessions: ParsableCommand {
             let first = summary?.described(limit: 60) ?? ""
             print("\(listing.name)  \(listing.modified.formatted(format))  \(prompts)  \(first)")
         }
+        cache.save(retaining: Set(listed.map(\.name)))
     }
 }

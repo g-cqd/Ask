@@ -25,6 +25,8 @@ extension AgentConversation {
             let replacement = SessionRecorder(
                 try SessionFile.open(at: FilePath(path), keyring: SessionKeyAccess.keyring)
             )
+            let preferCompressed = current.withLock { $0.settings.configuration.sessionCompression.value }
+            SessionArchival.decompressForFollowUpIfNeeded(replacement, preferCompressed: preferCompressed)
             guard !Task.isCancelled else {
                 report(AgentError.cancelled, to: update)
                 return
@@ -56,20 +58,23 @@ extension AgentConversation {
     /// Searchable choices, newest first. Listing never opens a writer or selects a session.
     func sessionRows() -> [ChoiceRow] {
         let currentPath = session.withLock { $0?.path }
-        return directory.sessions()
-            .compactMap { item in
-                let summary = SessionSummary(readingFrom: item.path, keyring: SessionKeyAccess.keyring)
-                // A thread's session is reached from main's (roadmap 0195).
-                if summary?.isThread == true { return nil }
-                let first =
-                    summary?.isLocked == true
-                    ? "locked" : summary?.described(limit: 80) ?? ""
-                return ChoiceRow(
-                    label: item.name,
-                    detail: first,
-                    arguments: item.path,
-                    isCurrent: item.path == currentPath
-                )
-            }
+        let listed = directory.sessions()
+        var cache = SessionSummaryCache(directoryPath: directory.path)
+        let rows: [ChoiceRow] = listed.compactMap { item in
+            let summary = cache.summary(for: item.path, keyring: SessionKeyAccess.keyring)
+            // A thread's session is reached from main's (roadmap 0195).
+            if summary?.isThread == true { return nil }
+            let first =
+                summary?.isLocked == true
+                ? "locked" : summary?.described(limit: 80) ?? ""
+            return ChoiceRow(
+                label: item.name,
+                detail: first,
+                arguments: item.path,
+                isCurrent: item.path == currentPath
+            )
+        }
+        cache.save(retaining: Set(listed.map(\.name)))
+        return rows
     }
 }

@@ -61,6 +61,8 @@ public struct Configuration: Sendable, Equatable {
     /// the password follow the first-start answer (``SessionEncryptionPolicy``). A workspace's file overrides the user's either way.
     public var sessionEncryption = Setting(value: SessionEncryptionMode?.none, source: .defaults)
     public var sessionCompression = Setting(value: false, source: .defaults)
+    /// Compress plain sessions older than this many days at startup (`0` disables auto-compression).
+    public var sessionCompressAfterDays = Setting(value: SessionArchival.defaultAfterDays, source: .defaults)
     public var sessionPassword = Setting(value: SessionPasswordMode?.none, source: .defaults)
     /// `codemode` (roadmap 0012, ADR-0156): whether the model may run one script over the tools in place of many calls.
     public var codemode = Setting(value: true, source: .defaults)

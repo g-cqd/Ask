@@ -329,6 +329,14 @@ theorem promptHistoryAdmits_spec (isPersonOrigin : Int64) (isBlank : Int64) (isS
   unfold promptHistoryAdmits_pre promptHistoryAdmits_post promptHistoryAdmits
   bv_decide
 
+/-- Precondition of `SessionArchival.shouldArchiveSession(ageDays:thresholdDays:isAlreadyFramed:isLocked:)`. -/
+def shouldArchiveSession_pre (ageDays : Int64) (thresholdDays : Int64) (isAlreadyFramed : Int64) (isLocked : Int64) : Prop :=
+  (ageDays ≥ 0) ∧ (thresholdDays ≥ 0) ∧ (isAlreadyFramed ≥ 0) ∧ (isAlreadyFramed ≤ 1) ∧ (isLocked ≥ 0) ∧ (isLocked ≤ 1)
+
+/-- Postcondition of `SessionArchival.shouldArchiveSession(ageDays:thresholdDays:isAlreadyFramed:isLocked:)`. -/
+def shouldArchiveSession_post (ageDays : Int64) (thresholdDays : Int64) (isAlreadyFramed : Int64) (isLocked : Int64) (result : Bool) : Prop :=
+  ((thresholdDays = 0) → (¬ (result = true))) ∧ ((isAlreadyFramed = 1) → (¬ (result = true))) ∧ ((isLocked = 1) → (¬ (result = true))) ∧ (((((thresholdDays ≥ 1) ∧ (isAlreadyFramed = 0)) ∧ (isLocked = 0)) ∧ (ageDays ≥ thresholdDays)) → (result = true)) ∧ (((thresholdDays ≥ 1) ∧ (ageDays < thresholdDays)) → (¬ (result = true)))
+
 /-- Precondition of `SessionReplay.shouldReplayThinkingBlock(hasVisibleContent:)`. -/
 def shouldReplayThinkingBlock_pre (hasVisibleContent : Int64) : Prop :=
   (hasVisibleContent ≥ 0) ∧ (hasVisibleContent ≤ 1)
@@ -346,6 +354,14 @@ theorem shouldReplayThinkingBlock_spec (hasVisibleContent : Int64) :
     shouldReplayThinkingBlock_pre hasVisibleContent → shouldReplayThinkingBlock_post hasVisibleContent (shouldReplayThinkingBlock hasVisibleContent) := by
   unfold shouldReplayThinkingBlock_pre shouldReplayThinkingBlock_post shouldReplayThinkingBlock
   bv_decide
+
+/-- Precondition of `SessionSummaryCache.summaryCacheHitMatches(sizeMatches:mtimeMatches:isEncrypted:)`. -/
+def summaryCacheHitMatches_pre (sizeMatches : Int64) (mtimeMatches : Int64) (isEncrypted : Int64) : Prop :=
+  (sizeMatches ≥ 0) ∧ (sizeMatches ≤ 1) ∧ (mtimeMatches ≥ 0) ∧ (mtimeMatches ≤ 1) ∧ (isEncrypted ≥ 0) ∧ (isEncrypted ≤ 1)
+
+/-- Postcondition of `SessionSummaryCache.summaryCacheHitMatches(sizeMatches:mtimeMatches:isEncrypted:)`. -/
+def summaryCacheHitMatches_post (sizeMatches : Int64) (mtimeMatches : Int64) (isEncrypted : Int64) (result : Bool) : Prop :=
+  ((isEncrypted = 1) → (¬ (result = true))) ∧ ((((isEncrypted = 0) ∧ (sizeMatches = 1)) ∧ (mtimeMatches = 1)) → (result = true)) ∧ (((sizeMatches = 0) ∨ (mtimeMatches = 0)) → (¬ (result = true)))
 
 /-- Precondition of `TaskPlanner.titleSplitCut(length:limit:lastSpace:)`. -/
 def titleSplitCut_pre (length : Int64) (limit : Int64) (lastSpace : Int64) : Prop :=

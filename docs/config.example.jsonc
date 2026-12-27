@@ -30,6 +30,9 @@
   // Whether session files are compressed. Default: false.
   "sessionCompression": false,
 
+  // Compress older plain sessions at startup after this many days (0 turns it off). Default: 14.
+  "sessionCompressAfterDays": 14,
+
   // Whether the model may run one script over the tools in place of many calls. Default: true.
   "codemode": true,
 

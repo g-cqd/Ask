@@ -17,6 +17,7 @@ extension Configuration {
         compare("keepDisplayAwake", previous.keepDisplayAwake, keepDisplayAwake)
         compare("sessionEncryption", previous.sessionEncryption, sessionEncryption)
         compare("sessionCompression", previous.sessionCompression, sessionCompression)
+        compare("sessionCompressAfterDays", previous.sessionCompressAfterDays, sessionCompressAfterDays)
         compare("sessionPassword", previous.sessionPassword, sessionPassword)
         compare("taskScope", previous.taskScope, taskScope)
         compare("codemode", previous.codemode, codemode)

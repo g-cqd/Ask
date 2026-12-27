@@ -100,6 +100,16 @@ extension ConfigurationFile {
                 ),
                 \.sessionCompression
             ),
+            .number(
+                SettingCatalog.row(
+                    "sessionCompressAfterDays",
+                    .integer,
+                    "14",
+                    "14",
+                    "Compress older plain sessions at startup after this many days (0 turns it off)."
+                ),
+                \.sessionCompressAfterDays
+            ),
             .flag(
                 SettingCatalog.row(
                     "codemode",
