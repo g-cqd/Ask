@@ -57,10 +57,7 @@ extension ProcessExtensionHook {
         let homeCanon = CanonicalPath.of(resolvedHome, relativeTo: "/") ?? resolvedHome
         let secretDirs =
             StandardProtections.secretDirectories.map { SandboxRule(homeCanon + "/" + $0, .subpath) }
-            + [
-                SandboxRule(homeCanon + "/.ssh", .subpath),
-                SandboxRule(homeCanon + "/.local/state/ask", .subpath)
-            ]
+            + [SandboxRule(homeCanon + "/.ssh", .subpath), SandboxRule(homeCanon + "/.local/state/ask", .subpath)]
         let secretFiles =
             StandardProtections.secretFiles.map { SandboxRule(homeCanon + "/" + $0, .literal) }
             + [
@@ -150,16 +147,6 @@ extension ProcessExtensionHook {
         proc.standardOutput = stdoutPipe
         proc.standardError = FileHandle.nullDevice
 
-        let timedOut = Locked<Bool>(false)
-        let timeoutTask = Task {
-            do { try await Task.sleep(for: .milliseconds(invocation.timeoutMs)) } catch { return }
-            timedOut.withLock { $0 = true }
-            if proc.isRunning { proc.terminate() }
-            finish(nil)
-            do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
-            forceKillIfRunning(proc)
-        }
-
         do {
             try proc.run()
             let inputData = invocation.inputData
@@ -168,19 +155,15 @@ extension ProcessExtensionHook {
                 defer { try? writer.close() }
                 try? writer.write(contentsOf: inputData)
             }
-            guard let collected = readBoundedStdout(from: stdoutPipe.fileHandleForReading) else {
-                forceKillIfRunning(proc)
-                timeoutTask.cancel()
-                proc.waitUntilExit()
+            let deadline = ContinuousClock.now.advanced(by: .milliseconds(invocation.timeoutMs))
+            guard let collected = readBoundedStdout(from: stdoutPipe.fileHandleForReading, deadline: deadline) else {
+                terminateAndReap(proc)
                 finish(nil)
                 return
             }
             proc.waitUntilExit()
-            timeoutTask.cancel()
-            let didTimeout = timedOut.withLock { $0 }
-            finish((!didTimeout && proc.terminationStatus == 0) ? collected : nil)
+            finish(proc.terminationStatus == 0 ? collected : nil)
         } catch {
-            timeoutTask.cancel()
             finish(nil)
         }
     }
@@ -203,21 +186,60 @@ extension ProcessExtensionHook {
         return proc
     }
 
-    private static func readBoundedStdout(from reader: FileHandle) -> Data? {
+    private enum PollOutcome {
+        case ready, retry, timedOut
+    }
+
+    private static func pollReadable(fd: Int32, deadline: ContinuousClock.Instant) -> PollOutcome {
+        let left = ContinuousClock.now.duration(to: deadline)
+        guard left > .zero else { return .timedOut }
+        let leftMs = left.components.seconds * 1_000 + left.components.attoseconds / 1_000_000_000_000_000
+        let timeoutMs = Int32(clamping: max(1, min(leftMs, 60_000)))
+        var pfd = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
+        let ready = unsafe poll(&pfd, 1, timeoutMs)
+        if ready > 0 { return .ready }
+        if ready < 0 && errno == EINTR { return .retry }
+        return .timedOut
+    }
+
+    /// Reads at most `maxOutputBytes` from `reader` using kernel `poll(2)` against `deadline`, avoiding Swift
+    /// cooperative-pool starvation under heavy load or sanitizers. Returns `nil` on timeout or overflow.
+    private static func readBoundedStdout(from reader: FileHandle, deadline: ContinuousClock.Instant) -> Data? {
+        let fd = reader.fileDescriptor
         var collected = Data()
+        var buffer = [UInt8](repeating: 0, count: 65_536)
         while true {
             let remaining = (maxOutputBytes + 1) - collected.count
             guard remaining > 0 else { return nil }
-            let chunk = (try? reader.read(upToCount: min(65_536, remaining))) ?? Data()
-            if chunk.isEmpty { return collected }
-            collected.append(chunk)
+            switch pollReadable(fd: fd, deadline: deadline) {
+                case .retry: continue
+                case .timedOut: return nil
+                case .ready: break
+            }
+            let toRead = min(buffer.count, remaining)
+            let count = buffer.withUnsafeMutableBytes { raw -> Int in
+                guard let base = raw.baseAddress else { return -1 }
+                return unsafe read(fd, base, toRead)
+            }
+            if count == 0 { return collected }
+            if count < 0 {
+                if errno == EINTR { continue }
+                return nil
+            }
+            collected.append(contentsOf: buffer[..<count])
             if collected.count > maxOutputBytes { return nil }
         }
     }
 
-    private static func forceKillIfRunning(_ proc: Process) {
-        let pid = proc.processIdentifier
+    private static func terminateAndReap(_ proc: Process) {
         if proc.isRunning { proc.terminate() }
-        if pid > 0 && proc.isRunning { _ = kill(pid, SIGKILL) }
+        Thread.detachNewThread {
+            let graceDeadline = ContinuousClock.now.advanced(by: .milliseconds(150))
+            while proc.isRunning && ContinuousClock.now < graceDeadline { usleep(10_000) }
+            let pid = proc.processIdentifier
+            if proc.isRunning { proc.terminate() }
+            if pid > 0 && proc.isRunning { _ = kill(pid, SIGKILL) }
+            proc.waitUntilExit()
+        }
     }
 }

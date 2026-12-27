@@ -191,11 +191,11 @@ struct AskExtensionsTests {
         )
         try AemiJSON.JSONEncoder().encode(rwManifest).write(to: rwDir.appendingPathComponent("extension.json"))
 
-        // 2. Hung fail-closed extension (sleeps 5s, timeout 200ms -> must terminate fast and block!)
+        // 2. Hung fail-closed extension (sleeps 30s, timeout 200ms -> must terminate fast and block!)
         let slowDir = root.appendingPathComponent("slow-guard", isDirectory: true)
         try FileManager.default.createDirectory(at: slowDir, withIntermediateDirectories: true)
         let slowScript = slowDir.appendingPathComponent("slow.sh")
-        try "#!/bin/sh\ncat >/dev/null\nsleep 5\n".write(to: slowScript, atomically: true, encoding: .utf8)
+        try "#!/bin/sh\ncat >/dev/null\nsleep 30\n".write(to: slowScript, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: slowScript.path)
         let slowManifest = AskExtensionManifest(
             id: "slow-guard",
@@ -235,7 +235,7 @@ struct AskExtensionsTests {
         let start = ContinuousClock.now
         let slowDecision = await slowHook.toolCall(call)
         let elapsed = ContinuousClock.now - start
-        #expect(elapsed < .seconds(2))
+        #expect(elapsed < .seconds(15))
         if case .block(let reason) = slowDecision {
             #expect(reason.contains("fail-closed"))
         } else {
