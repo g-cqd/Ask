@@ -68,6 +68,7 @@ public struct Configuration: Sendable, Equatable {
     public var codemode = Setting(value: true, source: .defaults)
     /// `taskScope` (roadmap 0179, ADR-0140): a task list for each session, or one for the workspace.
     public var taskScope = Setting(value: TaskScope.session, source: .defaults)
+    // @dl:disable near-clone -- declarative default Setting properties share uniform Setting(value:source:) shape
     public var credentials = Setting(value: CredentialStorage.auto, source: .defaults)  // where keys are kept, 0110
     public var approvals = Setting(value: ApprovalsSection(), source: .defaults)  // which calls ask first, 0134
     public var modelScopes = Setting(value: [ModelScope](), source: .defaults)  // which providers serve here, 0094
@@ -79,6 +80,7 @@ public struct Configuration: Sendable, Equatable {
     public var gateway = Setting(value: GatewaySection(), source: .defaults)  // ADR-0170
     public var basalt = Setting(value: BasaltSection(), source: .defaults)  // in-process Basalt local models
     public var policy = Setting(value: PolicySection(), source: .defaults)  // an organisation's alone, ADR-0168
+    // @dl:enable near-clone
     /// Where each `ui` and `skills` key came from, by its dotted name; read through `source(ofKey:)`.
     var keySources: [String: Source] = [:]
     /// The keys an organisation requires (ADR-0168), written in full, each with the document that requires it.

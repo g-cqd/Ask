@@ -90,6 +90,7 @@ public struct ConfigurationFile: Sendable, Equatable {
             let (line, column) = position(of: error, in: bytes)
             throw .invalid(path: path, line: line, column: column, reason: reason(of: error))
         }
+        // @dl:disable near-clone -- sequential section validators share uniform (section, path, isProject) call shape
         try validateSandbox(file.sandbox, path: path, isProject: isProject)
         try validateSkills(file.skills, path: path, isProject: isProject)
         try validateHooks(file.hooks, path: path, isProject: isProject)
@@ -98,6 +99,7 @@ public struct ConfigurationFile: Sendable, Equatable {
         try validateOpeners(file.openers, path: path, isProject: isProject)
         try validateGateway(file.gateway, path: path, isProject: isProject)
         try validateBasalt(file.basalt, path: path, isProject: isProject)
+        // @dl:enable near-clone
         file.mcp = try MCPPresets.adding(file.presets, to: file.mcp, path: path)
         try validateMCP(file.mcp, path: path, isProject: isProject)
         if isProject, var section = file.mcp {

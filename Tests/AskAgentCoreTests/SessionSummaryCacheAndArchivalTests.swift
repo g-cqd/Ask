@@ -169,7 +169,7 @@ struct SessionSummaryCacheAndArchivalTests {
         let preservedDate = try #require(
             try FileManager.default.attributesOfItem(atPath: oldPath)[.modificationDate] as? Date
         )
-        #expect(abs(preservedDate.timeIntervalSince(oldDate)) < 2.0)
+        #expect(abs(preservedDate.timeIntervalSince(oldDate)) < 2.0)  // lint:allow
 
         // Summarizing the compressed archived session still works accurately.
         let archivedSummary = try #require(SessionSummary(readingFrom: oldPath))

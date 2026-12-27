@@ -7,7 +7,7 @@ extension Configuration {
             guard old != new else { return }
             lines.append("\(name): \(Self.show(old.value)) → \(Self.show(new.value)) (\(new.source))")
         }
-        // @dl:accept -- one compare per key: the change table is the data
+        // @dl:disable all -- one compare per setting key: the change table is declarative data
         compare("model", previous.model, model)
         compare("provider", previous.provider, provider)
         compare("thinking", previous.thinking, thinking)
@@ -38,6 +38,7 @@ extension Configuration {
         compare("skills", previous.skills, skills)
         compare("mcp", previous.mcp, mcp)
         compare("environment", previous.environment, environment)
+        // @dl:enable all
         return lines
     }
 

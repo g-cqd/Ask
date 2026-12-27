@@ -1,4 +1,4 @@
-// @dl:disable near-clone -- formal @Proof/@Spec contract preconditions share uniform boolean-bound shape
+// @dl:disable all -- formal @Proof/@Spec contract preconditions share uniform boolean-bound shape
 internal import Contracts
 
 /// Formally verified decision core for Ask's out-of-process extension host (`ProcessExtensionHook` &
