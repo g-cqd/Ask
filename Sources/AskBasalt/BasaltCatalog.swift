@@ -1,6 +1,7 @@
 public import AskAI
 public import AskAgentCore
 public import BasaltEngine
+internal import BasaltFormats
 public import Foundation
 
 /// Lightweight, header-only local catalog for the in-process `basalt` provider.
@@ -44,7 +45,12 @@ public enum BasaltCatalog {
         var result: [String: URL] = [:]
         let discovered = BasaltModelRegistry.discoverModels(in: section.resolvedModelsDirectory)
         for (id, entry) in discovered {
-            result[id] = entry.url
+            if let shard = GGUFFormat.parseShardFilename(entry.url.lastPathComponent) {
+                guard shard.index == 1 else { continue }
+                result[shard.stem] = entry.url
+            } else {
+                result[id] = entry.url
+            }
         }
         for (id, url) in section.configuredModelURLs {
             let resolved = url.resolvingSymlinksInPath().standardizedFileURL

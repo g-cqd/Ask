@@ -225,4 +225,21 @@ struct AskBasaltTests {
         )
         #expect(gemmaSizing.cacheBudgetBytes >= Int(gemmaEst.kvCacheBytesPerSlot))
     }
+
+    @Test func `BasaltCatalog collapses multi-shard GGUF files into one entry under their stem`() throws {
+        let dir = FileManager.default.temporaryDirectory.appending(path: "ask-basalt-shards-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let shard1 = dir.appending(path: "Qwen4-35B-00001-of-00002.gguf")
+        let shard2 = dir.appending(path: "Qwen4-35B-00002-of-00002.gguf")
+        try Data("GGUF".utf8).write(to: shard1)
+        try Data("GGUF".utf8).write(to: shard2)
+
+        var section = BasaltSection()
+        section.modelsDir = dir.path
+        let entries = BasaltCatalog.resolvedEntries(for: section)
+        #expect(entries.keys.sorted() == ["Qwen4-35B"])
+        #expect(entries["Qwen4-35B"]?.lastPathComponent == "Qwen4-35B-00001-of-00002.gguf")
+    }
 }
