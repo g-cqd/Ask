@@ -32,6 +32,9 @@ public struct ThreadsSection: Sendable, Equatable, CustomStringConvertible, Laye
     /// `threads.wakeOnMessage`: whether a message from a woken run wakes an idle thread, subagent, parent, child or main in this
     /// conversation; `true` by default.
     public var wakeOnMessage: Bool?
+    /// `threads.acceptPeerMessages`: whether incoming inter-session messages from any other local verified `ask` process are
+    /// accepted automatically across workspace/sandbox boundaries; `false` by default, user config file only.
+    public var acceptPeerMessages: Bool?
 
     /// Where a thread's question appears while the person is elsewhere (note n19).
     public enum Questions: Sendable, Equatable {
@@ -68,6 +71,8 @@ public struct ThreadsSection: Sendable, Equatable, CustomStringConvertible, Laye
     public var threadModel: String? { Self.written(model) }
     /// Whether a message from a woken run wakes an idle thread, subagent, parent, child or main in this conversation.
     public var wakesOnMessage: Bool { wakeOnMessage ?? true }
+    /// Whether incoming inter-session messages from any verified local `ask` process are auto-accepted across boundaries.
+    public var acceptsPeerMessages: Bool { acceptPeerMessages ?? false }
 
     /// The model that names threads under `names` `"model"`; nil for the conversation's own.
     public var namingModel: String? { Self.written(namesModel) }

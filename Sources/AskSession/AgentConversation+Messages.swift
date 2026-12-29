@@ -65,7 +65,7 @@ extension AgentConversation {
         guard let author = everyone.first(where: { $0.id == (sender ?? "main") }), recipient.id != author.id else {
             return .refused("That is this run.")
         }
-        let slot = threads.takeMessage(from: sender)
+        let slot = threads.takeMessage(from: sender, to: recipient.id)
         guard slot.allowed else {
             let cap = RunMessage.perRun ?? 0
             return .refused("This run has sent the \(cap) messages one run may send.")
@@ -98,5 +98,28 @@ extension AgentConversation {
         update(.thread(id: recipient.id, .systemPrompt(delivered)))
         sendToThread(recipient.id, text: delivered, update: update)
         return .delivered(recipient, .woke)
+    }
+
+    /// Automatically delivers a completion notice from thread `name` to `waker` when `name` was woken by a message
+    /// and finished (`.done` or `.failed`) without explicitly calling `message(to: waker)`.
+    func notifyWakerOfCompletion(
+        _ name: String,
+        outcome: RunnerInfo.State,
+        lastReply: String?,
+        to waker: String,
+        update: @escaping @Sendable (ConversationUpdate) -> Void
+    ) {
+        let everyone = [mainRecipient] + threads.messageRecipients
+        guard let author = everyone.first(where: { $0.id == name }),
+            let recipient = everyone.first(where: { $0.id == waker })
+        else { return }
+        let notice = RunMessage.completionNotice(from: author, outcome: outcome.rawValue, lastReply: lastReply)
+        if recipient.kind == .main {
+            update(.submitPrompt(notice))
+            return
+        }
+        if threads.steer(recipient.id, with: notice) { return }
+        update(.thread(id: recipient.id, .systemPrompt(notice)))
+        sendToThread(recipient.id, text: notice, update: update)
     }
 }

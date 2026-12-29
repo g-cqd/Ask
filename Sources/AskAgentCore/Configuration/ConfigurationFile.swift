@@ -94,7 +94,7 @@ public struct ConfigurationFile: Sendable, Equatable {
         try validateSandbox(file.sandbox, path: path, isProject: isProject)
         try validateSkills(file.skills, path: path, isProject: isProject)
         try validateHooks(file.hooks, path: path, isProject: isProject)
-        try validateThreads(file.threads, path: path)
+        try validateThreads(file.threads, path: path, isProject: isProject)
         try validateAgents(file.agents, path: path, isProject: isProject)
         try validateOpeners(file.openers, path: path, isProject: isProject)
         try validateGateway(file.gateway, path: path, isProject: isProject)

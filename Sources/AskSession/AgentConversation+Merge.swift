@@ -34,6 +34,10 @@ extension AgentConversation {
         guard threads.isSubagent(name) else {
             threads.setState(name, outcome)
             update(.runners(threads.runners))
+            if let waker = threads.takePendingCompletionWaker(for: name, outcome: outcome) {
+                let reply = thread.recorder.flatMap { Self.lastAnswer(in: $0.tree) }
+                notifyWakerOfCompletion(name, outcome: outcome, lastReply: reply, to: waker, update: update)
+            }
             return
         }
         if threads.hasUnmerged(under: name) {

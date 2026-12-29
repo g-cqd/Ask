@@ -144,13 +144,43 @@ struct PeerMeshTests {
         }
         #expect(!wokeAutomatically)
 
-        // Person accepts via /sessions accept 1 -> delivers prompt
+        // Person accepts via /sessions accept 1 -> delivers prompt AND memorizes @first for future messages
         second.sessionsCommand("accept 1") { item in secondUpdates.append(item) }
         #expect(second.peers.heldMessages.isEmpty)
         let acceptedPrompt = secondUpdates.snapshot.contains {
             if case .submitPrompt(let p) = $0 { p.contains("run deploy") } else { false }
         }
         #expect(acceptedPrompt)
+
+        // Subsequent cross-workspace message from the same accepted ask session auto-approves without holding!
+        first.threads.beginRun(nil, prompt: "second cross-repo handoff")
+        let followUp = first.sendPeerMessage(
+            "second handoff",
+            to: "@\(second.peers.peerID)",
+            from: nil,
+            isPerson: false
+        )
+        if case .delivered(_, let delivery) = followUp {
+            #expect(delivery == .woke, "accepted peer session must auto-approve future messages")
+        } else {
+            Issue.record("expected .woke for accepted peer, got \(followUp)")
+        }
+        #expect(second.peers.heldMessages.isEmpty)
+
+        // Revoking trust via /sessions untrust @first restores holding on subsequent messages
+        second.sessionsCommand("untrust @\(first.peers.peerID)") { item in secondUpdates.append(item) }
+        first.threads.beginRun(nil, prompt: "after untrust")
+        let afterUntrust = first.sendPeerMessage(
+            "third handoff",
+            to: "@\(second.peers.peerID)",
+            from: nil,
+            isPerson: false
+        )
+        if case .delivered(_, let delivery) = afterUntrust {
+            #expect(delivery == .heldForPerson, "untrusted peer must be held again")
+        } else {
+            Issue.record("expected .heldForPerson after untrust, got \(afterUntrust)")
+        }
 
         // Direct person /tell @second delivers at once even across workspaces
         let tellUpdates = RecordedUpdates()
@@ -159,6 +189,56 @@ struct PeerMeshTests {
             if case .notice(let text, false) = $0 { text.contains("Sent to @\(second.peers.peerID)") } else { false }
         }
         #expect(noticed)
+    }
+
+    @Test
+    func
+        `threads.acceptPeerMessages auto-accepts verified local ask peers across workspaces while rejecting unverified callers`()
+        async throws
+    {
+        // Formally verified gate: non-ask process (peerVerifiedAsk == 0) NEVER clears boundary even when config allows all ask peers.
+        #expect(
+            PeerSecurityGate.isPeerBoundaryCleared(
+                sameBoundary: 1,
+                peerAccepted: 1,
+                acceptAllAskPeers: 1,
+                peerVerifiedAsk: 0
+            ) == 0
+        )
+        #expect(
+            PeerSecurityGate.isPeerBoundaryCleared(
+                sameBoundary: 0,
+                peerAccepted: 0,
+                acceptAllAskPeers: 1,
+                peerVerifiedAsk: 1
+            ) == 1
+        )
+
+        let (root, first, _, second, secondUpdates) = try await makePeerPair(sameWorkspace: false)
+        defer {
+            first.stopPeerMesh()
+            second.stopPeerMesh()
+            try? FileManager.default.removeItem(at: root)
+        }
+
+        second.current.withLock { $0.settings.configuration.threads.value.acceptPeerMessages = true }
+        first.threads.beginRun(nil, prompt: "cross-repo broadcast")
+        let outcome = first.sendPeerMessage(
+            "auto accepted via config",
+            to: "@\(second.peers.peerID)",
+            from: nil,
+            isPerson: false
+        )
+        if case .delivered(_, let delivery) = outcome {
+            #expect(delivery == .woke)
+        } else {
+            Issue.record("expected .woke when threads.acceptPeerMessages is true for verified ask peer, got \(outcome)")
+        }
+        #expect(second.peers.heldMessages.isEmpty)
+        let delivered = secondUpdates.snapshot.contains {
+            if case .submitPrompt(let p) = $0 { p.contains("auto accepted via config") } else { false }
+        }
+        #expect(delivered)
     }
 
     @Test

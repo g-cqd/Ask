@@ -28,7 +28,19 @@ extension AgentConversation {
                 refusal: "No open thread \"\(envelope.targetRun)\" in @\(peers.peerID)."
             )
         }
-        let boundaryClear = isPeerBoundaryClear(for: envelope) ? 1 : 0
+        let sameBoundary = isPeerBoundaryClear(for: envelope)
+        let peerAccepted = peers.isPeerAccepted(
+            peerID: envelope.senderPeerID,
+            pid: verified.pid,
+            pidVersion: verified.pidVersion
+        )
+        let acceptAllAskPeers = current.withLock { $0.settings.configuration.threads.value.acceptsPeerMessages }
+        let boundaryClear = PeerSecurityGate.isPeerBoundaryCleared(
+            sameBoundary: sameBoundary ? 1 : 0,
+            peerAccepted: peerAccepted ? 1 : 0,
+            acceptAllAskPeers: acceptAllAskPeers ? 1 : 0,
+            peerVerifiedAsk: verified.isVerifiedAskProcess ? 1 : 0
+        )
         let encDowngrade = (envelope.senderEncrypted && !isSessionEncrypted) ? 1 : 0
         let clampedHops = Swift.min(10, Swift.max(0, envelope.hopCount))
         let gate = PeerSecurityGate.interSessionDeliveryGate(
@@ -38,8 +50,18 @@ extension AgentConversation {
             encryptionDowngrade: encDowngrade,
             recipientRunning: target.isRunning ? 1 : 0
         )
-        let receipt = applyPeerDeliveryGate(gate, envelope: envelope, target: target, update: update)
+        let receipt = applyPeerDeliveryGate(
+            gate,
+            envelope: envelope,
+            verified: verified,
+            target: target,
+            update: update
+        )
         let outcome = receipt.delivery?.rawValue ?? "refused"
+        let trustReason =
+            sameBoundary
+            ? "boundary"
+            : (peerAccepted ? "accepted-peer" : (acceptAllAskPeers ? "config-ask-peers" : "held"))
         SecurityAuditLog.defaultLog(environment: LaunchEnvironment.values)
             .record(
                 kind: "peers.message",
@@ -48,6 +70,7 @@ extension AgentConversation {
                     "sender": envelope.senderPeerID,
                     "pid": "\(verified.pid)",
                     "signing": verified.signingSummary,
+                    "trust": trustReason,
                     "target": target.id
                 ]
             )
@@ -102,6 +125,7 @@ extension AgentConversation {
     private func applyPeerDeliveryGate(
         _ gate: Int,
         envelope: PeerEndpoint.Envelope,
+        verified: PeerAuditToken.VerifiedPeer,
         target: ResolvedPeerTarget,
         update: @escaping @Sendable (ConversationUpdate) -> Void
     ) -> PeerEndpoint.Receipt {
@@ -117,7 +141,7 @@ extension AgentConversation {
                         "Refused: encrypted session cannot send model messages to an unencrypted session (use /encrypt on there or /tell)."
                 )
             case 1:
-                return holdCrossBoundaryMessage(envelope, target: target, update: update)
+                return holdCrossBoundaryMessage(envelope, verified: verified, target: target, update: update)
             case 2:
                 let formatted = RunMessage.deliveredFromPeer(
                     envelope.text,
@@ -149,12 +173,14 @@ extension AgentConversation {
     @inline(never)
     private func holdCrossBoundaryMessage(
         _ envelope: PeerEndpoint.Envelope,
+        verified: PeerAuditToken.VerifiedPeer,
         target: ResolvedPeerTarget,
         update: @escaping @Sendable (ConversationUpdate) -> Void
     ) -> PeerEndpoint.Receipt {
         guard
             let heldID = peers.enqueueHeld(
                 senderPeerID: envelope.senderPeerID,
+                verified: verified,
                 senderTitle: envelope.senderTitle,
                 senderWorkspace: envelope.senderWorkspace,
                 targetRun: target.id,
@@ -171,7 +197,7 @@ extension AgentConversation {
             )
         }
         let notice =
-            "Held message #\(heldID) from @\(envelope.senderPeerID) (\(envelope.senderWorkspace)) across workspace/sandbox boundary. Run /sessions accept \(heldID) to deliver or /sessions drop \(heldID) to discard."
+            "Held message #\(heldID) from @\(envelope.senderPeerID) (\(envelope.senderWorkspace)) across workspace/sandbox boundary. Run /sessions accept \(heldID) to deliver and trust @\(envelope.senderPeerID), or /sessions drop \(heldID) to discard."
         if target.isMain {
             update(.notice(notice, isError: false))
         } else {

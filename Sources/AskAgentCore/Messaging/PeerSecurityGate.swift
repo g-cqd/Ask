@@ -43,6 +43,39 @@ public enum PeerSecurityGate {
         return 2
     }
 
+    /// Formally verified boundary-clearance decision for inter-session peer messages:
+    /// a peer clears the workspace/sandbox hold ONLY when the sender is a kernel-verified `ask` process
+    /// (`peerVerifiedAsk == 1`) AND either matches the same workspace/sandbox boundary (`sameBoundary == 1`),
+    /// was explicitly accepted in this session (`peerAccepted == 1`), or the user's own config enabled
+    /// `threads.acceptPeerMessages` (`acceptAllAskPeers == 1`).
+    /// A non-`ask` process (`peerVerifiedAsk == 0`) NEVER clears the boundary.
+    @Proof(.realizes, .smt2("isPeerBoundaryCleared"))
+    @Spec(
+        requires: [
+            "sameBoundary >= 0", "sameBoundary <= 1",
+            "peerAccepted >= 0", "peerAccepted <= 1",
+            "acceptAllAskPeers >= 0", "acceptAllAskPeers <= 1",
+            "peerVerifiedAsk >= 0", "peerVerifiedAsk <= 1"
+        ],
+        ensures: [
+            "result >= 0",
+            "result <= 1",
+            "implies(peerVerifiedAsk == 0, result == 0)",
+            "implies(peerVerifiedAsk == 1 && (sameBoundary == 1 || peerAccepted == 1 || acceptAllAskPeers == 1), result == 1)",
+            "implies(peerVerifiedAsk == 1 && sameBoundary == 0 && peerAccepted == 0 && acceptAllAskPeers == 0, result == 0)"
+        ]
+    )
+    @inline(never)
+    public static func isPeerBoundaryCleared(
+        sameBoundary: Int,
+        peerAccepted: Int,
+        acceptAllAskPeers: Int,
+        peerVerifiedAsk: Int
+    ) -> Int {
+        guard peerVerifiedAsk == 1 else { return 0 }
+        return (sameBoundary == 1 || peerAccepted == 1 || acceptAllAskPeers == 1) ? 1 : 0
+    }
+
     /// Bounded inbox admission check (`maxMessages = 32`, `maxBytes = 262_144`, `maxFrame = 16_384`):
     /// returns `1` when the message fits within both queue-count and total-byte caps, else `0`.
     @Proof(.realizes, .smt2("peerInboxAdmit"))

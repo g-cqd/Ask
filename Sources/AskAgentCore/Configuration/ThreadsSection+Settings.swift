@@ -113,6 +113,17 @@ extension ThreadsSection: DeclaredSection {
                     "Whether a message from a woken run wakes an idle thread, subagent, parent, child or main in this conversation."
                 ),
                 \.wakeOnMessage
+            ),
+            .bool(
+                SettingCatalog.row(
+                    "threads.acceptPeerMessages",
+                    .boolean,
+                    "true",
+                    "false",
+                    user: true,
+                    "Whether incoming inter-session messages from any verified local ask process are accepted automatically across workspaces and sandboxes. Only your own config file can turn it on."
+                ),
+                \.acceptPeerMessages
             )
         ]
     )

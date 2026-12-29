@@ -275,6 +275,14 @@ theorem interSessionDeliveryGate_spec (isPerson : Int64) (hopCount : Int64) (bou
   unfold interSessionDeliveryGate_pre interSessionDeliveryGate_post interSessionDeliveryGate
   bv_decide
 
+/-- Precondition of `PeerSecurityGate.isPeerBoundaryCleared(sameBoundary:peerAccepted:acceptAllAskPeers:peerVerifiedAsk:)`. -/
+def isPeerBoundaryCleared_pre (sameBoundary : Int64) (peerAccepted : Int64) (acceptAllAskPeers : Int64) (peerVerifiedAsk : Int64) : Prop :=
+  (sameBoundary ≥ 0) ∧ (sameBoundary ≤ 1) ∧ (peerAccepted ≥ 0) ∧ (peerAccepted ≤ 1) ∧ (acceptAllAskPeers ≥ 0) ∧ (acceptAllAskPeers ≤ 1) ∧ (peerVerifiedAsk ≥ 0) ∧ (peerVerifiedAsk ≤ 1)
+
+/-- Postcondition of `PeerSecurityGate.isPeerBoundaryCleared(sameBoundary:peerAccepted:acceptAllAskPeers:peerVerifiedAsk:)`. -/
+def isPeerBoundaryCleared_post (sameBoundary : Int64) (peerAccepted : Int64) (acceptAllAskPeers : Int64) (peerVerifiedAsk : Int64) (result : Int64) : Prop :=
+  (result ≥ 0) ∧ (result ≤ 1) ∧ ((peerVerifiedAsk = 0) → (result = 0)) ∧ (((peerVerifiedAsk = 1) ∧ ((((sameBoundary = 1) ∨ (peerAccepted = 1)) ∨ (acceptAllAskPeers = 1)))) → (result = 1)) ∧ (((((peerVerifiedAsk = 1) ∧ (sameBoundary = 0)) ∧ (peerAccepted = 0)) ∧ (acceptAllAskPeers = 0)) → (result = 0))
+
 /-- Precondition of `PeerSecurityGate.peerInboxAdmit(currentCount:currentBytes:incomingBytes:)`. -/
 def peerInboxAdmit_pre (currentCount : Int64) (currentBytes : Int64) (incomingBytes : Int64) : Prop :=
   (currentCount ≥ 0) ∧ (currentCount ≤ 32) ∧ (currentBytes ≥ 0) ∧ (currentBytes ≤ 262_144) ∧ (incomingBytes ≥ 1) ∧ (incomingBytes ≤ 16_384)
@@ -291,6 +299,24 @@ def peerInboxAdmit (currentCount : Int64) (currentBytes : Int64) (incomingBytes 
 theorem peerInboxAdmit_spec (currentCount : Int64) (currentBytes : Int64) (incomingBytes : Int64) :
     peerInboxAdmit_pre currentCount currentBytes incomingBytes → peerInboxAdmit_post currentCount currentBytes incomingBytes (peerInboxAdmit currentCount currentBytes incomingBytes) := by
   unfold peerInboxAdmit_pre peerInboxAdmit_post peerInboxAdmit
+  bv_decide
+
+/-- Precondition of `RunMessage.shouldAutoNotifyWaker(hasWaker:alreadyReplied:isTerminalOutcome:isSubagent:wokenByAutoNotice:)`. -/
+def shouldAutoNotifyWaker_pre (hasWaker : Int64) (alreadyReplied : Int64) (isTerminalOutcome : Int64) (isSubagent : Int64) (wokenByAutoNotice : Int64) : Prop :=
+  (hasWaker ≥ 0) ∧ (hasWaker ≤ 1) ∧ (alreadyReplied ≥ 0) ∧ (alreadyReplied ≤ 1) ∧ (isTerminalOutcome ≥ 0) ∧ (isTerminalOutcome ≤ 1) ∧ (isSubagent ≥ 0) ∧ (isSubagent ≤ 1) ∧ (wokenByAutoNotice ≥ 0) ∧ (wokenByAutoNotice ≤ 1)
+
+/-- Postcondition of `RunMessage.shouldAutoNotifyWaker(hasWaker:alreadyReplied:isTerminalOutcome:isSubagent:wokenByAutoNotice:)`. -/
+def shouldAutoNotifyWaker_post (hasWaker : Int64) (alreadyReplied : Int64) (isTerminalOutcome : Int64) (isSubagent : Int64) (wokenByAutoNotice : Int64) (result : Bool) : Prop :=
+  ((((((hasWaker = 0) ∨ (alreadyReplied = 1)) ∨ (isTerminalOutcome = 0)) ∨ (isSubagent = 1)) ∨ (wokenByAutoNotice = 1)) → (¬ (result = true))) ∧ ((((((hasWaker = 1) ∧ (alreadyReplied = 0)) ∧ (isTerminalOutcome = 1)) ∧ (isSubagent = 0)) ∧ (wokenByAutoNotice = 0)) → (result = true))
+
+/-- Executable Lean 4 model lifted from `RunMessage.shouldAutoNotifyWaker(hasWaker:alreadyReplied:isTerminalOutcome:isSubagent:wokenByAutoNotice:)`. -/
+def shouldAutoNotifyWaker (hasWaker : Int64) (alreadyReplied : Int64) (isTerminalOutcome : Int64) (isSubagent : Int64) (wokenByAutoNotice : Int64) : Bool :=
+  (((((decide (hasWaker = 1)) && (decide (alreadyReplied = 0))) && (decide (isTerminalOutcome = 1))) && (decide (isSubagent = 0))) && (decide (wokenByAutoNotice = 0)))
+
+/-- Kernel-checked functional specification theorem for `RunMessage.shouldAutoNotifyWaker(hasWaker:alreadyReplied:isTerminalOutcome:isSubagent:wokenByAutoNotice:)`. -/
+theorem shouldAutoNotifyWaker_spec (hasWaker : Int64) (alreadyReplied : Int64) (isTerminalOutcome : Int64) (isSubagent : Int64) (wokenByAutoNotice : Int64) :
+    shouldAutoNotifyWaker_pre hasWaker alreadyReplied isTerminalOutcome isSubagent wokenByAutoNotice → shouldAutoNotifyWaker_post hasWaker alreadyReplied isTerminalOutcome isSubagent wokenByAutoNotice (shouldAutoNotifyWaker hasWaker alreadyReplied isTerminalOutcome isSubagent wokenByAutoNotice) := by
+  unfold shouldAutoNotifyWaker_pre shouldAutoNotifyWaker_post shouldAutoNotifyWaker
   bv_decide
 
 /-- Precondition of `SandboxProofs.grantPreservesNonAskableLocks(wasDenied:isAskable:requestedLift:)`. -/

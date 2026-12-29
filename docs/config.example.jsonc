@@ -249,7 +249,10 @@
     "questionsAfter": "30s",
 
     // Whether a message from a woken run wakes an idle thread, subagent, parent, child or main in this conversation. Default: true.
-    "wakeOnMessage": false
+    "wakeOnMessage": false,
+
+    // Whether incoming inter-session messages from any verified local ask process are accepted automatically across workspaces and sandboxes. Only your own config file can turn it on. Default: false. Your own file only.
+    "acceptPeerMessages": true
   },
 
   "agents": {

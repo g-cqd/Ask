@@ -1,7 +1,17 @@
 extension ConfigurationFile {
-    /// Counts within range. A project's file may set them too: they only ever limit what runs.
-    static func validateThreads(_ section: ThreadsSection?, path: String) throws(ConfigurationError) {
+    /// Counts within range; `threads.acceptPeerMessages` may only be turned on in the user's own config file.
+    static func validateThreads(_ section: ThreadsSection?, path: String, isProject: Bool = false)
+        throws(ConfigurationError)
+    {
         guard let section else { return }
+        if isProject, section.acceptPeerMessages == true {
+            throw .outOfRange(
+                path: path,
+                key: "threads.acceptPeerMessages",
+                reason:
+                    "auto-accepts incoming inter-session messages from other ask processes: only your own config file can turn that on"
+            )
+        }
         if let written = section.questionsAfter, (ThreadsSection.duration(written) ?? nil) == nil {
             throw .outOfRange(
                 path: path,

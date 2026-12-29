@@ -97,4 +97,18 @@ struct ThreadsSectionTests {
             .layered(with: try #require(try threads(#"{"wakeOnMessage": true}"#)))
         #expect(layered.wakesOnMessage == true)
     }
+
+    @Test func `acceptPeerMessages defaults to false, toggles in user config, and is refused in project config`() throws
+    {
+        #expect(ThreadsSection().acceptsPeerMessages == false)
+        #expect(try threads(#"{"acceptPeerMessages": true}"#)?.acceptsPeerMessages == true)
+        #expect(try threads(#"{"acceptPeerMessages": false}"#)?.acceptsPeerMessages == false)
+        let projectBytes = Array(#"{"threads": {"acceptPeerMessages": true}}"#.utf8)
+        #expect(throws: ConfigurationError.self) {
+            _ = try ConfigurationFile.parse(projectBytes, path: ".ask/config.json", isProject: true)
+        }
+        let projectFalseBytes = Array(#"{"threads": {"acceptPeerMessages": false}}"#.utf8)
+        let parsed = try ConfigurationFile.parse(projectFalseBytes, path: ".ask/config.json", isProject: true)
+        #expect(parsed.threads?.acceptsPeerMessages == false)
+    }
 }

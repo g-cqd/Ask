@@ -12,6 +12,8 @@ enum PeerAuditToken {
         let pid: pid_t
         let pidVersion: Int32
         let signingSummary: String
+        /// True only when kernel `LOCAL_PEERTOKEN` + `SecCode` verified that the peer is an authenticated `ask` process.
+        let isVerifiedAskProcess: Bool
     }
 
     private struct ProcessKey: Hashable, Sendable {
@@ -51,7 +53,13 @@ enum PeerAuditToken {
 
         let tokenData = raw.withUnsafeBytes { Data($0) }
         guard let summary = verifyCodeIdentity(auditTokenData: tokenData) else { return nil }
-        let verified = VerifiedPeer(euid: euid, pid: pid, pidVersion: pidVersion, signingSummary: summary)
+        let verified = VerifiedPeer(
+            euid: euid,
+            pid: pid,
+            pidVersion: pidVersion,
+            signingSummary: summary,
+            isVerifiedAskProcess: true
+        )
         cache.withLock { table in
             if table.count >= 128 { table.removeAll() }
             table[key] = verified
@@ -80,22 +88,24 @@ enum PeerAuditToken {
         guard SecCodeCopyGuestWithAttributes(nil, attrs, [], &guest) == errSecSuccess, let guest else {
             return nil
         }
+        guard SecCodeCheckValidity(guest, [], nil) == errSecSuccess else {
+            return nil
+        }
         var staticGuest: SecStaticCode?
         guard SecCodeCopyStaticCode(guest, [], &staticGuest) == errSecSuccess, let staticGuest else {
             return nil
         }
         let peer = extractSignature(from: staticGuest)
         if let myTeam = mine.teamID, !myTeam.isEmpty {
-            guard peer.teamID == myTeam, peer.identifier == mine.identifier,
-                SecCodeCheckValidity(guest, [], nil) == errSecSuccess
-            else { return nil }
+            guard peer.teamID == myTeam, peer.identifier == mine.identifier else { return nil }
             return "team:\(myTeam)/\(peer.identifier ?? "ask")"
         }
-        if let myHash = mine.cdHash, let peerHash = peer.cdHash, myHash == peerHash {
+        if let myHash = mine.cdHash, !myHash.isEmpty {
+            guard peer.cdHash == myHash else { return nil }
             return "adhoc-cdhash"
         }
-        if let myID = mine.identifier, let peerID = peer.identifier, myID == peerID {
-            return "adhoc-id:\(peerID)"
+        if let myID = mine.identifier, !myID.isEmpty, peer.identifier == myID {
+            return "adhoc-id:\(myID)"
         }
         return nil
     }
