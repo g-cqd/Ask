@@ -12,6 +12,10 @@ public enum TaskChange: Equatable, Sendable {
     case remove(id: Int)
     /// The tags replaced (ADR-0141).
     case tags(id: Int, [String])
+    /// The acceptance criteria checklist replaced.
+    case acceptance(id: Int, [String])
+    /// The verification proof (command, path, and/or note) replaced or cleared (`nil`).
+    case proof(id: Int, TaskProof?)
     /// A call's changes, kept as one record so they are kept or lost together (ADR-0141); never nested.
     indirect case batch([TaskChange])
 

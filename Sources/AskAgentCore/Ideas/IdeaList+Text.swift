@@ -25,7 +25,9 @@ extension IdeaList {
     }
 
     private func became(_ idea: Idea) -> String {
-        idea.tasks.isEmpty ? "" : " → " + idea.tasks.map { "t\($0)" }.joined(separator: " ")
+        let tasks = idea.tasks.isEmpty ? "" : " → " + idea.tasks.map { "t\($0)" }.joined(separator: " ")
+        let notes = idea.related.isEmpty ? "" : " · related " + idea.related.map { "n\($0)" }.joined(separator: " ")
+        return tasks + notes
     }
 
     /// The open notes, or every one with `all`; and how many were left out.

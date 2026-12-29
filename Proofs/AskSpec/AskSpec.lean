@@ -381,6 +381,24 @@ theorem titleSplitCut_spec (length : Int64) (limit : Int64) (lastSpace : Int64) 
   unfold titleSplitCut_pre titleSplitCut_post titleSplitCut
   bv_decide
 
+/-- Precondition of `TaskProof.taskProofHasEvidence(hasCommand:hasPath:hasNote:)`. -/
+def taskProofHasEvidence_pre (hasCommand : Int64) (hasPath : Int64) (hasNote : Int64) : Prop :=
+  (hasCommand ≥ 0) ∧ (hasCommand ≤ 1) ∧ (hasPath ≥ 0) ∧ (hasPath ≤ 1) ∧ (hasNote ≥ 0) ∧ (hasNote ≤ 1)
+
+/-- Postcondition of `TaskProof.taskProofHasEvidence(hasCommand:hasPath:hasNote:)`. -/
+def taskProofHasEvidence_post (hasCommand : Int64) (hasPath : Int64) (hasNote : Int64) (result : Bool) : Prop :=
+  ((((hasCommand = 0) ∧ (hasPath = 0)) ∧ (hasNote = 0)) → (¬ (result = true))) ∧ ((((hasCommand = 1) ∨ (hasPath = 1)) ∨ (hasNote = 1)) → (result = true))
+
+/-- Executable Lean 4 model lifted from `TaskProof.taskProofHasEvidence(hasCommand:hasPath:hasNote:)`. -/
+def taskProofHasEvidence (hasCommand : Int64) (hasPath : Int64) (hasNote : Int64) : Bool :=
+  (((decide (hasCommand = 1)) || (decide (hasPath = 1))) || (decide (hasNote = 1)))
+
+/-- Kernel-checked functional specification theorem for `TaskProof.taskProofHasEvidence(hasCommand:hasPath:hasNote:)`. -/
+theorem taskProofHasEvidence_spec (hasCommand : Int64) (hasPath : Int64) (hasNote : Int64) :
+    taskProofHasEvidence_pre hasCommand hasPath hasNote → taskProofHasEvidence_post hasCommand hasPath hasNote (taskProofHasEvidence hasCommand hasPath hasNote) := by
+  unfold taskProofHasEvidence_pre taskProofHasEvidence_post taskProofHasEvidence
+  bv_decide
+
 /-- Precondition of `OutputCap.rawSuffixStart(totalBytes:maximumBytes:)`. -/
 def rawSuffixStart_pre (totalBytes : Int64) (maximumBytes : Int64) : Prop :=
   (maximumBytes ≥ 2) ∧ (totalBytes > maximumBytes)

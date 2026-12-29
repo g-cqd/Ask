@@ -6,12 +6,17 @@ struct TaskEditInput: Decodable {
 
     // @dl:accept -- a memberwise initialiser or a field table reads like any other of its kind; the fields are the data
     private static let fields: [String: Set<String>] = [
-        "add": ["op", "title", "detail", "state", "tags", "blocked_by", "related"],
-        "edit": ["op", "ids", "title", "detail", "tags"],
-        "state": ["op", "ids", "state"],
+        "add": [
+            "op", "title", "detail", "state", "tags", "blocked_by", "related", "notes",
+            "acceptance", "proof_command", "proof_path", "proof_note"
+        ],
+        "edit": [
+            "op", "ids", "title", "detail", "tags", "acceptance", "proof_command", "proof_path", "proof_note"
+        ],
+        "state": ["op", "ids", "state", "proof_command", "proof_path", "proof_note"],
         "move": ["op", "ids", "before"],
-        "link": ["op", "ids", "blocked_by", "related"],
-        "unlink": ["op", "ids", "blocked_by", "related"],
+        "link": ["op", "ids", "blocked_by", "related", "notes"],
+        "unlink": ["op", "ids", "blocked_by", "related", "notes"],
         "remove": ["op", "ids"]
     ]
 
@@ -40,21 +45,25 @@ struct TaskEditInput: Decodable {
                         try one("ids"),
                         title: try container.field("title"),
                         detail: try container.field("detail"),
-                        tags: try container.words("tags")
+                        tags: try container.words("tags"),
+                        acceptance: try acceptanceCriteria(),
+                        proof: try proof()
                     )
                 case "state":
                     return .state(
                         try ids(),
-                        try state() ?? { throw ToolInputError("\(place): state needs a state.") }()
+                        try state() ?? { throw ToolInputError("\(place): state needs a state.") }(),
+                        proof: try proof()
                     )
                 case "move": return .move(try one("ids"), try placement())
                 case "remove": return .remove(try ids())
                 default:
                     let blockedBy = try refs("blocked_by") ?? []
                     let related = try refs("related") ?? []
+                    let notes = try noteRefs("notes") ?? []
                     return op == "link"
-                        ? .link(try ids(), blockedBy: blockedBy, related: related)
-                        : .unlink(try ids(), blockedBy: blockedBy, related: related)
+                        ? .link(try ids(), blockedBy: blockedBy, related: related, notes: notes)
+                        : .unlink(try ids(), blockedBy: blockedBy, related: related, notes: notes)
             }
         }
 
@@ -68,11 +77,34 @@ struct TaskEditInput: Decodable {
                 state: try state() ?? .open,
                 tags: try container.words("tags") ?? [],
                 blockedBy: try refs("blocked_by") ?? [],
-                related: try refs("related") ?? []
+                related: try refs("related") ?? [],
+                notes: try noteRefs("notes") ?? [],
+                acceptance: try acceptanceCriteria() ?? [],
+                proof: try proof()
             )
         }
 
+        private func acceptanceCriteria() throws -> [String]? {
+            let key = RecordKey("acceptance")
+            guard container.contains(key) else { return nil }
+            if let list = try? container.decode([String].self, forKey: key) { return list }
+            if let single = try? container.decode(String.self, forKey: key) {
+                return single.split(whereSeparator: \.isNewline).map(String.init)
+            }
+            throw ToolInputError("\(place): acceptance must be an array of strings (or newline-separated text).")
+        }
+
+        private func proof() throws -> TaskProof? {
+            let command = try container.field("proof_command", String.self)
+            let path = try container.field("proof_path", String.self)
+            let note = try container.field("proof_note", String.self)
+            guard command != nil || path != nil || note != nil else { return nil }
+            return TaskProof(command: command, path: path, note: note)
+        }
+
         private func refs(_ name: String) throws -> [ListRef]? { try container.refs(name, prefix: "t", in: place) }
+
+        private func noteRefs(_ name: String) throws -> [ListRef]? { try container.refs(name, prefix: "n", in: place) }
 
         private func ids() throws -> [ListRef] {
             guard let ids = try refs("ids"), !ids.isEmpty else { throw ToolInputError("\(place): \(op) needs ids.") }

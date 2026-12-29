@@ -7,27 +7,44 @@ struct IdeaMarkInput: Decodable {
     init(from decoder: any Decoder) throws {
         let place = ToolInputError.entry
         let container = try decoder.container(keyedBy: RecordKey.self)
-        // One tool, one word for it (ADR-0161): a mark is a `state`, as a task's is. Any other op would write a note, and is
-        // said before the fields it brought are.
-        guard try container.field("op", String.self) ?? "state" == "state" else {
-            throw ToolInputError("\(place): a note takes op state only; notes are the person's to write.")
+        // Notes are the person's to write: the model may mark their state or link/unlink tasks (`t*`) and related
+        // notes (`n*`), never write or edit note text.
+        let op = try container.field("op", String.self) ?? "state"
+        guard op == "state" || op == "link" || op == "unlink" else {
+            throw ToolInputError("\(place): a note takes op state, link or unlink; notes are the person's to write.")
         }
-        try container.only(["op", "ids", "state", "task"], in: place, for: "a change to notes")
+        try container.only(["op", "ids", "state", "task", "tasks", "related"], in: place, for: "a change to notes")
         guard let ids = try container.refs("ids", prefix: "n", in: place), !ids.isEmpty else {
-            throw ToolInputError("\(place): mark needs ids.")
+            throw ToolInputError("\(place): \(op) needs ids.")
         }
-        let state: IdeaState
-        switch try container.field("state", String.self) {
-            case "acknowledged": state = .acknowledged
-            case "fulfilled": state = .fulfilled
-            case "dismissed": state = .dismissed
+        let action: IdeaPlanner.Action
+        switch op {
+            case "link":
+                if container.contains(RecordKey("state")) {
+                    throw ToolInputError("\(place): link does not take state.")
+                }
+                action = .link
+            case "unlink":
+                if container.contains(RecordKey("state")) {
+                    throw ToolInputError("\(place): unlink does not take state.")
+                }
+                action = .unlink
             default:
-                throw ToolInputError(
-                    "\(place): state is acknowledged, fulfilled or dismissed; notes are the person's to write."
-                )
+                let state: IdeaState
+                switch try container.field("state", String.self) {
+                    case "acknowledged": state = .acknowledged
+                    case "fulfilled": state = .fulfilled
+                    case "dismissed": state = .dismissed
+                    default:
+                        throw ToolInputError(
+                            "\(place): state is acknowledged, fulfilled or dismissed; notes are the person's to write."
+                        )
+                }
+                action = .state(state)
         }
-        let task = try container.refs("task", prefix: "t", in: place)
-        guard task == nil || task?.count == 1 else { throw ToolInputError("\(place): task takes one id.") }
-        mark = IdeaPlanner.Mark(ideas: ids, state: state, task: task?.first)
+        let singleTask = try container.refs("task", prefix: "t", in: place) ?? []
+        let multiTasks = try container.refs("tasks", prefix: "t", in: place) ?? []
+        let related = try container.refs("related", prefix: "n", in: place) ?? []
+        mark = IdeaPlanner.Mark(ideas: ids, action: action, tasks: singleTask + multiTasks, related: related)
     }
 }

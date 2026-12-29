@@ -6,6 +6,7 @@ public struct TaskPlanner {
     }
 
     var list: TaskList
+    let notesList: IdeaList?
     var report = TaskReport()
     private var changes: [TaskChange] = []
     /// The ids of the call's adds, in order, for `@1`, `@2`, ….
@@ -15,8 +16,9 @@ public struct TaskPlanner {
     /// The same moment in milliseconds, for a task's start and end (roadmap 0239).
     let moment: Int
 
-    private init(list: TaskList, time: Int, moment: Int) {
+    private init(list: TaskList, notes: IdeaList?, time: Int, moment: Int) {
         self.list = list
+        self.notesList = notes
         self.time = time
         self.moment = moment
     }
@@ -25,6 +27,7 @@ public struct TaskPlanner {
     public static func plan(
         _ edits: [TaskEdit],
         on list: TaskList,
+        notes: IdeaList? = nil,
         at time: Int,
         precisely moment: Int? = nil
             // @dl:accept -- the tasks and the ideas are two lists of one store (ADR-0141): their reads, inputs, tools and records share a shape over different fields
@@ -36,7 +39,7 @@ public struct TaskPlanner {
                 reason: "a call holds 1 to \(ListLimits.changesPerCall) changes."
             )
         }
-        var planner = TaskPlanner(list: list, time: time, moment: moment ?? time * 1_000)
+        var planner = TaskPlanner(list: list, notes: notes, time: time, moment: moment ?? time * 1_000)
         for (offset, edit) in edits.enumerated() {
             do {
                 try planner.plan(edit)
@@ -51,14 +54,31 @@ public struct TaskPlanner {
     private mutating func plan(_ asked: TaskEdit) throws(Refusal) {
         switch asked {
             case .add(let draft): try add(draft)
-            case .edit(let ref, let title, let detail, let tags):
-                try edit(ref, title: title, detail: detail, tags: tags)
-            case .state(let refs, let state): try set(refs, state)
+            case .edit(let ref, let title, let detail, let tags, let acceptance, let proof):
+                try edit(ref, title: title, detail: detail, tags: tags, acceptance: acceptance, proof: proof)
+            case .state(let refs, let state, let proof): try set(refs, state, proof: proof)
             case .move(let ref, let placement): try move(ref, placement)
-            case .link(let refs, let blockedBy, let related): try link(refs, blockedBy, related, adding: true)
-            case .unlink(let refs, let blockedBy, let related): try link(refs, blockedBy, related, adding: false)
+            case .link(let refs, let blockedBy, let related, let notes):
+                try link(refs, blockedBy, related, notes, adding: true)
+            case .unlink(let refs, let blockedBy, let related, let notes):
+                try link(refs, blockedBy, related, notes, adding: false)
             case .remove(let refs): try remove(refs)
         }
+    }
+
+    /// Resolves note references (`n1`, `n3-n5`) against the session's `IdeaList`.
+    mutating func resolveNotes(_ refs: [ListRef]) throws(Refusal) -> [Int] {
+        guard !refs.isEmpty else { return [] }
+        let ids = try ListRef.expand(refs, adds: nil) { Refusal(reason: $0) }
+        resolvedCount += ids.count
+        guard resolvedCount <= ListLimits.idsPerCall else {
+            throw Refusal(reason: "a call names at most \(ListLimits.idsPerCall) ids, ranges counted whole.")
+        }
+        guard let notesList else { throw Refusal(reason: "no notes list is open to link.") }
+        for id in ids where notesList.idea(id) == nil {
+            throw Refusal(reason: "there is no note n\(id).")
+        }
+        return ids
     }
 
     /// Makes `change` on the copy, and keeps it for the batch.

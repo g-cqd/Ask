@@ -2,7 +2,7 @@
 /// know throws ``ListRecordError``.
 extension TaskChange: Codable {
     private enum Key: String, CodingKey {
-        case kind, task, id, title, detail, state, at, ms, before, after, link, target, tags, changes
+        case kind, task, id, title, detail, state, at, ms, before, after, link, target, tags, acceptance, proof, changes
     }
 
     public init(from decoder: any Decoder) throws {
@@ -11,7 +11,7 @@ extension TaskChange: Codable {
         switch kind {
             case "add": self = .add(try container.decode(SessionTask.self, forKey: .task))
             case "batch": self = .batch(try container.decode([TaskChange].self, forKey: .changes))
-            case "edit", "state", "move", "link", "unlink", "remove", "tags":
+            case "edit", "state", "move", "link", "unlink", "remove", "tags", "acceptance", "proof":
                 self = try Self.decode(kind, id: try container.decode(Int.self, forKey: .id), container)
             default: throw ListRecordError(kind: kind)
         }
@@ -42,6 +42,8 @@ extension TaskChange: Codable {
                 let target = try container.decode(Int.self, forKey: .target)
                 return kind == "link" ? .link(id: id, link, target: target) : .unlink(id: id, link, target: target)
             case "tags": return .tags(id: id, try container.decode([String].self, forKey: .tags))
+            case "acceptance": return .acceptance(id: id, try container.decode([String].self, forKey: .acceptance))
+            case "proof": return .proof(id: id, try container.decodeIfPresent(TaskProof.self, forKey: .proof))
             default: return .remove(id: id)
         }
     }
@@ -75,6 +77,12 @@ extension TaskChange: Codable {
             case .tags(let id, let tags):
                 try Self.head("tags", id, &container)
                 try container.encode(tags, forKey: .tags)
+            case .acceptance(let id, let criteria):
+                try Self.head("acceptance", id, &container)
+                try container.encode(criteria, forKey: .acceptance)
+            case .proof(let id, let proof):
+                try Self.head("proof", id, &container)
+                try container.encodeIfPresent(proof, forKey: .proof)
             case .remove(let id): try Self.head("remove", id, &container)
         }
     }

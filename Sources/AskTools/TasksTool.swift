@@ -9,19 +9,14 @@ public struct TasksTool: ArgumentTool {
     public let definition = ToolDefinition(
         name: "tasks",
         description: """
-            Your task list and the person's notes to you, outside your context: read the tasks when you start work, the notes \
-            when asked and when you finish.
-            A call makes changes, a read, or both, on one list. Changes are made all or none, and repeating one is harmless. \
-            An id is t3, a note's n3; several are space-separated, with ranges: t3 t5-t9; @1 is this call's first add.
+            Your tasks and the person's notes, outside context: read tasks on start, notes when asked and on finish. \
+            Changes are all-or-none and idempotent. Ids: t3, n3, ranges (t3 t5-t9), @1 for this call's first add. \
+            Cross-links (notes/tasks) sync both ways; tasks accept criteria and verification proof.
             """,
         fields: [
-            .init(
-                "list",
-                .choice(["tasks", "notes"]),
-                "tasks unless given. notes are the person's to write: a change only sets the state of some, and names a task."
-            ),
-            .init("changes", .array(.object(Self.change)), "Changes, made in order."),
-            .init("read", .object(Self.read), "What to show, after any changes.")
+            .init("list", .choice(["tasks", "notes"]), "tasks unless given; notes only change state or links."),
+            .init("changes", .array(.object(Self.change)), "Changes, in order."),
+            .init("read", .object(Self.read), "What to show after changes.")
         ]
     )
 
@@ -30,39 +25,37 @@ public struct TasksTool: ArgumentTool {
             "view",
             // @dl:accept -- a tool declares its arguments and what each says through one builder: the lists are data
             .choice(["open", "done", "all", "summary", "new"]),
-            "open unless given. done: tasks only. new: notes not yet acknowledged."
+            "open default. done: tasks; new: unread notes."
         ),
-        .init("ids", .string(), "These in full."),
-        .init("text", .string(), "Only those matching these words."),
-        .init("limit", .integer(), "At most this many: \(ListLimits.defaultReadLimit) unless given.")
+        .init("ids", .string(), "Show in full."),
+        .init("text", .string(), "Match words."),
+        .init("limit", .integer(), "Max rows (default \(ListLimits.defaultReadLimit)).")
     ]
 
     private static let change: [ToolSchema.Field] = [
         .init(
             "op",
             .choice(["add", "edit", "state", "move", "link", "unlink", "remove"]),
-            """
-            add a task; edit one task's title, detail or tags; state sets the state of some; move puts one before another; \
-            link and unlink set blocked_by and related; remove.
-            """
+            "add, edit, state, move, link, unlink, remove."
         ),
-        .init("ids", .string(), "The tasks to change; one for edit and move, none for add."),
-        .init("title", .string(), "At most \(ListLimits.titleLength) characters; the rest goes in detail."),
-        .init("detail", .string(), "More about the task."),
+        .init("ids", .string(), "Ids (one for edit/move, none for add)."),
+        .init("title", .string(), "Max \(ListLimits.titleLength) chars."),
+        .init("detail", .string(), "Details."),
         .init(
             "state",
             .choice(["open", "in_progress", "done", "acknowledged", "fulfilled", "dismissed"]),
-            "For add and state. A note's: acknowledged (read), fulfilled (done) or dismissed (not to be done)."
+            "Task or note state."
         ),
-        .init(
-            "tags",
-            .string(),
-            "Space-separated words: lowercase letters, digits, dashes."
-        ),
-        .init("blocked_by", .string(), "Ids of tasks it waits for."),
-        .init("related", .string(), "Ids of tasks that bear on it."),
-        .init("before", .string(), "For move: an id, or end."),
-        .init("task", .string(), "With a note's state: the one task it became, t12.")
+        .init("tags", .string(), "Tags [a-z0-9-]."),
+        .init("blocked_by", .string(), "Task ids waited on."),
+        .init("related", .string(), "Related t* (tasks) or n* (notes)."),
+        .init("notes", .string(), "On tasks: note ids (n1 n3-n5)."),
+        .init("tasks", .string(), "On notes: task ids (t1 t3-t5)."),
+        .init("acceptance", .array(.string()), "Task acceptance criteria."),
+        .init("proof_command", .string(), "Command showing proof."),
+        .init("proof_path", .string(), "Proof/artifact path."),
+        .init("proof_note", .string(), "Proof outcome note."),
+        .init("before", .string(), "Move before id or end.")
     ]
 
     private let board: TaskBoard
@@ -93,28 +86,76 @@ public struct TasksTool: ArgumentTool {
 
     private func run(_ request: TaskRequest) throws(ToolFailure) -> ToolOutput {
         let (time, moment) = (now(), preciseNow())
-        return try ListToolRun.run(
+        let snapshotNotes = try? notes.current()
+        var pendingNoteLinks: [TaskReport.NoteLink] = []
+        let output = try ListToolRun.run(
             board,
             missing: "No task list is open for this session; the person can see why with /tasks.",
             plan: request.changes.map { edits in
                 { list in
-                    let plan = try TaskPlanner.plan(edits, on: list, at: time, precisely: moment)
+                    let plan = try TaskPlanner.plan(
+                        edits,
+                        on: list,
+                        notes: snapshotNotes,
+                        at: time,
+                        precisely: moment
+                    )
+                    pendingNoteLinks = plan.report.noteLinks
                     return (plan.change, plan.report.summary)
                 }
             },
             read: request.read.map { query in { list in try query.answer(list) } }
         )
+        mirrorToNotes(pendingNoteLinks)
+        return output
     }
 
     private func run(_ request: IdeaRequest) throws(ToolFailure) -> ToolOutput {
-        // The task list is read under the notes' lock, never the other way round, so the two locks cannot wait on each other.
-        try ListToolRun.run(
+        let snapshotTasks = try? board.current()
+        var pendingTaskLinks: [IdeaPlanner.TaskCrossLink] = []
+        let output = try ListToolRun.run(
             notes,
             missing: "No notes are open for this session.",
             plan: request.changes.map { marks in
-                { list in try IdeaPlanner.plan(marks, on: list, tasks: try board.current()) }
+                { list in
+                    let planned = try IdeaPlanner.planWithLinks(marks, on: list, tasks: snapshotTasks)
+                    pendingTaskLinks = planned.taskLinks
+                    return (planned.change, planned.answer)
+                }
             },
             read: request.read.map { query in { list in try query.answer(list) } }
         )
+        mirrorToTasks(pendingTaskLinks)
+        return output
+    }
+
+    /// Mirrors task -> note links onto `notes` sequentially (never nesting board locks).
+    private func mirrorToNotes(_ links: [TaskReport.NoteLink]) {
+        guard !links.isEmpty, let current = try? notes.current() else { return }
+        let ops: [IdeaChange] = links.compactMap { entry in
+            guard let idea = current.idea(entry.note), idea.tasks.contains(entry.task) != entry.adding else {
+                return nil
+            }
+            return entry.adding ? .link(id: entry.note, task: entry.task) : .unlink(id: entry.note, task: entry.task)
+        }
+        guard !ops.isEmpty else { return }
+        let change: IdeaChange = ops.count > 1 ? .batch(ops) : ops[0]
+        _ = try? notes.change { _ in change }
+    }
+
+    /// Mirrors note -> task links onto `board` sequentially (never nesting board locks).
+    private func mirrorToTasks(_ links: [IdeaPlanner.TaskCrossLink]) {
+        guard !links.isEmpty, let current = try? board.current() else { return }
+        let ops: [TaskChange] = links.compactMap { entry in
+            guard let task = current.task(entry.task), task.notes.contains(entry.note) != entry.adding else {
+                return nil
+            }
+            return entry.adding
+                ? .link(id: entry.task, .note, target: entry.note)
+                : .unlink(id: entry.task, .note, target: entry.note)
+        }
+        guard !ops.isEmpty else { return }
+        let change: TaskChange = ops.count > 1 ? .batch(ops) : ops[0]
+        _ = try? board.change { _ in change }
     }
 }

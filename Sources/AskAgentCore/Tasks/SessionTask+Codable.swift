@@ -3,7 +3,8 @@
 extension SessionTask: Codable {
     private enum Key: String, CodingKey {
         // @dl:accept -- the tasks and the ideas are two lists of one store (ADR-0141): their reads, inputs, tools and records share a shape over different fields
-        case id, title, detail, state, blockedBy, related, tags, made, closed, started, finished
+        case id, title, detail, state, blockedBy, related, notes, tags, acceptance, proof, made, closed, started,
+            finished
     }
 
     public init(from decoder: any Decoder) throws {
@@ -15,7 +16,10 @@ extension SessionTask: Codable {
             state: try container.decode(TaskState.self, forKey: .state),
             blockedBy: try container.decode([Int].self, forKey: .blockedBy),
             related: try container.decode([Int].self, forKey: .related),
+            notes: try container.decodeIfPresent([Int].self, forKey: .notes) ?? [],
             tags: try container.decodeIfPresent([String].self, forKey: .tags) ?? [],
+            acceptance: try container.decodeIfPresent([String].self, forKey: .acceptance) ?? [],
+            proof: try container.decodeIfPresent(TaskProof.self, forKey: .proof),
             made: try container.decodeIfPresent(Int.self, forKey: .made),
             closed: try container.decodeIfPresent(Int.self, forKey: .closed),
             started: try container.decodeIfPresent(Int.self, forKey: .started),
@@ -33,7 +37,10 @@ extension SessionTask: Codable {
         try container.encode(state, forKey: .state)
         try container.encode(blockedBy, forKey: .blockedBy)
         try container.encode(related, forKey: .related)
+        if !notes.isEmpty { try container.encode(notes, forKey: .notes) }
         if !tags.isEmpty { try container.encode(tags, forKey: .tags) }
+        if !acceptance.isEmpty { try container.encode(acceptance, forKey: .acceptance) }
+        try container.encodeIfPresent(proof, forKey: .proof)
         try container.encodeIfPresent(made, forKey: .made)
         try container.encodeIfPresent(closed, forKey: .closed)
         try container.encodeIfPresent(started, forKey: .started)

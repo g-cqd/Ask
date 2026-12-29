@@ -3,8 +3,14 @@ public enum IdeaChange: Equatable, Sendable {
     case add(Idea)
     case edit(id: Int, text: String, at: Int)
     case state(id: Int, IdeaState)
-    /// The note became task `task` (ADR-0141).
+    /// The note became or references task `task` (ADR-0141).
     case link(id: Int, task: Int)
+    /// Removes task `task` reference from note `id`.
+    case unlink(id: Int, task: Int)
+    /// Links note `id` to another note `target`.
+    case linkNote(id: Int, target: Int)
+    /// Unlinks note `id` from note `target`.
+    case unlinkNote(id: Int, target: Int)
     /// Removes note `id`.
     case remove(id: Int)
     /// A call's changes, kept or lost together; never nested.

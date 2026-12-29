@@ -73,4 +73,49 @@ extension TaskPlanner {
         }
         return unique
     }
+
+    /// Trims and validates acceptance criteria (each one non-empty line, bounded in count and length).
+    static func check(acceptance raw: [String]) throws(Refusal) -> [String] {
+        var cleaned: [String] = []
+        for item in raw {
+            let trimmed = item.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { continue }
+            guard !trimmed.contains(where: \.isNewline) else {
+                throw Refusal(reason: "each acceptance criterion must be one line.")
+            }
+            guard trimmed.count <= ListLimits.acceptanceItemLength else {
+                throw Refusal(
+                    reason: "an acceptance criterion has at most \(ListLimits.acceptanceItemLength) characters."
+                )
+            }
+            if !cleaned.contains(trimmed) { cleaned.append(trimmed) }
+        }
+        guard cleaned.count <= ListLimits.acceptanceItemsPerTask else {
+            throw Refusal(reason: "a task has at most \(ListLimits.acceptanceItemsPerTask) acceptance criteria.")
+        }
+        return cleaned
+    }
+
+    /// Trims and validates proof command, path, and note fields; returns `nil` if all fields are empty.
+    static func check(proof raw: TaskProof?) throws(Refusal) -> TaskProof? {
+        guard let raw else { return nil }
+        func clean(_ value: String?, field: String) throws(Refusal) -> String? {
+            guard let value else { return nil }
+            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty { return nil }
+            guard !trimmed.contains(where: \.isNewline) else {
+                throw Refusal(reason: "\(field) must be one line.")
+            }
+            guard trimmed.count <= ListLimits.proofFieldLength else {
+                throw Refusal(reason: "\(field) has at most \(ListLimits.proofFieldLength) characters.")
+            }
+            return trimmed
+        }
+        let cleaned = TaskProof(
+            command: try clean(raw.command, field: "proof_command"),
+            path: try clean(raw.path, field: "proof_path"),
+            note: try clean(raw.note, field: "proof_note")
+        )
+        return cleaned.isEmpty ? nil : cleaned
+    }
 }

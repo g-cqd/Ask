@@ -46,8 +46,19 @@ public struct IdeaList: ChangeList {
             case .link(let id, let task):
                 let index = try place(id)
                 if !ideas[index].tasks.contains(task) { ideas[index].tasks.append(task) }
+            case .unlink(let id, let task):
+                let index = try place(id)
+                ideas[index].tasks.removeAll { $0 == task }
+            case .linkNote(let id, let target):
+                let index = try place(id)
+                _ = try place(target)
+                if id != target, !ideas[index].related.contains(target) { ideas[index].related.append(target) }
+            case .unlinkNote(let id, let target):
+                let index = try place(id)
+                ideas[index].related.removeAll { $0 == target }
             case .remove(let id):
                 ideas.remove(at: try place(id))
+                for index in ideas.indices { ideas[index].related.removeAll { $0 == id } }
             case .batch(let changes):
                 for change in changes {
                     if case .batch = change { throw .nested }

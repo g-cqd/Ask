@@ -132,8 +132,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Basalt.git",
       "state" : {
-        "revision" : "b958467751c3ce2cacb4255e2c50170db504b570",
-        "version" : "0.3.11"
+        "revision" : "dbf57726f60ff3fcc041369027c3717254d532cd",
+        "version" : "0.3.12"
       }
     },
     {

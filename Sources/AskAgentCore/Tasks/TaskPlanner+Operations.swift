@@ -8,8 +8,11 @@ extension TaskPlanner {
         try Self.check(title: draft.title)
         try Self.check(detail: draft.detail)
         let tags = try Self.check(tags: draft.tags)
+        let acceptance = try Self.check(acceptance: draft.acceptance)
+        let proof = try Self.check(proof: draft.proof)
         let blockedBy = try resolve(draft.blockedBy)
         let related = try resolve(draft.related)
+        let notes = try resolveNotes(draft.notes)
         // A title names one task: the same title and detail is that task, whatever the changes since did to its state, tags and links,
         // so a repeated add finds it rather than resetting it.
         if let existing = list.tasks.first(where: { $0.title == draft.title }) {
@@ -33,57 +36,97 @@ extension TaskPlanner {
             state: draft.state,
             blockedBy: blockedBy,
             related: related,
+            notes: notes,
             tags: tags,
+            acceptance: acceptance,
+            proof: proof,
             made: time,
             closed: draft.state == .done ? time : nil,
             started: draft.state == .inProgress ? moment : nil
         )
         try make(.add(task))
+        for noteID in notes {
+            report.noteLinks.append(TaskReport.NoteLink(task: task.id, note: noteID, adding: true))
+        }
         report.added.append(task.id)
         record(added: task.id)
     }
 
-    mutating func edit(_ ref: ListRef, title rawTitle: String?, detail rawDetail: String?, tags: [String]?)
-        throws(Refusal)
-    {
-        guard rawTitle != nil || rawDetail != nil || tags != nil else {
-            throw Refusal(reason: "edit takes a title, a detail or tags.")
+    mutating func edit(
+        _ ref: ListRef,
+        title rawTitle: String?,
+        detail rawDetail: String?,
+        tags: [String]?,
+        acceptance: [String]? = nil,
+        proof rawProof: TaskProof? = nil
+    ) throws(Refusal) {
+        guard rawTitle != nil || rawDetail != nil || tags != nil || acceptance != nil || rawProof != nil else {
+            throw Refusal(reason: "edit takes a title, a detail, tags, acceptance or proof.")
         }
         let id = try resolveOne(ref)
         guard let task = list.task(id) else { return }
-        var title = rawTitle
-        var detail = rawDetail
-        if let givenTitle = rawTitle, givenTitle.count > ListLimits.titleLength {
-            let split = Self.splitOverflowTitle(givenTitle, detail: rawDetail ?? task.detail)
-            if split.title != givenTitle {
-                title = split.title
-                detail = split.detail
-            }
-        }
+        let (title, detail) = Self.normalizedEdit(title: rawTitle, detail: rawDetail, currentDetail: task.detail)
         if let title { try Self.check(title: title, in: list, except: id) }
         if let detail { try Self.check(detail: detail) }
         let newTitle = title.flatMap { $0 == task.title ? nil : $0 }
         let newDetail = detail.flatMap { $0 == task.detail ? nil : $0 }
-        let newTags = try tags.map { tags throws(Refusal) in try Self.check(tags: tags) }
+        let newTags = try tags.map { items throws(Refusal) in try Self.check(tags: items) }
             .flatMap { $0 == task.tags ? nil : $0 }
+        let newAcceptance = try acceptance.map { items throws(Refusal) in try Self.check(acceptance: items) }
+            .flatMap { $0 == task.acceptance ? nil : $0 }
+        let proofChange = try Self.mergedProofChange(existing: task.proof, patch: rawProof)
         if newTitle != nil || newDetail != nil { try make(.edit(id: id, title: newTitle, detail: newDetail)) }
         if let newTags { try make(.tags(id: id, newTags)) }
-        if newTitle == nil, newDetail == nil, newTags == nil {
-            report.already.append(id)
-        } else {
-            report.edited.append(id)
-        }
+        if let newAcceptance { try make(.acceptance(id: id, newAcceptance)) }
+        if proofChange.changed { try make(.proof(id: id, proofChange.value)) }
+        let didEdit =
+            newTitle != nil || newDetail != nil || newTags != nil || newAcceptance != nil || proofChange.changed
+        if didEdit { report.edited.append(id) } else { report.already.append(id) }
     }
 
-    mutating func set(_ refs: [ListRef], _ state: TaskState) throws(Refusal) {
+    private static func normalizedEdit(
+        title rawTitle: String?,
+        detail rawDetail: String?,
+        currentDetail: String
+    ) -> (title: String?, detail: String?) {
+        guard let givenTitle = rawTitle, givenTitle.count > ListLimits.titleLength else {
+            return (rawTitle, rawDetail)
+        }
+        let split = Self.splitOverflowTitle(givenTitle, detail: rawDetail ?? currentDetail)
+        return split.title != givenTitle ? (split.title, split.detail) : (rawTitle, rawDetail)
+    }
+
+    private static func mergedProofChange(
+        existing: TaskProof?,
+        patch: TaskProof?
+    ) throws(Refusal) -> (changed: Bool, value: TaskProof?) {
+        guard let patch else { return (false, nil) }
+        let merged = (existing ?? TaskProof()).merging(patch)
+        let validated = try Self.check(proof: merged)
+        return (validated != existing, validated)
+    }
+
+    mutating func set(_ refs: [ListRef], _ state: TaskState, proof rawProof: TaskProof? = nil) throws(Refusal) {
         for id in try resolve(refs) {
-            guard list.task(id)?.state != state else {
-                report.already.append(id)
-                continue
+            guard let existing = list.task(id) else { continue }
+            var changed = false
+            if existing.state != state {
+                try make(
+                    .state(id: id, state, at: state == .done ? time : nil, precisely: state == .open ? nil : moment)
+                )
+                report.states[state, default: []].append(id)
+                changed = true
             }
-            // The moment it was started or done: what its cost is read between (roadmap 0239).
-            try make(.state(id: id, state, at: state == .done ? time : nil, precisely: state == .open ? nil : moment))
-            report.states[state, default: []].append(id)
+            if let rawProof {
+                let merged = (existing.proof ?? TaskProof()).merging(rawProof)
+                let validated = try Self.check(proof: merged)
+                if validated != existing.proof {
+                    try make(.proof(id: id, validated))
+                    if !changed { report.edited.append(id) }
+                    changed = true
+                }
+            }
+            if !changed { report.already.append(id) }
         }
     }
 
@@ -111,16 +154,32 @@ extension TaskPlanner {
         report.moved.append(id)
     }
 
-    mutating func link(_ refs: [ListRef], _ blockedBy: [ListRef], _ related: [ListRef], adding: Bool) throws(Refusal) {
-        guard !blockedBy.isEmpty || !related.isEmpty else {
-            throw Refusal(reason: "it takes blocked_by, related, or both.")
+    mutating func link(
+        _ refs: [ListRef],
+        _ blockedBy: [ListRef],
+        _ related: [ListRef],
+        _ notes: [ListRef] = [],
+        adding: Bool
+    ) throws(Refusal) {
+        guard !blockedBy.isEmpty || !related.isEmpty || !notes.isEmpty else {
+            throw Refusal(reason: "it takes blocked_by, related, notes, or a combination.")
         }
         let ids = try resolve(refs)
-        let targets = [(TaskLink.blockedBy, try resolve(blockedBy)), (.related, try resolve(related))]
+        let targets: [(TaskLink, [Int])] = [
+            (.blockedBy, try resolve(blockedBy)),
+            (.related, try resolve(related)),
+            (.note, try resolveNotes(notes))
+        ]
         for id in ids {
             var changed = false
             for (kind, others) in targets {
-                for other in others { changed = try connect(id, kind, other, adding: adding) || changed }
+                for other in others {
+                    let did = try connect(id, kind, other, adding: adding)
+                    changed = did || changed
+                    if did, kind == .note {
+                        report.noteLinks.append(TaskReport.NoteLink(task: id, note: other, adding: adding))
+                    }
+                }
             }
             if changed {
                 if adding { report.linked.append(id) } else { report.unlinked.append(id) }
@@ -132,8 +191,13 @@ extension TaskPlanner {
 
     /// Whether linking or unlinking `id` and `other` changed anything.
     private mutating func connect(_ id: Int, _ kind: TaskLink, _ other: Int, adding: Bool) throws(Refusal) -> Bool {
-        guard id != other else { throw Refusal(reason: "t\(id) cannot be linked to itself.") }
-        let current = list.task(id).map { kind == .blockedBy ? $0.blockedBy : $0.related } ?? []
+        if kind != .note, id == other { throw Refusal(reason: "t\(id) cannot be linked to itself.") }
+        let current: [Int] =
+            switch kind {
+                case .blockedBy: list.task(id)?.blockedBy ?? []
+                case .related: list.task(id)?.related ?? []
+                case .note: list.task(id)?.notes ?? []
+            }
         guard current.contains(other) != adding else { return false }
         try make(adding ? .link(id: id, kind, target: other) : .unlink(id: id, kind, target: other))
         return true

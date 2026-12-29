@@ -52,6 +52,7 @@
       "smt2:summaryCacheHitMatches",
       "smt2:statusOwnerThread",
       "smt2:targetLane",
+      "smt2:taskProofHasEvidence",
       "smt2:titleSplitCut",
       "smt2:uncachedPromptTokens",
       "smt2:viewHoldIncludesItem",

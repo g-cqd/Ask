@@ -2,14 +2,19 @@ public import Foundation
 
 /// A task list as the model and the person read it (ADR-0140): one line a task, its description on demand.
 extension TaskList {
-    /// `t2 [open, blocked by t1] Ship it · related t3`.
+    /// `t2 [open, blocked by t1] Ship it · related t3 · notes n1 n4 · 2 criteria · proof`.
     public func line(_ task: SessionTask) -> String {
         var state = task.state == .inProgress ? "in progress" : task.state.rawValue
         let waiting = task.blockedBy.filter { self.task($0)?.state != .done }
         if !waiting.isEmpty { state += ", blocked by " + waiting.map { "t\($0)" }.joined(separator: " ") }
         let tags = task.tags.map { " #" + $0 }.joined()
         let related = task.related.isEmpty ? "" : " · related " + task.related.map { "t\($0)" }.joined(separator: " ")
-        return "\(task.name) [\(state)] \(task.title)\(tags)\(related)"
+        let notes = task.notes.isEmpty ? "" : " · notes " + task.notes.map { "n\($0)" }.joined(separator: " ")
+        let criteria =
+            task.acceptance.isEmpty
+            ? "" : " · \(task.acceptance.count) " + (task.acceptance.count == 1 ? "criterion" : "criteria")
+        let proof = task.proof != nil ? " · proof" : ""
+        return "\(task.name) [\(state)] \(task.title)\(tags)\(related)\(notes)\(criteria)\(proof)"
     }
 
     /// Every task not done, or every task with `all`; and how many done ones were left out. `spent` says what a task cost, after
@@ -34,9 +39,26 @@ extension TaskList {
         ]
         if !times.compactMap({ $0 }).isEmpty { lines.append(times.compactMap { $0 }.joined(separator: " · ")) }
         if !task.detail.isEmpty { lines += ["", task.detail] }
+        if !task.acceptance.isEmpty {
+            lines.append("acceptance:")
+            lines += task.acceptance.map { "  - \($0)" }
+        }
+        lines += Self.proofLines(of: task.proof)
+        if !task.notes.isEmpty {
+            lines.append("notes: " + task.notes.map { "n\($0)" }.joined(separator: " "))
+        }
         if !task.blockedBy.isEmpty {
             lines.append("blocked by: " + task.blockedBy.compactMap { self.task($0).map(line) }.joined(separator: "; "))
         }
         return lines.joined(separator: "\n")
+    }
+
+    private static func proofLines(of proof: TaskProof?) -> [String] {
+        guard let proof, !proof.isEmpty else { return [] }
+        var lines = ["proof:"]
+        if let command = proof.command { lines.append("  command: \(command)") }
+        if let path = proof.path { lines.append("  path: \(path)") }
+        if let note = proof.note { lines.append("  note: \(note)") }
+        return lines
     }
 }

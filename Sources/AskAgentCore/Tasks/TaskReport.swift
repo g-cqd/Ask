@@ -1,5 +1,18 @@
 /// What a planned call changed, and what was already so (ADR-0141), said in one line with ids as runs.
 public struct TaskReport: Sendable, Equatable {
+    /// Cross-list task <-> note link mutation to mirror symmetrically onto the notes board.
+    public struct NoteLink: Sendable, Equatable {
+        public let task: Int
+        public let note: Int
+        public let adding: Bool
+
+        public init(task: Int, note: Int, adding: Bool) {
+            self.task = task
+            self.note = note
+            self.adding = adding
+        }
+    }
+
     public var added: [Int] = []
     public var edited: [Int] = []
     public var states: [TaskState: [Int]] = [:]
@@ -8,6 +21,7 @@ public struct TaskReport: Sendable, Equatable {
     public var unlinked: [Int] = []
     public var removed: [Int] = []
     public var already: [Int] = []
+    public var noteLinks: [NoteLink] = []
 
     public init() {}
 

@@ -7,6 +7,9 @@ public enum ListLimits {
     public static let titleLength = 120
     public static let detailLength = 4000
     public static let tagsPerTask = 8
+    public static let acceptanceItemsPerTask = 16
+    public static let acceptanceItemLength = 240
+    public static let proofFieldLength = 512
     public static let nameLength = 24
     public static let readLimit = 200
     public static let defaultReadLimit = 50

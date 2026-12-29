@@ -4,7 +4,10 @@ extension IdeaChange: Codable {
     public init(from decoder: any Decoder) throws {
         let outer = try decoder.container(keyedBy: RecordKey.self)
         guard outer.allKeys.count == 1, let key = outer.allKeys.first else { throw ListRecordError(kind: "?") }
-        guard ["add", "edit", "state", "link", "remove", "batch"].contains(key.stringValue) else {
+        guard
+            ["add", "edit", "state", "link", "unlink", "linkNote", "unlinkNote", "remove", "batch"]
+                .contains(key.stringValue)
+        else {
             throw ListRecordError(kind: key.stringValue)
         }
         let values = try outer.nestedContainer(keyedBy: RecordKey.self, forKey: key)
@@ -20,6 +23,11 @@ extension IdeaChange: Codable {
                 )
             case "state": self = .state(id: try id(), try values.decode(IdeaState.self, forKey: RecordKey("_1")))
             case "remove": self = .remove(id: try id())
+            case "unlink": self = .unlink(id: try id(), task: try values.decode(Int.self, forKey: RecordKey("task")))
+            case "linkNote":
+                self = .linkNote(id: try id(), target: try values.decode(Int.self, forKey: RecordKey("target")))
+            case "unlinkNote":
+                self = .unlinkNote(id: try id(), target: try values.decode(Int.self, forKey: RecordKey("target")))
             default: self = .link(id: try id(), task: try values.decode(Int.self, forKey: RecordKey("task")))
         }
     }
@@ -46,11 +54,20 @@ extension IdeaChange: Codable {
                 try values.encode(id, forKey: RecordKey("id"))
                 try values.encode(state, forKey: RecordKey("_1"))
             // @dl:accept -- each case writes its own keys in the layout 0180 set; alike in shape, the keys are the data
-            case .link(let id, let task):
-                var values = outer.nestedContainer(keyedBy: RecordKey.self, forKey: RecordKey("link"))
+            case .link(let id, let task), .unlink(let id, let task):
+                let name: String
+                if case .link = self { name = "link" } else { name = "unlink" }
+                var values = outer.nestedContainer(keyedBy: RecordKey.self, forKey: RecordKey(name))
                 // @dl:accept -- each case writes its own keys in the layout 0180 set; alike in shape, the keys are the data
                 try values.encode(id, forKey: RecordKey("id"))
                 try values.encode(task, forKey: RecordKey("task"))
+            // @dl:accept -- each case writes its own keys in the layout 0180 set; alike in shape, the keys are the data
+            case .linkNote(let id, let target), .unlinkNote(let id, let target):
+                let name: String
+                if case .linkNote = self { name = "linkNote" } else { name = "unlinkNote" }
+                var values = outer.nestedContainer(keyedBy: RecordKey.self, forKey: RecordKey(name))
+                try values.encode(id, forKey: RecordKey("id"))
+                try values.encode(target, forKey: RecordKey("target"))
             // @dl:accept -- each case writes its own keys in the layout 0180 set; alike in shape, the keys are the data
             case .remove(let id):
                 var values = outer.nestedContainer(keyedBy: RecordKey.self, forKey: RecordKey("remove"))

@@ -60,13 +60,18 @@ public struct TaskList: ChangeList {
                 if let detail { tasks[index].detail = detail }
             case .state(let id, let state, let time, let moment): try set(id, state, at: time, precisely: moment)
             case .tags(let id, let tags): tasks[try place(id)].tags = tags
+            case .acceptance(let id, let criteria): tasks[try place(id)].acceptance = criteria
+            case .proof(let id, let proof): tasks[try place(id)].proof = proof
             case .batch(let changes): try make(batch: changes)
             case .place(let id, let next, let after): try move(id, to: try place(next), after: after)
             case .link(let id, let link, let target): try self.link(id, link, target)
             case .unlink(let id, let link, let target):
                 let index = try place(id)
-                if link == .blockedBy { tasks[index].blockedBy.removeAll { $0 == target } }
-                if link == .related { tasks[index].related.removeAll { $0 == target } }
+                switch link {
+                    case .blockedBy: tasks[index].blockedBy.removeAll { $0 == target }
+                    case .related: tasks[index].related.removeAll { $0 == target }
+                    case .note: tasks[index].notes.removeAll { $0 == target }
+                }
             case .remove(let id): try remove(id)
         }
     }
@@ -102,13 +107,15 @@ public struct TaskList: ChangeList {
 
     private mutating func link(_ id: Int, _ link: TaskLink, _ target: Int) throws(TaskListError) {
         let index = try place(id)
-        _ = try place(target)
+        if link != .note { _ = try place(target) }
         switch link {
             case .blockedBy:
                 guard id != target, !waits(target, on: id) else { throw .cycle }
                 if !tasks[index].blockedBy.contains(target) { tasks[index].blockedBy.append(target) }
             case .related:
                 if id != target, !tasks[index].related.contains(target) { tasks[index].related.append(target) }
+            case .note:
+                if target > 0, !tasks[index].notes.contains(target) { tasks[index].notes.append(target) }
         }
     }
 
