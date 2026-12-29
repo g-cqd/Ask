@@ -140,4 +140,89 @@ struct AskBasaltTests {
             _ = try await host.session(for: "missing", section: section)
         }
     }
+
+    @Test
+    func `BasaltModelHost auto-fits context, slot count, and KV budget for 16 GiB Macs without cacheBudgetExceeded`() {
+        #expect(BasaltModelHost.kvPrecision("q8") == .kivi4)
+        #expect(BasaltModelHost.kvPrecision("fp16") == .float16)
+        #expect(BasaltModelHost.kvPrecision("tq4") == .tq4)
+
+        let qwen35 = ModelInfo(
+            url: URL(fileURLWithPath: "/tmp/qwen35-9b.gguf"),
+            name: "DeepSeek-V4-Pro-Qwen3.5-9B",
+            format: "gguf",
+            architecture: "qwen35",
+            layerCount: 32,
+            embeddingDimension: 4096,
+            headCount: 16,
+            keyValueHeadCount: 4,
+            headDimension: 256,
+            vocabularySize: 248_320,
+            contextLength: 262_144,
+            parameterCount: 8_950_000_000,
+            quantisation: "Q4_K_M",
+            chatTemplateFamily: "chatml",
+            fileSizeBytes: 5_780_000_000,
+            isHybrid: true,
+            kvOwnerLayerCount: 8,
+            maxAttentionHeadDimension: 256,
+            hasHeterogeneousKV: false,
+            recurrentBytesPerSlot: 50_331_648,
+            isSparseMoE: false,
+            recommendedSampling: SamplingDefaults(),
+            reasoningFormat: nil
+        )
+        let qwenSizing = BasaltModelHost.sessionSizing(
+            info: qwen35,
+            physicalMemoryBytes: 16 << 30,
+            kvPrecision: .kivi4
+        )
+        #expect(qwenSizing.slotCount == 1)
+        #expect(qwenSizing.contextCapacity == 32_768)
+        let qwenEst = qwen35.estimatedMemory(
+            contextCapacity: qwenSizing.contextCapacity,
+            kvCachePrecision: .kivi4,
+            slotCount: qwenSizing.slotCount
+        )
+        #expect(qwenSizing.cacheBudgetBytes >= Int(qwenEst.kvCacheBytesPerSlot))
+
+        let gemma26B = ModelInfo(
+            url: URL(fileURLWithPath: "/tmp/gemma4-26b-a4b.gguf"),
+            name: "Gemma4-26B-A4B",
+            format: "gguf",
+            architecture: "gemma4",
+            layerCount: 30,
+            embeddingDimension: 2816,
+            headCount: 16,
+            keyValueHeadCount: 8,
+            headDimension: 256,
+            vocabularySize: 262_144,
+            contextLength: 262_144,
+            parameterCount: 26_000_000_000,
+            quantisation: "Q4_K_M",
+            chatTemplateFamily: "gemma4",
+            fileSizeBytes: 16_790_000_000,
+            isHybrid: false,
+            kvOwnerLayerCount: 30,
+            maxAttentionHeadDimension: 512,
+            hasHeterogeneousKV: true,
+            recurrentBytesPerSlot: 0,
+            isSparseMoE: true,
+            recommendedSampling: SamplingDefaults(),
+            reasoningFormat: nil
+        )
+        let gemmaSizing = BasaltModelHost.sessionSizing(
+            info: gemma26B,
+            physicalMemoryBytes: 16 << 30,
+            kvPrecision: .kivi4
+        )
+        #expect(gemmaSizing.slotCount == 1)
+        #expect(gemmaSizing.contextCapacity >= 4_096)
+        let gemmaEst = gemma26B.estimatedMemory(
+            contextCapacity: gemmaSizing.contextCapacity,
+            kvCachePrecision: .kivi4,
+            slotCount: gemmaSizing.slotCount
+        )
+        #expect(gemmaSizing.cacheBudgetBytes >= Int(gemmaEst.kvCacheBytesPerSlot))
+    }
 }

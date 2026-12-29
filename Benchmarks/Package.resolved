@@ -1,13 +1,13 @@
 {
-  "originHash" : "176d2a0f5c721df9a9aa2627d1b219ebff863741f35ae97ed578af4ec22ffa21",
+  "originHash" : "b2a011258303a0a2562be15fb60a24ca4c4bb88d193ca77e70d7361befd52e64",
   "pins" : [
     {
       "identity" : "abysm",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Abysm.git",
       "state" : {
-        "revision" : "46596b4bc43574141828800d4c5803fd09b2fb16",
-        "version" : "0.1.3"
+        "revision" : "015faa73fa7164fe65403584c44e8ff7f0b862c2",
+        "version" : "0.1.4"
       }
     },
     {
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Aemi.git",
       "state" : {
-        "revision" : "078c7abd12ea56939f5beaab361bd566a8028307",
-        "version" : "0.1.14"
+        "revision" : "d13e08ff326eb835c709edeca98ae720c365cff3",
+        "version" : "0.1.15"
       }
     },
     {
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiHMMML.git",
       "state" : {
-        "revision" : "3312d8930eb7b71b70e26e66186e00bd1c60a173",
-        "version" : "0.1.6"
+        "revision" : "852e3005017fc15ed3d37eb958b69934dd7e2ebf",
+        "version" : "0.1.7"
       }
     },
     {
@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiHTML.git",
       "state" : {
-        "revision" : "ddd5df5d30b7145481259e9f4922b04feb2c5d51",
-        "version" : "0.1.6"
+        "revision" : "e5147406df2d36c82d11443c3735ab8dfe011fd8",
+        "version" : "0.1.7"
       }
     },
     {
@@ -42,8 +42,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiHTTP.git",
       "state" : {
-        "revision" : "f740d00bedaa2a71c9f3a1dd36dac8fc195a6164",
-        "version" : "0.1.19"
+        "revision" : "519a35df491e99d21c645202618c391711c27aca",
+        "version" : "0.1.21"
       }
     },
     {
@@ -51,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiJSON.git",
       "state" : {
-        "revision" : "fb0e5e131c8295b8842ffc8e4da4458a407f50b8",
-        "version" : "0.2.12"
+        "revision" : "fe2069fa5e6c9d56f23eca4f78003a2e454938a7",
+        "version" : "0.2.13"
       }
     },
     {
@@ -60,8 +60,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiLisp.git",
       "state" : {
-        "revision" : "03e0d66e63ece804f1b71d31b97455b267676887",
-        "version" : "0.2.1"
+        "revision" : "7ea0f98c12597ff43c8f20dc8b6a133332530b7a",
+        "version" : "0.2.2"
       }
     },
     {
@@ -69,8 +69,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiMarkdown.git",
       "state" : {
-        "revision" : "bbddd7e1c6add3ee66fa524f994b77c5236815ae",
-        "version" : "0.3.2"
+        "revision" : "960f47650df8a1410e6817be251115ed2efe5ec3",
+        "version" : "0.3.3"
       }
     },
     {
@@ -78,8 +78,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiMCP.git",
       "state" : {
-        "revision" : "16d9fff841a7a014ffbde07ca0bd65b1377a0260",
-        "version" : "0.1.7"
+        "revision" : "4e2ad4af4d774b5f8a4cde586b58020e40da2746",
+        "version" : "0.1.8"
       }
     },
     {
@@ -87,8 +87,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiMermaid.git",
       "state" : {
-        "revision" : "5ae365695fbf34d2ff50edecb20612fe904be303",
-        "version" : "0.1.2"
+        "revision" : "97e79ffefdc4ecb8c26aff0433db634fc777ed81",
+        "version" : "0.1.3"
       }
     },
     {
@@ -96,8 +96,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiRegex.git",
       "state" : {
-        "revision" : "f2f0ee5c662368837d9a8f380d13c1c9cd61bf73",
-        "version" : "0.1.3"
+        "revision" : "0c828f05f6762397c7eeaad755dc48afa33f19f6",
+        "version" : "0.1.4"
       }
     },
     {
@@ -105,8 +105,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiSearch.git",
       "state" : {
-        "revision" : "426ab651706d6f8b36a58094e1a9fd39ec538bd1",
-        "version" : "0.2.8"
+        "revision" : "2b73052f7bd0ea1f4a100e0439ec602b81fb5386",
+        "version" : "0.2.9"
       }
     },
     {
@@ -114,8 +114,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiSeatbelt.git",
       "state" : {
-        "revision" : "a20b0dc297e9ee64b35f5d5a8d5f73fc39cb1bf9",
-        "version" : "0.1.3"
+        "revision" : "ff56f3336f02736e365ee52b0eb4474509a110b8",
+        "version" : "0.1.4"
       }
     },
     {
@@ -132,8 +132,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Basalt.git",
       "state" : {
-        "revision" : "336ceef0dcad069513f7d9447f2ba7121d2ec2f0",
-        "version" : "0.3.8"
+        "revision" : "12a491cd3cc1f5818dd2bf868daf13199c3dad99",
+        "version" : "0.3.10"
       }
     },
     {
@@ -168,8 +168,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Obfuscation.git",
       "state" : {
-        "revision" : "81ce744f94de39e5d1713f22d684416cd90ebb09",
-        "version" : "0.1.2"
+        "revision" : "cf3ae392cbe471d66456541a52237ee2d577be9d",
+        "version" : "0.1.3"
       }
     },
     {
@@ -177,8 +177,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ordo-one/package-benchmark",
       "state" : {
-        "revision" : "3abf6d03a59db6e787fe5ee0e54a8efc251d8a35",
-        "version" : "1.44.0"
+        "revision" : "eb340b2f47c2776a208a1503c7855a6e21ed11ff",
+        "version" : "1.47.1"
       }
     },
     {
@@ -321,8 +321,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/TerminalKit.git",
       "state" : {
-        "revision" : "69b6f9664de95fe3d064b7305f0fdd2974383069",
-        "version" : "0.1.6"
+        "revision" : "3818549814ecec04874e994548e204cf67cf49aa",
+        "version" : "0.1.7"
       }
     },
     {

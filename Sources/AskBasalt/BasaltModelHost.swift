@@ -48,17 +48,45 @@ public actor BasaltModelHost {
         await evictToCapacity(limit - 1)
 
         let info = try? ModelInfo.read(url: resolved.url)
-        let capacity = min(info?.contextLength ?? 8192, 65_536)
+        let sizing = Self.sessionSizing(
+            info: info,
+            physicalMemoryBytes: Int(ProcessInfo.processInfo.physicalMemory),
+            kvPrecision: kv
+        )
         let created = try await BasaltEngineSession(
             modelURL: resolved.url,
             modelName: resolved.id,
-            contextCapacity: max(2048, capacity),
+            contextCapacity: sizing.contextCapacity,
+            cacheBudgetBytes: sizing.cacheBudgetBytes,
             kvCachePrecision: kv,
-            slotCount: 2,
+            slotCount: sizing.slotCount,
             acceleratorMode: .metal
         )
         loaded[resolved.id] = Slot(url: resolved.url, kvCache: kv, session: created, lastUsed: Date())
         return (resolved.id, created, resolved.profile)
+    }
+
+    /// Computes safe `(contextCapacity, cacheBudgetBytes, slotCount)` for `info` on a Mac with
+    /// `physicalMemoryBytes` using `MemoryAutoFit.recommend`, preventing `cacheBudgetExceeded` on
+    /// hybrid (`qwen35`) and heterogeneous-attention (`gemma4`) checkpoints.
+    static func sessionSizing(
+        info: ModelInfo?,
+        physicalMemoryBytes: Int,
+        kvPrecision: KVCachePrecision
+    ) -> (contextCapacity: Int, cacheBudgetBytes: Int, slotCount: Int) {
+        guard let info else {
+            return (contextCapacity: 8_192, cacheBudgetBytes: 512 << 20, slotCount: 1)
+        }
+        let rec = MemoryAutoFit.recommend(
+            info: info,
+            physicalMemoryBytes: physicalMemoryBytes,
+            kvPrecision: kvPrecision
+        )
+        return (
+            contextCapacity: max(2_048, rec.contextCapacity),
+            cacheBudgetBytes: rec.recommendedCacheBudgetBytes,
+            slotCount: max(1, rec.slotCount)
+        )
     }
 
     /// Unloads every resident Basalt session and frees GPU KV caches immediately.
@@ -87,8 +115,8 @@ public actor BasaltModelHost {
     static func kvPrecision(_ raw: String?) -> KVCachePrecision {
         switch raw?.lowercased() {
             case "fp16", "f16": .float16
-            case "q8": .float16
             case "tq4": .tq4
+            case "kivi4", "q8", nil: .kivi4
             default: .kivi4
         }
     }

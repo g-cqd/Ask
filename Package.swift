@@ -50,7 +50,7 @@ let package = Package(
         .package(url: "https://github.com/g-cqd/AemiSearch.git", from: "0.2.9"),
         .package(url: "https://github.com/g-cqd/Aemi.git", from: "0.1.15"),
         .package(url: "https://github.com/g-cqd/AemiHTTP.git", from: "0.1.20"),
-        .package(url: "https://github.com/g-cqd/Basalt.git", from: "0.3.9", traits: []),
+        .package(url: "https://github.com/g-cqd/Basalt.git", from: "0.3.10", traits: []),
         .package(url: "https://github.com/g-cqd/Obfuscation.git", from: "0.1.3"),
         .package(url: "https://github.com/swiftlang/swift-subprocess.git", .upToNextMinor(from: "1.0.2")),
         .package(url: "https://github.com/apple/swift-argument-parser.git", .upToNextMinor(from: "1.8.2"))
