@@ -45,7 +45,14 @@ public struct SlashCommand: Sendable, Equatable {
         "notes:edit": "notes",
         "notes:add": "notes",
         "notes:delete": "notes",
-        "notes:search": "notes"
+        "notes:search": "notes",
+        "notes:link": "notes",
+        "notes:unlink": "notes",
+        "notes:promote": "notes",
+        "ideas:all": "ideas",
+        "ideas:add": "ideas",
+        "ideas:search": "ideas",
+        "ideas:promote": "ideas"
     ]
 
     /// The command in `commands` called `name`, or the one an old name or `:subcommand` belongs to.
@@ -53,7 +60,9 @@ public struct SlashCommand: Sendable, Equatable {
         if let exact = commands.first(where: { $0.name == name }) { return exact }
         if let target = renamed[name] { return commands.first { $0.name == target } }
         if let parent = subcommands[name], let base = commands.first(where: { $0.name == parent }) {
-            let takesChoices = name == "notes:show" || name == "notes:edit" || name == "notes:delete"
+            let takesChoices =
+                name == "notes:show" || name == "notes:edit" || name == "notes:delete" || name == "notes:promote"
+                || name == "ideas:promote"
             return SlashCommand(
                 name: name,
                 summary: base.summary,
@@ -86,12 +95,14 @@ public struct SlashCommand: Sendable, Equatable {
     /// command does only when it adds a note, as the line is the note; to show, list, search, edit or delete one, its answer is all.
     public func echoes(arguments: String) -> Bool {
         guard !summarises else { return false }
-        guard name == "notes" || name.hasPrefix("notes:") else { return true }
-        guard name == "notes" || name == "notes:add" else { return false }
+        guard name == "notes" || name.hasPrefix("notes:") || name == "ideas" || name.hasPrefix("ideas:") else {
+            return true
+        }
+        guard name == "notes" || name == "notes:add" || name == "ideas" || name == "ideas:add" else { return false }
         let words = arguments.split(whereSeparator: \.isWhitespace)
         // `/notes n1`, as the list sends a chosen note, shows it; any other text is a note to add.
         guard words.count == 1 else { return !words.isEmpty }
-        let number = words[0].first == "n" ? words[0].dropFirst() : words[0][...]
+        let number = (words[0].first == "n" || words[0].first == "i") ? words[0].dropFirst() : words[0][...]
         return number.isEmpty || !number.allSatisfy(\.isASCII) || !number.allSatisfy(\.isNumber)
     }
 }

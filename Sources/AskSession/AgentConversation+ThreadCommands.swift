@@ -42,12 +42,16 @@ extension AgentConversation {
                 await threadThinking(id, arguments: arguments, update: update)
             case "compact":
                 await compactThread(id, thread: thread, update: update, laneUpdate: laneUpdate)
-            case "notes", "notes:all", "notes:show", "notes:edit", "notes:add", "notes:delete", "notes:search":
+            case _ where Self.isNotesOrIdeasCommand(name):
                 notes(command: name, arguments: arguments, in: thread.lists, update: laneUpdate)
             case "tasks":
-                if let rec = loadedThreadRecorder(id, update: update) {
-                    laneUpdate(.notice(thread.lists.answer(to: arguments, tree: rec.tree), isError: false))
-                }
+                await runThreadTasksCommand(
+                    id,
+                    arguments: arguments,
+                    lists: thread.lists,
+                    update: update,
+                    laneUpdate: laneUpdate
+                )
             case "btw":
                 let rec = loadedThreadRecorder(id, update: update)
                 await runAside(
@@ -84,6 +88,17 @@ extension AgentConversation {
                     laneUpdate(.notice("There is no command /\(name).", isError: true))
                 }
         }
+    }
+
+    private func runThreadTasksCommand(
+        _ id: String,
+        arguments: String,
+        lists: SessionTasks,
+        update: @escaping @Sendable (ConversationUpdate) -> Void,
+        laneUpdate: @escaping @Sendable (ConversationUpdate) -> Void
+    ) async {
+        guard let rec = loadedThreadRecorder(id, update: update) else { return }
+        await runTasksCommand(arguments: arguments, in: lists, tree: rec.tree, owner: id, update: laneUpdate)
     }
 
     private func threadConfigCommand(

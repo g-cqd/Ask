@@ -185,6 +185,24 @@ theorem clampedTimeoutMs_spec (requestedMs : Int64) (maxMs : Int64) :
   unfold clampedTimeoutMs_pre clampedTimeoutMs_post clampedTimeoutMs
   bv_decide
 
+/-- Precondition of `Idea.canModelMutateNote(isPersonAuthor:isContentMutation:)`. -/
+def canModelMutateNote_pre (isPersonAuthor : Int64) (isContentMutation : Int64) : Prop :=
+  (isPersonAuthor ≥ 0) ∧ (isPersonAuthor ≤ 1) ∧ (isContentMutation ≥ 0) ∧ (isContentMutation ≤ 1)
+
+/-- Postcondition of `Idea.canModelMutateNote(isPersonAuthor:isContentMutation:)`. -/
+def canModelMutateNote_post (isPersonAuthor : Int64) (isContentMutation : Int64) (result : Bool) : Prop :=
+  (((isPersonAuthor = 1) ∧ (isContentMutation = 1)) → (¬ (result = true))) ∧ (((isPersonAuthor = 0) ∨ (isContentMutation = 0)) → (result = true))
+
+/-- Executable Lean 4 model lifted from `Idea.canModelMutateNote(isPersonAuthor:isContentMutation:)`. -/
+def canModelMutateNote (isPersonAuthor : Int64) (isContentMutation : Int64) : Bool :=
+  ((decide (isPersonAuthor = 0)) || (decide (isContentMutation = 0)))
+
+/-- Kernel-checked functional specification theorem for `Idea.canModelMutateNote(isPersonAuthor:isContentMutation:)`. -/
+theorem canModelMutateNote_spec (isPersonAuthor : Int64) (isContentMutation : Int64) :
+    canModelMutateNote_pre isPersonAuthor isContentMutation → canModelMutateNote_post isPersonAuthor isContentMutation (canModelMutateNote isPersonAuthor isContentMutation) := by
+  unfold canModelMutateNote_pre canModelMutateNote_post canModelMutateNote
+  bv_decide
+
 /-- Precondition of `Compaction.nextKeepBudget(_:)`. -/
 def nextKeepBudget_pre (keep : Int64) : Prop :=
   (keep ≥ 1)
@@ -397,6 +415,24 @@ def taskProofHasEvidence (hasCommand : Int64) (hasPath : Int64) (hasNote : Int64
 theorem taskProofHasEvidence_spec (hasCommand : Int64) (hasPath : Int64) (hasNote : Int64) :
     taskProofHasEvidence_pre hasCommand hasPath hasNote → taskProofHasEvidence_post hasCommand hasPath hasNote (taskProofHasEvidence hasCommand hasPath hasNote) := by
   unfold taskProofHasEvidence_pre taskProofHasEvidence_post taskProofHasEvidence
+  bv_decide
+
+/-- Precondition of `TaskQuery.isTaskReady(isDone:hasOpenBlocker:)`. -/
+def isTaskReady_pre (isDone : Int64) (hasOpenBlocker : Int64) : Prop :=
+  (isDone ≥ 0) ∧ (isDone ≤ 1) ∧ (hasOpenBlocker ≥ 0) ∧ (hasOpenBlocker ≤ 1)
+
+/-- Postcondition of `TaskQuery.isTaskReady(isDone:hasOpenBlocker:)`. -/
+def isTaskReady_post (isDone : Int64) (hasOpenBlocker : Int64) (result : Bool) : Prop :=
+  (((isDone = 1) ∨ (hasOpenBlocker = 1)) → (¬ (result = true))) ∧ (((isDone = 0) ∧ (hasOpenBlocker = 0)) → (result = true))
+
+/-- Executable Lean 4 model lifted from `TaskQuery.isTaskReady(isDone:hasOpenBlocker:)`. -/
+def isTaskReady (isDone : Int64) (hasOpenBlocker : Int64) : Bool :=
+  ((decide (isDone = 0)) && (decide (hasOpenBlocker = 0)))
+
+/-- Kernel-checked functional specification theorem for `TaskQuery.isTaskReady(isDone:hasOpenBlocker:)`. -/
+theorem isTaskReady_spec (isDone : Int64) (hasOpenBlocker : Int64) :
+    isTaskReady_pre isDone hasOpenBlocker → isTaskReady_post isDone hasOpenBlocker (isTaskReady isDone hasOpenBlocker) := by
+  unfold isTaskReady_pre isTaskReady_post isTaskReady
   bv_decide
 
 /-- Precondition of `OutputCap.rawSuffixStart(totalBytes:maximumBytes:)`. -/

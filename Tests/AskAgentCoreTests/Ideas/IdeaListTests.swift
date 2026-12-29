@@ -66,9 +66,9 @@ struct IdeaListTests {
     @Test
     func `the slash command parses add, list, show, edit, delete, and search`() throws {
         let list = try list(["keep it", "sidebar folding"])
-        #expect(IdeaList.parse(command: "notes", arguments: "") == .list(all: false))
-        #expect(IdeaList.parse(command: "notes", arguments: "all") == .list(all: true))
-        #expect(IdeaList.parse(command: "notes:all", arguments: "") == .list(all: true))
+        #expect(IdeaList.parse(command: "notes", arguments: "") == .list(all: false, author: nil))
+        #expect(IdeaList.parse(command: "notes", arguments: "all") == .list(all: true, author: nil))
+        #expect(IdeaList.parse(command: "notes:all", arguments: "") == .list(all: true, author: nil))
         #expect(IdeaList.parse(command: "notes", arguments: "n1") == .show(1))
         #expect(IdeaList.parse(command: "notes:show", arguments: "n1") == .show(1))
         #expect(IdeaList.parse(command: "notes:edit", arguments: "n1") == .edit(IdeaList.Edit(id: 1, text: nil)))
@@ -77,9 +77,11 @@ struct IdeaListTests {
                 == .edit(IdeaList.Edit(id: 1, text: "better words"))
         )
         #expect(IdeaList.parse(command: "notes:delete", arguments: "n1") == .delete(1))
-        #expect(IdeaList.parse(command: "notes:search", arguments: "sidebar") == .search("sidebar"))
-        #expect(IdeaList.parse(command: "notes", arguments: "a new thought") == .add("a new thought"))
-        #expect(IdeaList.parse(command: "notes:add", arguments: "a new thought") == .add("a new thought"))
+        #expect(IdeaList.parse(command: "notes:search", arguments: "sidebar") == .search("sidebar", author: nil))
+        #expect(IdeaList.parse(command: "notes", arguments: "a new thought") == .add("a new thought", author: .person))
+        #expect(
+            IdeaList.parse(command: "notes:add", arguments: "a new thought") == .add("a new thought", author: .person)
+        )
         #expect(list.draft(editing: 1) == "/notes:edit n1 keep it")
         #expect(list.searching("sidebar", in: utc) == "n2 [new] 2026-11-01 14:06 sidebar folding")
     }

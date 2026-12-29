@@ -148,4 +148,92 @@ struct TasksAndNotesRefinementTests {
         #expect(n3.tasks == [1])
         #expect(n3.related == [2])
     }
+
+    @Test func `umbrella ideas CRUD, person-note immutability, ready view, proof search, all read, and orphan cleanup`()
+        async throws
+    {
+        let dir = FileManager.default.temporaryDirectory.appending(path: "ask-umbrella-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let sessionPath = dir.appending(path: "s.jsonl").path
+        let taskBoard = TaskBoard()
+        let noteBoard = IdeaBoard()
+        try taskBoard.attach(sessionPath: sessionPath, format: .plain, keyring: nil, scope: .session)
+        try noteBoard.attach(sessionPath: sessionPath, format: .plain, keyring: nil, scope: .session)
+
+        // Person note n1 must stay strictly immutable to the model.
+        _ = try noteBoard.change { $0.adding("Keep person note verbatim", at: 1_793_541_900) }
+        let tool = TasksTool(board: taskBoard, notes: noteBoard) { 1_793_542_000 }
+
+        // 1. Add t1 (ready) and t2 (blocked by t1), with acceptance + proof searchable fields, linked to n1.
+        _ = try await run(
+            tool,
+            json: #"""
+                {"changes":[
+                  {"op":"add","title":"Base task","notes":"n1","acceptance":["passes spctl"],"proof_command":"swift test --filter UmbrellaProof"},
+                  {"op":"add","title":"Blocked child","blocked_by":"@1"}
+                ]}
+                """#
+        )
+        let ready = try await run(tool, json: #"{"read":{"view":"ready"}}"#)
+        #expect(ready.contains("t1 [open] Base task"))
+        #expect(!ready.contains("t2"))
+
+        // Search finds tasks by acceptance criterion and proof command.
+        let byAcceptance = try await run(tool, json: #"{"read":{"view":"all","text":"spctl"}}"#)
+        #expect(byAcceptance.contains("t1"))
+        let byProof = try await run(tool, json: #"{"read":{"view":"all","text":"UmbrellaProof"}}"#)
+        #expect(byProof.contains("t1"))
+
+        // 2. Agent adds & edits an idea via list:"ideas", linked to t1 and n1.
+        let addedIdea = try await run(
+            tool,
+            json: #"""
+                {"list":"ideas","changes":[
+                  {"op":"add","title":"Cache Metal pipelines","tags":"metal perf","tasks":"t1","related":"n1"}
+                ],"read":{"view":"open"}}
+                """#
+        )
+        #expect(addedIdea.contains("added n2"))
+        #expect(addedIdea.contains("n2 [idea, new]"))
+        #expect(addedIdea.contains("#metal #perf"))
+        #expect(addedIdea.contains("→ t1"))
+
+        // 3. Model MUST be refused when trying to edit or remove person-authored n1 via list:"ideas".
+        let badEditInput = try JSONObject(
+            validating: Array(#"{"list":"ideas","changes":[{"op":"edit","ids":"n1","title":"hijack"}]}"#.utf8)
+        )
+        let badEdit = await tool.run(badEditInput, in: ToolContext(workingDirectory: "/tmp"))
+        #expect(badEdit.isError)
+        #expect(badEdit.content.contains("person's note"))
+
+        let badRemoveInput = try JSONObject(
+            validating: Array(#"{"list":"ideas","changes":[{"op":"remove","ids":"n1"}]}"#.utf8)
+        )
+        let badRemove = await tool.run(badRemoveInput, in: ToolContext(workingDirectory: "/tmp"))
+        #expect(badRemove.isError)
+
+        // 4. Unified list:"all" read spans Tasks, Notes, and Ideas in one call.
+        let unified = try await run(tool, json: #"{"list":"all","read":{"view":"open"}}"#)
+        #expect(unified.contains("## Tasks"))
+        #expect(unified.contains("## Notes"))
+        #expect(unified.contains("## Ideas"))
+        #expect(unified.contains("Keep person note verbatim"))
+        #expect(unified.contains("Cache Metal pipelines"))
+
+        // 5. Removing t1 cleans up orphan t1 link on n1 and n2 automatically.
+        _ = try await run(tool, json: #"{"changes":[{"op":"remove","ids":"t1"}]}"#)
+        let notesAfterRemove = try await run(tool, json: #"{"list":"notes","read":{"ids":"n1 n2"}}"#)
+        #expect(!notesAfterRemove.contains("→ t1"))
+
+        // 6. Interactive command parsers cover ready, search, link, unlink, verify, promote, and ideas.
+        #expect(TaskList.parse(arguments: "ready") == .ready)
+        #expect(TaskList.parse(arguments: "search spctl") == .search("spctl"))
+        #expect(TaskList.parse(arguments: "verify t2") == .verify(2))
+        #expect(TaskList.parse(arguments: "link t2 n1") == .link(task: 2, note: 1))
+        #expect(IdeaList.parse(command: "notes:link", arguments: "n1 t2") == .link(note: 1, task: 2))
+        #expect(IdeaList.parse(command: "notes:promote", arguments: "n1") == .promote(1))
+        #expect(IdeaList.parse(command: "ideas", arguments: "Try SWA ring") == .add("Try SWA ring", author: .agent))
+    }
 }

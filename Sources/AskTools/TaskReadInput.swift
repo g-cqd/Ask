@@ -13,7 +13,7 @@ struct TaskReadInput: Decodable {
         let viewName = try container.field("view", String.self) ?? "open"
         // @dl:accept -- the tasks and the ideas are two lists of one store (ADR-0141): their reads, inputs, tools and records share a shape over different fields
         guard let view = TaskQuery.View(rawValue: viewName) else {
-            throw ToolInputError("read: view is open, done, all or summary.")
+            throw ToolInputError("read: view is open, ready, done, all or summary.")
         }
         query = TaskQuery(
             view: view,

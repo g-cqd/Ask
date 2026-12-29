@@ -99,7 +99,7 @@ extension AgentConversation {
             ),
             SlashCommand(
                 name: "tasks",
-                summary: "Show the session's task list: /tasks all with the done ones, /tasks t3 for one task.",
+                summary: "Tasks: /tasks [all|ready|search TEXT|t3|link t3 n1|unlink t3 n1|verify t3].",
                 // @dl:accept -- the command list is a table: each entry a name, a sentence and when it runs
                 takesChoices: true,
                 duringTurn: .atOnce
@@ -118,7 +118,13 @@ extension AgentConversation {
             SlashCommand(
                 name: "notes",
                 summary:
-                    "Keep or view notes: /notes TEXT adds one, /notes picks one to show, /notes:all, :show, :edit, :delete, :search.",
+                    "Notes: /notes TEXT adds one, /notes picks one, /notes:all, :show, :edit, :delete, :search, :link, :unlink, :promote.",
+                takesChoices: true,
+                duringTurn: .atOnce
+            ),
+            SlashCommand(
+                name: "ideas",
+                summary: "Ideas: /ideas lists ideas, /ideas TEXT adds one, /ideas:all, :search, :promote.",
                 takesChoices: true,
                 duringTurn: .atOnce
             ),
@@ -169,11 +175,11 @@ extension AgentConversation {
                 case "thinking": await self.thinking(arguments: arguments, update: update)
                 case "login": await self.login(arguments: arguments, update: update)
                 case "logout": await self.logout(arguments: arguments, update: update)
-                case "notes", "notes:all", "notes:show", "notes:edit", "notes:add", "notes:delete", "notes:search":
+                case _ where Self.isNotesOrIdeasCommand(name):
                     self.notes(command: name, arguments: arguments, update: update)
                 case "tasks":
                     let tree = session.withLock { $0?.tree }
-                    update(.notice(lists.answer(to: arguments, tree: tree), isError: false))
+                    await self.runTasksCommand(arguments: arguments, tree: tree, update: update)
                 case "btw": await self.aside(arguments, update: update)
                 case "thread": await self.startThread(arguments, update: update)
                 case "threads": self.showThreads(arguments, update: update)

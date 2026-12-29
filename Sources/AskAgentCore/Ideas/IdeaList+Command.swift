@@ -1,6 +1,7 @@
 internal import Foundation
 
-/// `/notes` and its `:subcommands` (roadmap 0180): adding, listing, showing, editing, deleting, and searching notes.
+/// `/notes` and `/ideas` with their `:subcommands` (roadmap 0180, 4p-bSOTA umbrella): adding, listing, showing,
+/// editing, deleting, searching, linking, and promoting notes and ideas.
 extension IdeaList {
     public struct Edit: Equatable, Sendable {
         public let id: Int
@@ -14,20 +15,25 @@ extension IdeaList {
     }
 
     public enum Command: Equatable, Sendable {
-        case list(all: Bool)
+        case list(all: Bool, author: NoteAuthor?)
         case show(Int)
         case edit(Edit)
         case delete(Int)
-        case search(String)
-        case add(String)
+        case search(String, author: NoteAuthor?)
+        case add(String, author: NoteAuthor)
+        case link(note: Int, task: Int)
+        case unlink(note: Int, task: Int)
+        case promote(Int)
         case usage
     }
 
-    /// Parses `/notes` or `/notes:<subcommand>` with `arguments`.
+    /// Parses `/notes`, `/ideas`, or their `:subcommand` forms with `arguments`.
     public static func parse(command: String = "notes", arguments: String) -> Command {
         switch command {
             case "notes:all":
-                return arguments.isBlank ? .list(all: true) : .usage
+                return arguments.isBlank ? .list(all: true, author: nil) : .usage
+            case "ideas:all":
+                return arguments.isBlank ? .list(all: true, author: .agent) : .usage
             case "notes:show":
                 guard let id = noteID(arguments) else { return .usage }
                 return .show(id)
@@ -39,18 +45,42 @@ extension IdeaList {
                 return .delete(id)
             case "notes:search":
                 let query = arguments.trimmingCharacters(in: .whitespacesAndNewlines)
-                return query.isEmpty ? .usage : .search(query)
+                return query.isEmpty ? .usage : .search(query, author: nil)
+            case "ideas:search":
+                let query = arguments.trimmingCharacters(in: .whitespacesAndNewlines)
+                return query.isEmpty ? .usage : .search(query, author: .agent)
             case "notes:add":
-                return arguments.isBlank ? .usage : .add(arguments)
+                return arguments.isBlank ? .usage : .add(arguments, author: .person)
+            case "ideas:add":
+                return arguments.isBlank ? .usage : .add(arguments, author: .agent)
+            case "notes:link":
+                return parseLink(arguments, adding: true)
+            case "notes:unlink":
+                return parseLink(arguments, adding: false)
+            case "notes:promote", "ideas:promote":
+                guard let id = noteID(arguments) else { return .usage }
+                return .promote(id)
             case "notes":
-                let trimmed = arguments.trimmingCharacters(in: .whitespacesAndNewlines)
-                if trimmed.isEmpty { return .list(all: false) }
-                if trimmed.lowercased() == "all" { return .list(all: true) }
-                if let id = noteID(trimmed) { return .show(id) }
-                return .add(arguments)
+                return parseBare(arguments, author: .person, listAuthor: nil)
+            case "ideas":
+                return parseBare(arguments, author: .agent, listAuthor: .agent)
             default:
                 return .usage
         }
+    }
+
+    private static func parseBare(_ arguments: String, author: NoteAuthor, listAuthor: NoteAuthor?) -> Command {
+        let trimmed = arguments.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { return .list(all: false, author: listAuthor) }
+        if trimmed.lowercased() == "all" { return .list(all: true, author: listAuthor) }
+        if let id = noteID(trimmed) { return .show(id) }
+        return .add(arguments, author: author)
+    }
+
+    private static func parseLink(_ arguments: String, adding: Bool) -> Command {
+        let parts = arguments.split(whereSeparator: \.isWhitespace).map(String.init)
+        guard parts.count == 2, let n = noteID(parts[0]), let t = TaskList.taskID(parts[1]) else { return .usage }
+        return adding ? .link(note: n, task: t) : .unlink(note: n, task: t)
     }
 
     /// Note ID from a single token such as `n8` (or `i8`).

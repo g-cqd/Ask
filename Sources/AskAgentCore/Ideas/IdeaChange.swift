@@ -11,6 +11,8 @@ public enum IdeaChange: Equatable, Sendable {
     case linkNote(id: Int, target: Int)
     /// Unlinks note `id` from note `target`.
     case unlinkNote(id: Int, target: Int)
+    /// Sets structured tags on note/idea `id`.
+    case tags(id: Int, [String])
     /// Removes note `id`.
     case remove(id: Int)
     /// A call's changes, kept or lost together; never nested.

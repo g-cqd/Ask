@@ -205,9 +205,12 @@ extension TaskPlanner {
 
     mutating func remove(_ refs: [ListRef]) throws(Refusal) {
         for id in try resolve(refs, removed: true) {
-            guard list.task(id) != nil else {
+            guard let existing = list.task(id) else {
                 report.already.append(id)
                 continue
+            }
+            for noteID in existing.notes {
+                report.noteLinks.append(TaskReport.NoteLink(task: id, note: noteID, adding: false))
             }
             try make(.remove(id: id))
             report.removed.append(id)

@@ -5,7 +5,7 @@ extension IdeaChange: Codable {
         let outer = try decoder.container(keyedBy: RecordKey.self)
         guard outer.allKeys.count == 1, let key = outer.allKeys.first else { throw ListRecordError(kind: "?") }
         guard
-            ["add", "edit", "state", "link", "unlink", "linkNote", "unlinkNote", "remove", "batch"]
+            ["add", "edit", "state", "link", "unlink", "linkNote", "unlinkNote", "tags", "remove", "batch"]
                 .contains(key.stringValue)
         else {
             throw ListRecordError(kind: key.stringValue)
@@ -22,6 +22,7 @@ extension IdeaChange: Codable {
                     at: try values.decode(Int.self, forKey: RecordKey("at"))
                 )
             case "state": self = .state(id: try id(), try values.decode(IdeaState.self, forKey: RecordKey("_1")))
+            case "tags": self = .tags(id: try id(), try values.decode([String].self, forKey: RecordKey("_1")))
             case "remove": self = .remove(id: try id())
             case "unlink": self = .unlink(id: try id(), task: try values.decode(Int.self, forKey: RecordKey("task")))
             case "linkNote":
@@ -68,6 +69,10 @@ extension IdeaChange: Codable {
                 var values = outer.nestedContainer(keyedBy: RecordKey.self, forKey: RecordKey(name))
                 try values.encode(id, forKey: RecordKey("id"))
                 try values.encode(target, forKey: RecordKey("target"))
+            case .tags(let id, let tags):
+                var values = outer.nestedContainer(keyedBy: RecordKey.self, forKey: RecordKey("tags"))
+                try values.encode(id, forKey: RecordKey("id"))
+                try values.encode(tags, forKey: RecordKey("_1"))
             // @dl:accept -- each case writes its own keys in the layout 0180 set; alike in shape, the keys are the data
             case .remove(let id):
                 var values = outer.nestedContainer(keyedBy: RecordKey.self, forKey: RecordKey("remove"))

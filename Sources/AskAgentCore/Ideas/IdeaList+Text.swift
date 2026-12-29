@@ -21,13 +21,15 @@ extension IdeaList {
     }
 
     private func head(_ idea: Idea, in zone: TimeZone) -> String {
-        "\(idea.name) [\(idea.state.rawValue)] \(Self.stamp(idea.made, in: zone))"
+        let kind = idea.author == .agent ? "idea, " : ""
+        return "\(idea.name) [\(kind)\(idea.state.rawValue)] \(Self.stamp(idea.made, in: zone))"
     }
 
     private func became(_ idea: Idea) -> String {
+        let tags = idea.tags.map { " #" + $0 }.joined()
         let tasks = idea.tasks.isEmpty ? "" : " → " + idea.tasks.map { "t\($0)" }.joined(separator: " ")
         let notes = idea.related.isEmpty ? "" : " · related " + idea.related.map { "n\($0)" }.joined(separator: " ")
-        return tasks + notes
+        return tags + tasks + notes
     }
 
     /// The open notes, or every one with `all`; and how many were left out.

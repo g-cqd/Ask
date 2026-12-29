@@ -15,10 +15,15 @@ public struct IdeaList: ChangeList {
     /// How many the model has not seen.
     public var newCount: Int { ideas.count { $0.state == .new } }
 
-    /// The change that keeps `text`, verbatim, as the next note, had at `time`.
-    public func adding(_ text: String, at time: Int) -> IdeaChange {
+    /// The change that keeps `text`, verbatim, as the next note or idea, had at `time`.
+    public func adding(
+        _ text: String,
+        at time: Int,
+        author: NoteAuthor = .person,
+        tags: [String] = []
+    ) -> IdeaChange {
         // @dl:accept -- the tasks and the ideas are two lists of one store (ADR-0141): their reads, inputs, tools and records share a shape over different fields
-        .add(Idea(id: nextID, text: text, made: time, edited: nil, state: .new))
+        .add(Idea(id: nextID, text: text, made: time, edited: nil, state: .new, author: author, tags: tags))
     }
 
     /// Makes `change`, or refuses it and leaves the notes as they were.
@@ -56,6 +61,8 @@ public struct IdeaList: ChangeList {
             case .unlinkNote(let id, let target):
                 let index = try place(id)
                 ideas[index].related.removeAll { $0 == target }
+            case .tags(let id, let tags):
+                ideas[try place(id)].tags = tags
             case .remove(let id):
                 ideas.remove(at: try place(id))
                 for index in ideas.indices { ideas[index].related.removeAll { $0 == id } }

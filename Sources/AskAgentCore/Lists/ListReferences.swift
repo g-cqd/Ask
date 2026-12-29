@@ -16,7 +16,15 @@ public enum ListReferences {
             if ref.first == "t", let tasks, let shown = tasks.showing(number) {
                 sections.append("\(taskMarker)t\(number) ---\n\(shown)\n--- end of task ---")
             } else if ref.first == "n" || ref.first == "i", let ideas, let idea = ideas.idea(number) {
-                sections.append("\(ideaMarker)n\(number) ---\n\(idea.text)\n--- end of note ---")
+                let metaParts = [
+                    idea.author == .agent ? "[idea]" : nil,
+                    idea.tags.isEmpty ? nil : idea.tags.map { "#" + $0 }.joined(separator: " "),
+                    idea.tasks.isEmpty ? nil : "→ " + idea.tasks.map { "t\($0)" }.joined(separator: " "),
+                    idea.related.isEmpty ? nil : "related " + idea.related.map { "n\($0)" }.joined(separator: " ")
+                ]
+                .compactMap(\.self)
+                let body = metaParts.isEmpty ? idea.text : idea.text + "\n" + metaParts.joined(separator: " · ")
+                sections.append("\(ideaMarker)n\(number) ---\n\(body)\n--- end of note ---")
             }
         }
         return text + sections.joined()

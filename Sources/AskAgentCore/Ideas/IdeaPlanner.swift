@@ -1,14 +1,20 @@
-/// The model's changes to the notes (ADR-0141): it marks their state and links/unlinks multiple tasks (`t*`)
-/// or related notes (`n*`); it never writes or edits a note's text. Planned on a copy, all or nothing.
+internal import Foundation
+
+/// The model's changes to notes and agent ideas (ADR-0141, 4p-bSOTA umbrella):
+/// - Person-authored notes (`author == .person`) may only have their state or links changed, NEVER edited or removed.
+/// - Agent-authored ideas (`list: "ideas"`, `author == .agent`) support `add`, `edit`, `state`, `link`, `unlink`, and `remove`.
 public struct IdeaPlanner {
-    /// Whether a mark sets state (optionally adding links), only links, or only unlinks.
+    /// Action performed by one change entry on the notes/ideas board.
     public enum Action: Sendable, Equatable {
+        case add(text: String, tags: [String])
+        case edit(text: String?, tags: [String]?)
         case state(IdeaState)
         case link
         case unlink
+        case remove
     }
 
-    /// `ideas` (ids, ranges) changed by `action`, with optional multiple `tasks` (`t*`) and `related` notes (`n*`).
+    /// One change entry on `IdeaList` (`ideas` ids/ranges, `action`, optional `tasks` and `related` links).
     public struct Mark: Sendable, Equatable {
         public var ideas: [ListRef]
         public var action: Action
@@ -37,25 +43,30 @@ public struct IdeaPlanner {
         public let adding: Bool
     }
 
-    private struct Refusal: Error {
+    struct Refusal: Error {
         let reason: String
     }
 
-    private var list: IdeaList
-    private let tasks: TaskList?
-    private var changes: [IdeaChange] = []
-    private var marked: [IdeaState: [Int]] = [:]
-    private var linked: [Int] = []
-    private var unlinked: [Int] = []
-    private var already: [Int] = []
-    private var crossLinks: [TaskCrossLink] = []
-    private var count = 0
+    var list: IdeaList
+    let tasks: TaskList?
+    let time: Int
+    var changes: [IdeaChange] = []
+    var added: [Int] = []
+    var edited: [Int] = []
+    var marked: [IdeaState: [Int]] = [:]
+    var linked: [Int] = []
+    var unlinked: [Int] = []
+    var removed: [Int] = []
+    var already: [Int] = []
+    var crossLinks: [TaskCrossLink] = []
+    var count = 0
 
     /// The change to keep (nil when everything was already so), what to answer, and cross-list links to mirror.
     public static func planWithLinks(
         _ marks: [Mark],
         on list: IdeaList,
-        tasks: TaskList?
+        tasks: TaskList?,
+        at time: Int = ListTime.now
     ) throws(ListPlanError) -> (change: IdeaChange?, answer: String, taskLinks: [TaskCrossLink]) {
         guard !marks.isEmpty, marks.count <= ListLimits.changesPerCall else {
             throw ListPlanError(
@@ -64,18 +75,12 @@ public struct IdeaPlanner {
                 reason: "a call holds 1 to \(ListLimits.changesPerCall) changes."
             )
         }
-        var planner = IdeaPlanner(list: list, tasks: tasks)
+        var planner = IdeaPlanner(list: list, tasks: tasks, time: time)
         for (offset, mark) in marks.enumerated() {
             do {
                 try planner.plan(mark)
             } catch {
-                let op: String =
-                    switch mark.action {
-                        case .state: "mark"
-                        case .link: "link"
-                        case .unlink: "unlink"
-                    }
-                throw ListPlanError(index: offset + 1, operation: op, reason: error.reason)
+                throw ListPlanError(index: offset + 1, operation: Self.opName(mark.action), reason: error.reason)
             }
         }
         let change = planner.changes.count > 1 ? IdeaChange.batch(planner.changes) : planner.changes.first
@@ -93,97 +98,67 @@ public struct IdeaPlanner {
         return (planned.change, planned.answer)
     }
 
-    private init(list: IdeaList, tasks: TaskList?) {
+    private init(list: IdeaList, tasks: TaskList?, time: Int) {
         self.list = list
         self.tasks = tasks
+        self.time = time
     }
 
-    private mutating func plan(_ mark: Mark) throws(Refusal) {
-        let ids = try resolve(mark.ideas)
-        let taskIDs = try resolveTasks(mark.tasks)
-        let relatedIDs = try resolve(mark.related)
-        let adding: Bool
-        switch mark.action {
-            case .state: adding = true
-            case .link:
-                guard !taskIDs.isEmpty || !relatedIDs.isEmpty else {
-                    throw Refusal(reason: "link takes tasks, related, or both.")
-                }
-                adding = true
-            case .unlink:
-                guard !taskIDs.isEmpty || !relatedIDs.isEmpty else {
-                    throw Refusal(reason: "unlink takes tasks, related, or both.")
-                }
-                adding = false
+    static func opName(_ action: Action) -> String {
+        switch action {
+            case .add: "add"
+            case .edit: "edit"
+            case .state: "mark"
+            case .link: "link"
+            case .unlink: "unlink"
+            case .remove: "remove"
         }
-        for id in ids {
-            try apply(mark.action, to: id, taskIDs: taskIDs, relatedIDs: relatedIDs, adding: adding)
-        }
-    }
-
-    private mutating func apply(
-        _ action: Action,
-        to id: Int,
-        taskIDs: [Int],
-        relatedIDs: [Int],
-        adding: Bool
-    ) throws(Refusal) {
-        var made: [IdeaChange] = []
-        if case .state(let nextState) = action, list.idea(id)?.state != nextState {
-            made.append(.state(id: id, nextState))
-            marked[nextState, default: []].append(id)
-        }
-        var changedLinks = false
-        for taskID in taskIDs {
-            let has = list.idea(id)?.tasks.contains(taskID) == true
-            guard has != adding else { continue }
-            made.append(adding ? .link(id: id, task: taskID) : .unlink(id: id, task: taskID))
-            crossLinks.append(TaskCrossLink(note: id, task: taskID, adding: adding))
-            changedLinks = true
-        }
-        for other in relatedIDs {
-            guard other != id else { throw Refusal(reason: "n\(id) cannot be linked to itself.") }
-            let has = list.idea(id)?.related.contains(other) == true
-            guard has != adding else { continue }
-            made.append(adding ? .linkNote(id: id, target: other) : .unlinkNote(id: id, target: other))
-            changedLinks = true
-        }
-        if changedLinks {
-            if adding { linked.append(id) } else { unlinked.append(id) }
-        }
-        for change in made { try? list.apply(change) }
-        changes += made
-        if made.isEmpty { already.append(id) }
     }
 
     private var answer: String {
+        let createdOnly = added.filter { !already.contains($0) }
         let parts =
-            IdeaState.allCases.compactMap { state in
+            (createdOnly.isEmpty ? [] : [ListRef.counted("added", createdOnly, prefix: "n")])
+            + (edited.isEmpty ? [] : [ListRef.counted("edited", edited, prefix: "n")])
+            + IdeaState.allCases.compactMap { state in
                 marked[state].map { ListRef.counted(state.rawValue, $0, prefix: "n") }
             }
             + (linked.isEmpty ? [] : [ListRef.counted("linked", linked, prefix: "n")])
             + (unlinked.isEmpty ? [] : [ListRef.counted("unlinked", unlinked, prefix: "n")])
+            + (removed.isEmpty ? [] : [ListRef.counted("removed", removed, prefix: "n")])
             + (already.isEmpty ? [] : [ListRef.counted("already so:", already, prefix: "n")])
         return parts.isEmpty ? "Nothing to change." : parts.joined(separator: " · ")
     }
 
-    private mutating func resolve(_ refs: [ListRef]) throws(Refusal) -> [Int] {
+    mutating func resolve(_ refs: [ListRef], allowRemoved: Bool = false) throws(Refusal) -> [Int] {
         let currentList = list
-        return try resolveIDs(refs, exists: { currentList.idea($0) != nil }, missing: { "there is no note n\($0)." })
+        let addedIDs = added
+        return try resolveIDs(
+            refs,
+            adds: addedIDs,
+            exists: { allowRemoved ? $0 < currentList.nextID : currentList.idea($0) != nil },
+            missing: { "there is no note n\($0)." }
+        )
     }
 
-    private mutating func resolveTasks(_ refs: [ListRef]) throws(Refusal) -> [Int] {
+    mutating func resolveTasks(_ refs: [ListRef]) throws(Refusal) -> [Int] {
         let currentTasks = tasks
-        return try resolveIDs(refs, exists: { currentTasks?.task($0) != nil }, missing: { "there is no task t\($0)." })
+        return try resolveIDs(
+            refs,
+            adds: nil,
+            exists: { currentTasks?.task($0) != nil },
+            missing: { "there is no task t\($0)." }
+        )
     }
 
     private mutating func resolveIDs(
         _ refs: [ListRef],
+        adds: [Int]?,
         exists: (Int) -> Bool,
         missing: (Int) -> String
     ) throws(Refusal) -> [Int] {
         guard !refs.isEmpty else { return [] }
-        let ids = try ListRef.expand(refs, adds: nil) { Refusal(reason: $0) }
+        let ids = try ListRef.expand(refs, adds: adds) { Refusal(reason: $0) }
         count += ids.count
         guard count <= ListLimits.idsPerCall else {
             throw Refusal(reason: "a call names at most \(ListLimits.idsPerCall) ids.")

@@ -44,6 +44,11 @@ public struct TaskProof: Sendable, Equatable, Codable {
         )
     }
 
+    /// Concatenated non-empty proof fields for full-text task search (`TNI-C3`).
+    public var searchableText: String {
+        [command, path, note].compactMap(\.self).joined(separator: " ")
+    }
+
     /// Merges updated non-nil fields from `patch` onto `self`; an empty string clears that field.
     public func merging(_ patch: TaskProof) -> TaskProof? {
         func apply(_ existing: String?, _ incoming: String?) -> String? {

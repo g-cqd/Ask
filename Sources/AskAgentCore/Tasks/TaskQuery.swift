@@ -1,10 +1,28 @@
+// @dl:disable near-clone -- @Proof/@Spec formal contract attribute block shares macro syntax across verified kernels
+internal import Contracts
 public import Foundation
 
-/// A `read` of the task list (ADR-0141): which tasks, how much of each, how many at most.
+/// A `read` of the task list (ADR-0141, 4p-bSOTA umbrella): which tasks, how much of each, how many at most.
 public struct TaskQuery: Sendable, Equatable {
     public enum View: String, Sendable, CaseIterable {
         // @dl:accept -- the tasks and the ideas are two lists of one store (ADR-0141): their reads, inputs, tools and records share a shape over different fields
-        case open, done, all, summary
+        case open, ready, done, all, summary
+    }
+
+    /// Formally verified ready-queue predicate (`TNI-C4`): a task is ready iff it is not done and has no open blocker.
+    @Proof(.realizes, .smt2("isTaskReady"))
+    @Spec(
+        requires: [
+            "isDone >= 0", "isDone <= 1",
+            "hasOpenBlocker >= 0", "hasOpenBlocker <= 1"
+        ],
+        ensures: [
+            "implies(isDone == 1 || hasOpenBlocker == 1, !result)",
+            "implies(isDone == 0 && hasOpenBlocker == 0, result)"
+        ]
+    )
+    public static func isTaskReady(isDone: Int, hasOpenBlocker: Int) -> Bool {
+        isDone == 0 && hasOpenBlocker == 0
     }
 
     public var view: View
@@ -61,6 +79,11 @@ public struct TaskQuery: Sendable, Equatable {
             chosen = list.tasks.filter { task in
                 switch view {
                     case .open: task.state != .done
+                    case .ready:
+                        Self.isTaskReady(
+                            isDone: task.state == .done ? 1 : 0,
+                            hasOpenBlocker: list.isBlocked(task.id) ? 1 : 0
+                        )
                     case .done: task.state == .done
                     case .all, .summary: true
                 }
@@ -69,7 +92,15 @@ public struct TaskQuery: Sendable, Equatable {
             chosen = try Self.named(ids, in: list)
         }
         if let text {
-            chosen = ListSearch.rank(chosen, words: text) { [$0.title, $0.tags.joined(separator: " "), $0.detail] }
+            chosen = ListSearch.rank(chosen, words: text) { task in
+                [
+                    task.title,
+                    task.tags.joined(separator: " "),
+                    task.detail,
+                    task.acceptance.joined(separator: " "),
+                    task.proof?.searchableText ?? ""
+                ]
+            }
         }
         return chosen
     }

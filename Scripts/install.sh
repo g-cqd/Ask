@@ -29,6 +29,17 @@ if ! "$staged" --help > /dev/null 2>&1; then
 fi
 mv "$staged" "$directory/ask"
 
+# Install SwiftPM resource bundles (e.g. Basalt_BasaltMetal.bundle containing precompiled Metal shaders)
+# beside the binary so `ask --provider basalt` finds Metal shaders from ~/.local/bin/ask out of the box.
+for bundle in .build/release/*.bundle; do
+    [ -d "$bundle" ] || continue
+    name=$(basename "$bundle")
+    rm -rf "$directory/.$name.staging"
+    cp -R "$bundle" "$directory/.$name.staging"
+    rm -rf "$directory/$name"
+    mv "$directory/.$name.staging" "$directory/$name"
+done
+
 commit=$(git rev-parse --short HEAD 2> /dev/null || echo "an unknown commit")
 [ -z "$(git status --porcelain 2> /dev/null)" ] || commit="$commit, with changes not committed"
 echo "Installed $directory/ask, built from $commit."

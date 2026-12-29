@@ -89,7 +89,7 @@ struct TaskListTests {
         #expect(list.answer(to: "t2") == "t2 [open] build\n\nthe long part")
         #expect(list.answer(to: "2") == list.answer(to: "t2"))
         #expect(list.answer(to: "t7") == "There is no task t7.")
-        #expect(list.answer(to: "what") == "Usage: /tasks, /tasks all, or /tasks t3 for one task.")
+        #expect(list.answer(to: "what") == TaskList.commandUsage)
         #expect(TaskList().answer(to: "") == "No tasks yet.")
     }
 
