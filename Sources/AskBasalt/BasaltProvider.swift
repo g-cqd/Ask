@@ -9,30 +9,41 @@ public struct BasaltProvider: ModelProvider {
     private let section: BasaltSection
     private let host: BasaltModelHost
     private let jsonSchema: String?
+    private let allowDiskPrefixCache: Bool
 
     public init(
         section: BasaltSection,
         host: BasaltModelHost = .shared,
-        jsonSchema: String? = nil
+        jsonSchema: String? = nil,
+        allowDiskPrefixCache: Bool = true
     ) {
         self.section = section
         self.host = host
         self.jsonSchema = jsonSchema
+        self.allowDiskPrefixCache = allowDiskPrefixCache
     }
 
     public func stream(_ request: ModelRequest) -> AsyncThrowingStream<ModelEvent, any Error> {
         let section = section
         let host = host
         let jsonSchema = jsonSchema
+        let allowDiskPrefixCache = allowDiskPrefixCache
         return AsyncThrowingStream { continuation in
             let task = Task {
                 do {
-                    let (modelID, session, profile) = try await host.session(for: request.model, section: section)
+                    let (modelID, session, profile) = try await host.session(
+                        for: request.model,
+                        section: section,
+                        allowDiskPrefixCache: allowDiskPrefixCache
+                    ) { status in
+                        continuation.yield(.notice("basalt: \(status)"))
+                    }
                     let genRequest = BasaltRequestBridge.makeGenerationRequest(
                         from: request,
                         profile: profile,
                         jsonSchema: jsonSchema
                     )
+                    continuation.yield(.notice("basalt: prefilling on Metal (\(modelID))…"))
                     var state = StreamEmitter(model: modelID)
                     for try await event in session.streamGenerate(genRequest) {
                         state.emit(event, yield: { continuation.yield($0) })

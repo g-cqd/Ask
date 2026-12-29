@@ -104,7 +104,11 @@ func makeProvider(
             codexProvider(resolved, transport: transport)
         case .agy: agyProvider(resolved, transport: transport)
         case .apple: AppleProvider()
-        case .basalt: BasaltProvider(section: basalt)
+        case .basalt:
+            BasaltProvider(
+                section: basalt,
+                allowDiskPrefixCache: !SessionKeyAccess.protection.format.encrypted
+            )
         case .copilot:
             CopilotProvider(
                 client: CopilotClient(

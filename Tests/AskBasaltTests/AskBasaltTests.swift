@@ -242,4 +242,16 @@ struct AskBasaltTests {
         #expect(entries.keys.sorted() == ["Qwen4-35B"])
         #expect(entries["Qwen4-35B"]?.lastPathComponent == "Qwen4-35B-00001-of-00002.gguf")
     }
+
+    @Test
+    func `BasaltModelHost disables disk prefix cache for encrypted sessions and enables it beside modelsDir otherwise`()
+    {
+        var section = BasaltSection()
+        section.modelsDir = "/tmp/basalt-test/models"
+        #expect(BasaltModelHost.resolvedPrefixCacheDirectory(for: section, allowDiskPrefixCache: false) == nil)
+        #expect(
+            BasaltModelHost.resolvedPrefixCacheDirectory(for: section, allowDiskPrefixCache: true)?.path
+                == "/tmp/basalt-test/prefixes"
+        )
+    }
 }

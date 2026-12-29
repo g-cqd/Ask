@@ -14,6 +14,7 @@ public actor BasaltModelHost {
     private struct Slot {
         let url: URL
         let kvCache: KVCachePrecision
+        let diskPrefixCache: Bool
         let session: BasaltEngineSession
         var lastUsed: Date
     }
@@ -23,9 +24,13 @@ public actor BasaltModelHost {
     public init() {}
 
     /// Resolves and lazily loads a ``BasaltEngineSession`` for `requestedModel` under `section`.
+    /// When `allowDiskPrefixCache` is `false` (encrypted `ask` sessions), `ssdCacheDirectory` is strictly `nil`
+    /// so plaintext KV/DeltaNet prefix states are never written to disk (`BAA-R2-4`).
     public func session(
         for requestedModel: String?,
-        section: BasaltSection
+        section: BasaltSection,
+        allowDiskPrefixCache: Bool = true,
+        progress: (@Sendable (String) -> Void)? = nil
     ) async throws -> (id: String, session: BasaltEngineSession, profile: BasaltModelRegistry.Profile?) {
         let now = Date()
         let idleTTL = TimeInterval(section.idleUnloadSeconds ?? 300)
@@ -38,7 +43,9 @@ public actor BasaltModelHost {
             )
         }
         let kv = Self.kvPrecision(section.kvCache)
-        if var existing = loaded[resolved.id], existing.url == resolved.url, existing.kvCache == kv {
+        if var existing = loaded[resolved.id], existing.url == resolved.url,
+            existing.kvCache == kv, existing.diskPrefixCache == allowDiskPrefixCache
+        {
             existing.lastUsed = now
             loaded[resolved.id] = existing
             return (resolved.id, existing.session, resolved.profile)
@@ -53,17 +60,49 @@ public actor BasaltModelHost {
             physicalMemoryBytes: Int(ProcessInfo.processInfo.physicalMemory),
             kvPrecision: kv
         )
+        let ssdDir = Self.resolvedPrefixCacheDirectory(
+            for: section,
+            allowDiskPrefixCache: allowDiskPrefixCache
+        )
+        let modelID = resolved.id
+        let onProgress: (@Sendable (EngineLoadPhase) -> Void)? =
+            if let progress {
+                { (phase: EngineLoadPhase) in
+                    if phase != .ready { progress("\(phase.description) (\(modelID))") }
+                }
+            } else {
+                nil
+            }
         let created = try await BasaltEngineSession(
             modelURL: resolved.url,
-            modelName: resolved.id,
+            modelName: modelID,
             contextCapacity: sizing.contextCapacity,
             cacheBudgetBytes: sizing.cacheBudgetBytes,
             kvCachePrecision: kv,
             slotCount: sizing.slotCount,
-            acceleratorMode: .metal
+            ssdCacheDirectory: ssdDir,
+            acceleratorMode: .metal,
+            precompilePrefill: true,
+            progress: onProgress
         )
-        loaded[resolved.id] = Slot(url: resolved.url, kvCache: kv, session: created, lastUsed: Date())
+        loaded[resolved.id] = Slot(
+            url: resolved.url,
+            kvCache: kv,
+            diskPrefixCache: allowDiskPrefixCache,
+            session: created,
+            lastUsed: Date()
+        )
         return (resolved.id, created, resolved.profile)
+    }
+
+    /// Disk prefix cache directory beside the resolved models cache, or `nil` when disabled (e.g. encrypted sessions).
+    static func resolvedPrefixCacheDirectory(
+        for section: BasaltSection,
+        allowDiskPrefixCache: Bool
+    ) -> URL? {
+        guard allowDiskPrefixCache else { return nil }
+        let base = section.resolvedModelsDirectory.deletingLastPathComponent()
+        return base.appending(path: "prefixes", directoryHint: .isDirectory)
     }
 
     /// Computes safe `(contextCapacity, cacheBudgetBytes, slotCount)` for `info` on a Mac with
