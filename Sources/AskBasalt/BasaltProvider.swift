@@ -43,7 +43,8 @@ public struct BasaltProvider: ModelProvider {
                         profile: profile,
                         jsonSchema: jsonSchema
                     )
-                    continuation.yield(.notice("basalt: prefilling on Metal (\(modelID))…"))
+                    let tier = session.metalHardwareTierName ?? "cpu"
+                    continuation.yield(.notice("basalt: prefilling on \(tier) (\(modelID))…"))
                     var state = StreamEmitter(model: modelID)
                     for try await event in session.streamGenerate(genRequest) {
                         state.emit(event, yield: { continuation.yield($0) })
