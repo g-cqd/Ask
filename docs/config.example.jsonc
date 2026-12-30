@@ -335,6 +335,9 @@
     // KV-cache precision for in-process Basalt sessions: fp16, q8, q4, or tq4. Default: q4. One of: fp16, q8, q4, tq4. Your own file only.
     "kvCache": "q4",
 
+    // Accelerator backend for in-process Basalt sessions: metal (AGX GPU), coreml (public SIP-safe ANE + Metal co-processor), or cpu. Default: metal. One of: metal, coreml, cpu. Your own file only.
+    "accelerator": "metal",
+
     // Local Basalt model id (optionally model:profile) handed thread and conversation naming. Default: none. Your own file only.
     "threadNames": "qwen3-4b:fast",
 

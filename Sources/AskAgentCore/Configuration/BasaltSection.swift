@@ -17,6 +17,8 @@ public struct BasaltSection: Sendable, Equatable, CustomStringConvertible, Layer
     public var idleUnloadSeconds: Int?
     /// KV-cache quantisation preset (`"fp16"`, `"q8"`, `"q4"`, `"tq4"`).
     public var kvCache: String?
+    /// Hardware accelerator mode (`"metal"`, `"coreml"`, or `"cpu"`, default `"metal"`).
+    public var accelerator: String?
     /// Optional local Basalt model id (or `"model:profile"`) used to name threads and conversations.
     public var threadNames: String?
     /// Optional local Basalt model id used for thread merge summaries (and automatic fallback when a cloud model fails).
@@ -27,6 +29,7 @@ public struct BasaltSection: Sendable, Equatable, CustomStringConvertible, Layer
     public var compaction: String?
 
     public static let kvCacheWords = ["fp16", "q8", "q4", "tq4"]
+    public static let acceleratorWords = ["metal", "coreml", "cpu"]
 
     public init() {}
 

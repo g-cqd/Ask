@@ -14,6 +14,7 @@ public actor BasaltModelHost {
     private struct Slot {
         let url: URL
         let kvCache: KVCachePrecision
+        let accelerator: AcceleratorMode
         let diskPrefixCache: Bool
         let session: BasaltEngineSession
         var lastUsed: Date
@@ -43,8 +44,10 @@ public actor BasaltModelHost {
             )
         }
         let kv = Self.kvPrecision(section.kvCache)
+        let accelerator = Self.acceleratorMode(section.accelerator)
         if var existing = loaded[resolved.id], existing.url == resolved.url,
-            existing.kvCache == kv, existing.diskPrefixCache == allowDiskPrefixCache
+            existing.kvCache == kv, existing.accelerator == accelerator,
+            existing.diskPrefixCache == allowDiskPrefixCache
         {
             existing.lastUsed = now
             loaded[resolved.id] = existing
@@ -64,30 +67,22 @@ public actor BasaltModelHost {
             for: section,
             allowDiskPrefixCache: allowDiskPrefixCache
         )
-        let modelID = resolved.id
-        let onProgress: (@Sendable (EngineLoadPhase) -> Void)? =
-            if let progress {
-                { (phase: EngineLoadPhase) in
-                    if phase != .ready { progress("\(phase.description) (\(modelID))") }
-                }
-            } else {
-                nil
-            }
         let created = try await BasaltEngineSession(
             modelURL: resolved.url,
-            modelName: modelID,
+            modelName: resolved.id,
             contextCapacity: sizing.contextCapacity,
             cacheBudgetBytes: sizing.cacheBudgetBytes,
             kvCachePrecision: kv,
             slotCount: sizing.slotCount,
             ssdCacheDirectory: ssdDir,
-            acceleratorMode: .metal,
+            acceleratorMode: accelerator,
             precompilePrefill: true,
-            progress: onProgress
+            progress: Self.progressAdapter(for: resolved.id, forward: progress)
         )
         loaded[resolved.id] = Slot(
             url: resolved.url,
             kvCache: kv,
+            accelerator: accelerator,
             diskPrefixCache: allowDiskPrefixCache,
             session: created,
             lastUsed: Date()
@@ -157,6 +152,24 @@ public actor BasaltModelHost {
             case "tq4": .tq4
             case "kivi4", "q8", nil: .kivi4
             default: .kivi4
+        }
+    }
+
+    private static func progressAdapter(
+        for modelID: String,
+        forward: (@Sendable (String) -> Void)?
+    ) -> (@Sendable (EngineLoadPhase) -> Void)? {
+        guard let forward else { return nil }
+        return { phase in
+            if phase != .ready { forward("\(phase.description) (\(modelID))") }
+        }
+    }
+
+    static func acceleratorMode(_ raw: String?) -> AcceleratorMode {
+        switch raw?.lowercased() {
+            case "coreml": .coreML
+            case "cpu": .cpu
+            default: .metal
         }
     }
 }

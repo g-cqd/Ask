@@ -74,6 +74,18 @@ extension BasaltSection: DeclaredSection {
                 \.kvCache,
                 BasaltSection.kvCacheWords
             ),
+            .word(
+                SettingCatalog.row(
+                    "basalt.accelerator",
+                    .choice(BasaltSection.acceleratorWords),
+                    #""metal""#,
+                    "metal",
+                    user: true,
+                    "Accelerator backend for in-process Basalt sessions: metal (AGX GPU), coreml (public SIP-safe ANE + Metal co-processor), or cpu."
+                ),
+                \.accelerator,
+                BasaltSection.acceleratorWords
+            ),
             .string(
                 SettingCatalog.row(
                     "basalt.threadNames",

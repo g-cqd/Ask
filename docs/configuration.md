@@ -423,6 +423,7 @@ In-process local GGUF / MLX inference on Apple Silicon via Basalt (no HTTP serve
 | `maxLoadedModels` | `1` | Maximum number of local Basalt models kept resident in RAM at once (1 to 8; LRU eviction). |
 | `idleUnloadSeconds` | `300` | Seconds of inactivity before an idle local model is unloaded from RAM (`0` disables idle unload). |
 | `kvCache` | `"q4"` | KV-cache precision for in-process Basalt sessions: `"fp16"`, `"q8"`, `"q4"`, or `"tq4"`. |
+| `accelerator` | `"metal"` | Hardware accelerator backend for in-process Basalt sessions: `"metal"` (AGX GPU), `"coreml"` (public SIP-safe CoreML ANE + Metal co-processor), or `"cpu"`. |
 | `threadNames` | none | Local Basalt model id (optionally `"model:profile"`, e.g. `"qwen3-4b:fast"`) handed thread and conversation naming. |
 | `threadSummaries` | none | Local Basalt model id handed thread merge summaries (and automatic fallback when a cloud summary fails). |
 | `goalJudge` | none | Local Basalt model id handed `/goal` evaluation instead of calling a cloud model. |

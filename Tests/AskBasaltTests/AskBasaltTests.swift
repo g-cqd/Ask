@@ -253,5 +253,9 @@ struct AskBasaltTests {
             BasaltModelHost.resolvedPrefixCacheDirectory(for: section, allowDiskPrefixCache: true)?.path
                 == "/tmp/basalt-test/prefixes"
         )
+        #expect(BasaltModelHost.acceleratorMode(nil) == .metal)
+        #expect(BasaltModelHost.acceleratorMode("metal") == .metal)
+        #expect(BasaltModelHost.acceleratorMode("coreml") == .coreML)
+        #expect(BasaltModelHost.acceleratorMode("cpu") == .cpu)
     }
 }
