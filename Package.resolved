@@ -1,5 +1,5 @@
 {
-  "originHash" : "82ada26b5d5019ae3a333b260ecb827b8e2b99b4ca4fc938738d9f0ddc248fd0",
+  "originHash" : "959ec7455daed8c8e2b71c6a96d2a5d4c4378c099e9e31f3c095572b85374598",
   "pins" : [
     {
       "identity" : "abysm",
@@ -132,8 +132,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Basalt.git",
       "state" : {
-        "revision" : "5c3d51009a311828d7baf265e7aacaeeefe69053",
-        "version" : "0.3.26"
+        "revision" : "05277b335774f5ba7fa0eb2a68523c521fa04015",
+        "version" : "0.3.28"
       }
     },
     {
