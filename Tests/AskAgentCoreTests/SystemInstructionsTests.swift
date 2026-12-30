@@ -34,4 +34,12 @@ struct SystemInstructionsTests {
                 != SystemInstructions.text(workingDirectory: "/b")
         )
     }
+
+    @Test func `blocks place static instructions and global skills before the dynamic working directory`() {
+        let a = SystemInstructions.blocks(workingDirectory: "/repo-a", followedBy: ["Skills catalog"])
+        let b = SystemInstructions.blocks(workingDirectory: "/repo-b", followedBy: ["Skills catalog"])
+        #expect(a.prefix(2) == b.prefix(2))
+        #expect(a.last == "The working directory is /repo-a.")
+        #expect(b.last == "The working directory is /repo-b.")
+    }
 }

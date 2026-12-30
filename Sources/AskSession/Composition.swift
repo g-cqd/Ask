@@ -194,7 +194,7 @@ func settings(
     var settings = AgentSettings(
         model: resolved.model,
         maximumTokens: budget.maximumTokens,
-        systemPrompt: [SystemInstructions.text(workingDirectory: workingDirectory)] + blocks,
+        systemPrompt: SystemInstructions.blocks(workingDirectory: workingDirectory, followedBy: blocks),
         maximumTurns: limits.maximumTurns,
         compactAtTokens: budget.compactAtTokens,
         keepRecentBytes: budget.keepRecentBytes,
