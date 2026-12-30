@@ -1,6 +1,7 @@
 internal import AVFoundation
 internal import AskAI
 internal import AskAgentCore
+internal import Contracts
 internal import CoreGraphics
 internal import Foundation
 
@@ -60,7 +61,12 @@ enum VideoReader {
             let step = max(0.04, every)
             // The length is the file's word, up to Int64 seconds; converting a count past Int.max would trap.
             let frames = ((end - start) / step).rounded(.down)
-            let wanted = frames < Double(Int.max - 1) ? Int(frames) + 1 : Int.max
+            let wanted: Int =
+                if frames < Double(Int.max - 1), let whole = CheckedFloatCast.toInt(frames), whole >= 0 {
+                    whole + 1
+                } else {
+                    Int.max
+                }
             let times = (0 ..< min(wanted, request.maximumImages)).map { min(start + Double($0) * step, last) }
             return (times, wanted)
         }

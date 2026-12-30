@@ -15,6 +15,11 @@ enum ContextClearing {
     /// The share of the compaction threshold that triggers a clearing.
     static let share = 0.6
 
+    /// Exact trigger token count (`60%` of `threshold`) via fail-closed `CheckedFloatCast`.
+    static func triggerTokens(for threshold: Int) -> Int {
+        CheckedFloatCast.toInt(Double(threshold) * share) ?? (threshold / 5 * 3)
+    }
+
     /// The tools whose results a clearing keeps: a skill's instructions guide the rest of the work, and a model that lost them would
     /// go on without them and not know it (the Agent Skills guide; owner, 2026-12-08). They are short beside the outputs cleared.
     static let keptTools: Set<String> = ["skill"]

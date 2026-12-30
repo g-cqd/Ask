@@ -132,8 +132,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Basalt.git",
       "state" : {
-        "revision" : "3e509ce668636fdec3675c747ea7b51de6a74b7e",
-        "version" : "0.3.30"
+        "revision" : "04196f90feba67fddd01da0d3ce15c4f94b96388",
+        "version" : "0.3.31"
       }
     },
     {
@@ -141,8 +141,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Contracts.git",
       "state" : {
-        "revision" : "77ce0c7027be3906be77ef919074e420f841fc20",
-        "version" : "0.2.9"
+        "revision" : "d0fd7d737bfaf2184fa1dbca227823ef72563101",
+        "version" : "0.3.0"
       }
     },
     {

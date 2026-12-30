@@ -26,21 +26,19 @@ final class RecurringDriver: Sendable {
         turnRunning: @escaping @Sendable () -> Bool,
         update: @escaping @Sendable (ConversationUpdate) -> Void
     ) {
-        let next = state.withLock { state in
+        state.withLock { state in
             state.task?.cancel()
             state.task = nil
-            return state.schedule.nextDue
+            guard let next = state.schedule.nextDue else { return }
+            state.task = Task { [weak self] in
+                guard let self else { return }
+                try? await Task.sleep(for: max(.zero, next - self.now))
+                guard !Task.isCancelled else { return }
+                let ticks = self.state.withLock { $0.schedule.tick(now: self.now, turnRunning: turnRunning()) }
+                for tick in ticks { Self.show(tick, update: update) }
+                self.plan(turnRunning: turnRunning, update: update)
+            }
         }
-        guard let next else { return }
-        let task = Task { [weak self] in
-            guard let self else { return }
-            try? await Task.sleep(for: max(.zero, next - self.now))
-            guard !Task.isCancelled else { return }
-            let ticks = self.state.withLock { $0.schedule.tick(now: self.now, turnRunning: turnRunning()) }
-            for tick in ticks { Self.show(tick, update: update) }
-            self.plan(turnRunning: turnRunning, update: update)
-        }
-        state.withLock { $0.task = task }
     }
 
     private static func show(_ tick: RecurringPrompts.Tick, update: @Sendable (ConversationUpdate) -> Void) {

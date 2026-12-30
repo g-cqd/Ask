@@ -1,5 +1,6 @@
 internal import AemiJSON
 public import AskAI
+internal import Contracts
 public import Foundation
 
 /// Compact targets/parameters and complete expanded input share the same decoded tool fields.
@@ -128,10 +129,10 @@ public enum ToolSummary {
         guard count >= 1024 else { return "\(count) B" }
         let units = ["KiB", "MiB", "GiB", "TiB"]
         var unit = 0
-        var tenths = Int((Double(count) / 1024 * 10).rounded())
+        var tenths = CheckedFloatCast.toInt((Double(count) / 1024 * 10).rounded()) ?? 0
         while tenths >= 10240, unit < units.count - 1 {
             unit += 1
-            tenths = Int((Double(count) / Double(1 << (10 * (unit + 1))) * 10).rounded())
+            tenths = CheckedFloatCast.toInt((Double(count) / Double(1 << (10 * (unit + 1))) * 10).rounded()) ?? 0
         }
         let decimal = locale.decimalSeparator ?? "."
         let number = "\(tenths / 10)" + (tenths % 10 == 0 ? "" : "\(decimal)\(tenths % 10)")

@@ -1,3 +1,5 @@
+internal import Contracts
+
 /// A tool's output with its middle folded away when it is longer than the screen should show at once (roadmap 0078): the head
 /// and the tail share the budget, each taking half the lines and half the bytes, the head the odd line. Open, the whole output is
 /// shown and the marker stays where the middle starts, so a click folds it again. Whole lines only: a line too large for either end
@@ -49,9 +51,11 @@ struct ShownToolOutput: Sendable, Equatable {
     static func size(_ bytes: Int) -> String {
         var value = Double(bytes)
         for unit in ["B", "KiB", "MiB"] {
-            if value.rounded() < 1024 { return "\(Int(value.rounded())) \(unit)" }
+            if value.rounded() < 1024, let whole = CheckedFloatCast.toInt(value.rounded()) {
+                return "\(whole) \(unit)"
+            }
             value /= 1024
         }
-        return "\(Int(value.rounded())) GiB"
+        return "\(CheckedFloatCast.toInt(value.rounded()) ?? 0) GiB"
     }
 }

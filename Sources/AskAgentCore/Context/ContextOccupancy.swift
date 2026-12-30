@@ -53,7 +53,7 @@ public enum ContextOccupancy {
         let clearing = budget.compactAtTokens.flatMap { threshold in
             ContextClearing.clearing(
                 in: context,
-                at: Int(Double(threshold) * ContextClearing.share),
+                at: ContextClearing.triggerTokens(for: threshold),
                 keepingRecentBytes: budget.keepRecentBytes
             )
         }
@@ -82,7 +82,7 @@ public enum ContextOccupancy {
         let clearingBeforeMeasured = budget.compactAtTokens.flatMap { threshold in
             ContextClearing.clearing(
                 in: Array(context[...measured.index]),
-                at: Int(Double(threshold) * ContextClearing.share),
+                at: ContextClearing.triggerTokens(for: threshold),
                 keepingRecentBytes: budget.keepRecentBytes
             )
         }

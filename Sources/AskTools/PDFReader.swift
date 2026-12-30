@@ -1,5 +1,6 @@
 internal import AskAI
 internal import AskAgentCore
+internal import Contracts
 internal import CoreGraphics
 internal import Foundation
 
@@ -171,8 +172,11 @@ enum PDFReader {
         guard pageWidth > 0, pageHeight > 0 else { throw .undecodable }
         return try ImageReader.fit(favoursPNG: true, longSide: ImageReader.maximumSide, allowance: allowance) { side in
             let scale = Double(side) / max(pageWidth, pageHeight)
-            let width = max(1, Int(pageWidth * scale))
-            let height = max(1, Int(pageHeight * scale))
+            guard let scaledW = CheckedFloatCast.toInt(pageWidth * scale),
+                let scaledH = CheckedFloatCast.toInt(pageHeight * scale)
+            else { return nil }
+            let width = max(1, scaledW)
+            let height = max(1, scaledH)
             guard
                 // @dl:accept -- a bitmap context is made the same way for a scaled image and a drawn page; the arguments differ, so sharing would take as many
                 let context = CGContext(

@@ -11,7 +11,7 @@ extension AgentLoop {
         budget.compactAtTokens.flatMap { threshold in
             ContextClearing.clearing(
                 in: context,
-                at: Int(Double(threshold) * ContextClearing.share),
+                at: ContextClearing.triggerTokens(for: threshold),
                 keepingRecentBytes: budget.keepRecentBytes
             )
         }

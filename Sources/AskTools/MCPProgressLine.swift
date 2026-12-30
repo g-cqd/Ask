@@ -1,4 +1,5 @@
 internal import AemiMCP
+internal import Contracts
 
 /// A server's progress report as the short line a running block shows (roadmap 0067): the share done when the server gives a total,
 /// then its words; with no total, its words, or else its count.
@@ -24,6 +25,9 @@ enum MCPProgressLine {
 
     /// A count as a whole number when it is one.
     private static func count(_ value: Double) -> String {
-        value.rounded() == value && abs(value) < 1e15 ? String(Int(value)) : String(value)
+        if value.rounded() == value, abs(value) < 1e15, let whole = CheckedFloatCast.toInt(value) {
+            return String(whole)
+        }
+        return String(value)
     }
 }

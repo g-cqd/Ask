@@ -103,7 +103,9 @@ struct CodemodeKeeper: Sendable {
             case JSONRPCConnectionError.timedOut:
                 let seconds =
                     Double(limits.deadline.components.seconds) + Double(limits.deadline.components.attoseconds) / 1e18
-                let said = seconds == seconds.rounded() ? "\(Int(seconds))" : "\(seconds)"
+                let said =
+                    limits.deadline.components.attoseconds == 0
+                    ? "\(limits.deadline.components.seconds)" : "\(seconds)"
                 return "The script ran past its deadline of \(said) s and was stopped. "
                     + #"A first line `// @options: {"timeout_ms": …}` allows up to 600000."#
             case JSONRPCConnectionError.response(let refused): return refused.message

@@ -13,13 +13,14 @@ enum SessionHue {
 
     /// The hue as red, green and blue from 0 to 255.
     static func rgb(seed: String) -> SIMD3<Double> {
-        let hue = Double(degrees(seed: seed)) / 60
+        let deg = degrees(seed: seed)
+        let hue = Double(deg) / 60
         let (saturation, value) = (0.75, 1.0)
         let chroma = value * saturation
         let x = chroma * (1 - abs(hue.truncatingRemainder(dividingBy: 2) - 1))
         let m = value - chroma
         let (r, g, b): (Double, Double, Double) =
-            switch Int(hue) {
+            switch deg / 60 {
                 case 0: (chroma, x, 0)
                 case 1: (x, chroma, 0)
                 case 2: (0, chroma, x)
