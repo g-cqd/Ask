@@ -2,9 +2,9 @@ internal import AemiJSON
 internal import Foundation
 
 extension SessionSummary {
-    private static let leafMarker = Array(#""type":"leaf""#.utf8)
-    private static let threadMarker = Array(#""type":"thread""#.utf8)
-    private static let userMarker = Array(#""kind":"user""#.utf8)
+    private static let leafMarker = Array(#""leaf""#.utf8)
+    private static let threadMarker = Array(#""thread""#.utf8)
+    private static let userMarker = Array(#""user""#.utf8)
     private static let responseSkipMarker = Array(#""payload":{"blocks":["#.utf8)
     private static let toolResultSkipMarker = Array(#""payload":{"callID":""#.utf8)
     private static let idPrefix = Array(#"{"id":""#.utf8)

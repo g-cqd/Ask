@@ -1,13 +1,6 @@
 // @dl:disable near-clone -- @Proof/@Spec formal contract attribute block shares macro syntax across verified kernels
 internal import Contracts
 
-/// Who authored an entry in ``IdeaList``: the person's verbatim notes remain strictly immutable to the model,
-/// whereas agent-authored ideas (`list: "ideas"`) can be created, tagged, edited, and removed by the model.
-public enum NoteAuthor: String, Codable, Sendable, Equatable {
-    case person
-    case agent
-}
-
 /// One note or idea (roadmap 0180, 4p-bSOTA umbrella consolidation).
 /// Person-authored notes are kept verbatim and never edited or removed by the model; agent-authored ideas
 /// share the same encrypted/compressed log without polluting the task list or person inbox.

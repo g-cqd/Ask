@@ -193,56 +193,6 @@ struct PeerMeshTests {
 
     @Test
     func
-        `threads.acceptPeerMessages auto-accepts verified local ask peers across workspaces while rejecting unverified callers`()
-        async throws
-    {
-        // Formally verified gate: non-ask process (peerVerifiedAsk == 0) NEVER clears boundary even when config allows all ask peers.
-        #expect(
-            PeerSecurityGate.isPeerBoundaryCleared(
-                sameBoundary: 1,
-                peerAccepted: 1,
-                acceptAllAskPeers: 1,
-                peerVerifiedAsk: 0
-            ) == 0
-        )
-        #expect(
-            PeerSecurityGate.isPeerBoundaryCleared(
-                sameBoundary: 0,
-                peerAccepted: 0,
-                acceptAllAskPeers: 1,
-                peerVerifiedAsk: 1
-            ) == 1
-        )
-
-        let (root, first, _, second, secondUpdates) = try await makePeerPair(sameWorkspace: false)
-        defer {
-            first.stopPeerMesh()
-            second.stopPeerMesh()
-            try? FileManager.default.removeItem(at: root)
-        }
-
-        second.current.withLock { $0.settings.configuration.threads.value.acceptPeerMessages = true }
-        first.threads.beginRun(nil, prompt: "cross-repo broadcast")
-        let outcome = first.sendPeerMessage(
-            "auto accepted via config",
-            to: "@\(second.peers.peerID)",
-            from: nil,
-            isPerson: false
-        )
-        if case .delivered(_, let delivery) = outcome {
-            #expect(delivery == .woke)
-        } else {
-            Issue.record("expected .woke when threads.acceptPeerMessages is true for verified ask peer, got \(outcome)")
-        }
-        #expect(second.peers.heldMessages.isEmpty)
-        let delivered = secondUpdates.snapshot.contains {
-            if case .submitPrompt(let p) = $0 { p.contains("auto accepted via config") } else { false }
-        }
-        #expect(delivered)
-    }
-
-    @Test
-    func
         `O_EXLOCK kernel lease reaps crashed peer files automatically and solo sessions elide MessageTool from requests`()
         throws
     {

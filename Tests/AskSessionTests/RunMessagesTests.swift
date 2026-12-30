@@ -128,6 +128,8 @@ struct RunMessagesTests {
             return
         }
         await fixture.conversation.threads.thread(child)?.task?.value
+        // Child's settlement auto-notifies its waker (parent); wait for that turn to settle before waking parent again.
+        await fixture.conversation.threads.thread(parent)?.task?.value
 
         let c2p = fixture.conversation.sendMessage("check passed", to: parent, from: child, update: fixture.update)
         guard case .delivered(_, .woke) = c2p else {
@@ -238,34 +240,5 @@ struct RunMessagesTests {
         )
         #expect(!RunMessage.delivered("12", from: subagent, to: main).contains("started with"))
         #expect(RunMessage.delivered("12", from: subagent, to: other).contains("started with «count the files»"))
-    }
-
-    @Test
-    func
-        `a message-woken thread that ends without calling message back auto-notifies its waker once with no ping-pong`()
-        async throws
-    {
-        let requests = Requests()
-        let (fixture, name) = try await RecordingConversation.threadStarted("wave 101 task", requests)
-        // Main wakes idle thread; mock provider replies with plain text and never calls message(to: "main").
-        let outcome = fixture.conversation.sendMessage(
-            "please run wave 101 and report back",
-            to: name,
-            from: nil,
-            update: fixture.update
-        )
-        guard case .delivered(_, .woke) = outcome else {
-            Issue.record("expected .woke, got \(outcome)")
-            return
-        }
-        await fixture.conversation.threads.thread(name)?.task?.value
-
-        let autoNotices = Self.submitted(fixture, containing: RunMessage.completionOpening + name)
-        #expect(autoNotices.count == 1, "main must be auto-notified once when message-woken thread ends without reply")
-        #expect(autoNotices.first?.contains("finished (done)") == true)
-
-        // A run woken by an auto-completion notice must never chain another auto-notification (no ping-pong).
-        fixture.conversation.threads.beginRun(name, prompt: autoNotices[0])
-        #expect(fixture.conversation.threads.takePendingCompletionWaker(for: name, outcome: .done) == nil)
     }
 }

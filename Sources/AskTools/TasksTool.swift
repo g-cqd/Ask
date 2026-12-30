@@ -9,7 +9,7 @@ public struct TasksTool: ArgumentTool {
     public let definition = ToolDefinition(
         name: "tasks",
         description: """
-            Tasks, person notes, and agent ideas outside context: read tasks on start, notes when asked/on finish. \
+            Tasks, person notes, and agent ideas outside context: read tasks on start, notes when asked/on finish.
             Idempotent all-or-none batches. Ids: t3, n3, ranges (t3 t5-t9), @1 for first add. \
             Cross-links sync both ways; tasks take criteria & proof; list:all reads all boards at once.
             """,

@@ -28,7 +28,7 @@ ASK = os.path.abspath(
     sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", ".build", "debug", "ask")
 )
 # Tall enough for /help, which lists every command and grows with them; the scroll checks print it more than once.
-COLS, ROWS = 100, 60
+COLS, ROWS = 100, 64
 results = []
 
 

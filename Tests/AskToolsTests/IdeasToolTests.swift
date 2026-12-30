@@ -92,12 +92,12 @@ struct IdeasToolTests {
         }
         #expect(try await run(#"{"list":"tasks","read":{}}"#).content.contains("t1"))
         #expect(try await run(#"{"read":{}}"#).content.contains("t1"))
-        let neither = try await run(#"{"list":"ideas","read":{}}"#)
-        #expect(neither.isError && neither.content.contains("list is tasks or notes"))
+        let neither = try await run(#"{"list":"other","read":{}}"#)
+        #expect(neither.isError && neither.content.contains("list is tasks, notes, ideas or all"))
         let written = try await run(#"{"list":"notes","changes":[{"op":"add","title":"mine"}]}"#)
         #expect(written.isError && written.content.contains("the person's to write"))
         let wrong = try await run(#"{"list":"tasks","read":{"view":"new"}}"#)
-        #expect(wrong.isError && wrong.content.contains("open, done, all or summary"))
+        #expect(wrong.isError && wrong.content.contains("open, ready, done, all or summary"))
         #expect(try board.current()?.ideas.count == 2)
     }
 }
