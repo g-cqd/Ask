@@ -39,4 +39,22 @@ struct RunCompletionNotificationTests {
         fixture.conversation.threads.beginRun(name, prompt: autoNotices[0])
         #expect(fixture.conversation.threads.takePendingCompletionWaker(for: name, outcome: .done) == nil)
     }
+
+    @Test
+    func `messaging a different thread does not suppress waker notification, while replying to the waker does`() {
+        let table = ThreadTable()
+        let wokenPrompt = RunMessage.opening + "main: colleague request]\ndo work"
+
+        // Case 1: main wakes thread-1, thread-1 messages thread-2 (NOT main) -> main must still be notified.
+        table.beginRun("thread-1", prompt: wokenPrompt)
+        let toPeer = table.takeMessage(from: "thread-1", to: "thread-2")
+        #expect(toPeer.allowed && toPeer.woken)
+        #expect(table.takePendingCompletionWaker(for: "thread-1", outcome: .done) == "main")
+
+        // Case 2: main wakes thread-1, thread-1 explicitly messages main -> no duplicate auto-notification.
+        table.beginRun("thread-1", prompt: wokenPrompt)
+        let toMain = table.takeMessage(from: "thread-1", to: "main")
+        #expect(toMain.allowed && toMain.woken)
+        #expect(table.takePendingCompletionWaker(for: "thread-1", outcome: .done) == nil)
+    }
 }

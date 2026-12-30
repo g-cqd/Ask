@@ -108,4 +108,67 @@ struct PeerAcceptanceTests {
         }
         #expect(delivered)
     }
+
+    @Test func `PeerInbox takeAllHeld drains only messages matching the exact (peerID, pid, pidVersion) triple`() {
+        let inbox = PeerInbox(stateRoot: "/tmp")
+        let matchPeer = PeerAuditToken.VerifiedPeer(
+            euid: 501,
+            pid: 4242,
+            pidVersion: 7,
+            signingSummary: "team:test/ask",
+            isVerifiedAskProcess: true
+        )
+        let otherPID = PeerAuditToken.VerifiedPeer(
+            euid: 501,
+            pid: 9999,
+            pidVersion: 7,
+            signingSummary: "team:test/ask",
+            isVerifiedAskProcess: true
+        )
+        let otherVersion = PeerAuditToken.VerifiedPeer(
+            euid: 501,
+            pid: 4242,
+            pidVersion: 8,
+            signingSummary: "team:test/ask",
+            isVerifiedAskProcess: true
+        )
+
+        let idMatch1 = inbox.enqueueHeld(
+            senderPeerID: "ABCD1234",
+            verified: matchPeer,
+            senderTitle: nil,
+            senderWorkspace: "/tmp/a",
+            targetRun: "main",
+            text: "exact match"
+        )
+        let idOtherPeer = inbox.enqueueHeld(
+            senderPeerID: "deadbeef",
+            verified: matchPeer,
+            senderTitle: nil,
+            senderWorkspace: "/tmp/b",
+            targetRun: "main",
+            text: "different peer id"
+        )
+        let idOtherPID = inbox.enqueueHeld(
+            senderPeerID: "abcd1234",
+            verified: otherPID,
+            senderTitle: nil,
+            senderWorkspace: "/tmp/c",
+            targetRun: "main",
+            text: "different pid"
+        )
+        let idOtherVer = inbox.enqueueHeld(
+            senderPeerID: "abcd1234",
+            verified: otherVersion,
+            senderTitle: nil,
+            senderWorkspace: "/tmp/d",
+            targetRun: "main",
+            text: "different pidVersion"
+        )
+        #expect(idMatch1 != nil && idOtherPeer != nil && idOtherPID != nil && idOtherVer != nil)
+
+        let drained = inbox.takeAllHeld(fromPeerID: "abcd1234", pid: 4242, pidVersion: 7)
+        #expect(drained.map(\.text) == ["exact match"])
+        #expect(inbox.heldMessages.map(\.text) == ["different peer id", "different pid", "different pidVersion"])
+    }
 }
